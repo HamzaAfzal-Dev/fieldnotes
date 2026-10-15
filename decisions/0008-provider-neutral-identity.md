@@ -1,0 +1,27 @@
+# ADR 0008 — Provider-neutral identity and M1 acceptance
+
+- Status: accepted, implemented and validated locally
+- Date: 2026-10-16
+- User decision: keep hosted identity provider-neutral for now.
+
+## Context and scope
+
+M1's notes, organization, connections and deletion already work. Its remaining identity scaffold had not exercised the OIDC wire protocol, supported account provisioning/revocation, or handled failed sign-in in the interface. Choosing or configuring a hosted account is intentionally deferred by the user. M1 acceptance therefore covers the implemented provider-neutral contract and local integration evidence; live vendor registration, recovery/MFA configuration and deployment verification remain explicit pre-hosting gates. This does not claim private-beta readiness or completion of FN-01 across future resource families.
+
+## Decision
+
+Keep FastAPI's shared session authority and Authlib. Support a confidential OIDC authorization-code client with S256 PKCE, `openid profile`, RS256 ID tokens, an explicit issuer, HTTPS discovery/authorization/token/JWKS endpoints and a fixed callback beneath the configured origin. HTTP loopback OIDC is allowed only in `test`; local synthetic sign-in remains local-only. Production requires a nondefault 32-character session secret, HTTPS origin and complete OIDC settings. Configuration errors suppress input values so startup failures do not echo secrets.
+
+Initiate sign-in with an exact-Origin POST through the same-origin API. The response returns the server-generated authorization URL; the browser navigates there with GET. This preserves both strict no-referrer privacy and the exact Origin check, without a cross-origin form redirect or relaxed CSP. The callback requires a matching signed browser marker before invoking Authlib. PostgreSQL holds nonce, verifier and redirect transaction data for ten minutes; a `DELETE RETURNING` claim consumes state once across processes. The signed HttpOnly cookie holds only an opaque session ID and temporary expiry marker, never verifier/nonce or provider tokens. Denial consumes matching state too. Authlib validates signature, issuer, audience, subject, nonce and token times; the application additionally requires an ID token and a nonempty string subject. It does not use an unverified userinfo response or email to establish identity. Access/refresh/ID tokens are discarded after validation.
+
+Match only a pre-provisioned issuer/subject with active workspace membership. Rotate the authoritative eight-hour session at each successful sign-in; revoke the old session ID. Logout revokes the DB session and unmounts private UI before navigation. Account recovery/passwords/MFA stay with the identity provider. An operator CLI creates a single-owner workspace atomically, idempotently using the immutable subject. Re-provisioning does not reactivate access or rename an existing account. Explicit revoke/restore operations invalidate all existing sessions; restoring membership requires a fresh provider sign-in. No signup, invitation, HTTP administration, email matching or subject-rebinding endpoint exists.
+
+Bound sign-in initiation to ten admissions per ten-minute window per direct API peer using an HMAC-derived key, without trusting forwarded IP headers or storing raw addresses. PostgreSQL serializes concurrent admission. Expired buckets/state are swept on admission/new state creation. A provider outage cannot launch unbounded discovery requests. This is a coarse safety limit; a reverse proxy can place all users under one peer, so deployment still needs its own verified client-aware ingress limits. Callback failures redirect only to fixed application error codes; raw provider descriptions, codes and tokens never appear in the interface or application logs.
+
+## Validation and consequences
+
+Ordinary tests use an in-process synthetic OIDC issuer over an HTTP transport with real ephemeral RSA keys, discovery, token exchange, PKCE checks and JWKS verification. They do not replace Authlib with a fake authenticated identity. Browser checks run a separate loopback issuer and non-local API, perform the actual form/redirect/callback/session flow, save a note, reject another workspace, sign out, deny unknown accounts, and revoke/restore access through the CLI. Production-mode tests verify Secure/HttpOnly/SameSite cookies and configuration rejection. No paid service or real account is used.
+
+Vendor choice remains open. RS256/confidential-client support and `client_secret_basic` authentication are the current compatibility contract, not a promise of every provider configuration. Discovery/JWKS/network behavior, MFA, recovery, provider session logout, trusted ingress, secret distribution, region, monitoring and backup/restore need verification with the selected deployment before private data. Application logout ends the application session; it does not log out the provider. Synchronous small DB transactions in async auth routes can be moved to an async persistence boundary if measured sign-in traffic warrants it.
+
+The integration follows [Authlib’s web-client documentation](https://docs.authlib.org/en/latest/oauth2/client/web/) and validates behavior against the locked library. See [M1 acceptance and identity operations](../docs/17-m1-acceptance.md) for commands and the remaining launch gates. This supersedes ADR 0004's untested identity-scaffold status and its cookie-based temporary OIDC state, while preserving its session/tenancy boundary.

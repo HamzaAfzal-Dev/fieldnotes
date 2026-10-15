@@ -24,19 +24,19 @@ Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The 
 - Create authored note-to-note connections with a relation and optional explanation; follow outgoing links and incoming backlinks from the editor. Removing a connection keeps both notes and prevents old create retries from restoring that connection.
 - Delete notes from the editor with explicit confirmation and revision preconditions. Notes disappear immediately after server acceptance; a durable worker removes stored revision content and a reloadable status page reports progress. Late saves and original create retries cannot restore a deleted note.
 - Debounced autosave, explicit server-confirmed status, offline retry, navigation protection, and two-tab conflict recovery that preserves the losing draft and displays the server version. Draft recovery in browser storage is off.
-- Server-side workspace membership checks, authoritative revocable sessions, origin checks, bounded JSON requests, non-owner application DB role, and a local synthetic sign-in. Authlib OIDC integration is scaffolded for provisioned identities; no hosted identity provider is configured or verified.
+- Server-side workspace membership checks, authoritative revocable sessions, origin checks, bounded JSON requests, non-owner application DB role, and a local synthetic sign-in. Provider-neutral Authlib OIDC sign-in uses server-side one-use state, PKCE, validated ID tokens, bounded login admission, and operator provisioning/revocation. Integration/browser tests use a synthetic issuer; no hosted provider is selected or configured.
 - Shared API/worker Python project, versioned migration, deterministic provider fakes, private local blob adapter, synthetic PDF/page-locator and workspace-filtered pgvector spikes, and CI configuration.
 
-**M0 foundation and the M1 notes/organization/connection/deletion slices are in place. Hosted identity validation and M0 hosted choices/spike limits remain open; neither the full M1 milestone nor the product is complete.** Imports, durable ingestion, citations, semantic search, generation, source connections, export, source/account erasure, backup restore replay, dark theme, and hosted deployment are not implemented. Keep local mode restricted to synthetic data. See [ADR 0004](decisions/0004-bootstrap-and-identity.md) and [the build status](docs/16-build-status.md).
+**M1 implementation and local acceptance are complete, with hosted identity kept provider-neutral by user decision. M0 hosted choices/spike limits and the remaining product milestones stay open.** Imports, durable ingestion, citations, semantic search, generation, source connections, export, source/account erasure, backup restore replay, dark theme, and hosted deployment are not implemented. Keep local mode restricted to synthetic data. See [M1 acceptance and identity operations](docs/17-m1-acceptance.md), [ADR 0008](decisions/0008-provider-neutral-identity.md), and [the build status](docs/16-build-status.md).
 
-Existing local checkouts must apply the organization/connection/deletion migrations with `make migrate` before reopening the app.
+Existing local checkouts must apply the organization/connection/deletion/identity migrations with `make migrate` before reopening the app.
 
 ### Checks
 
 ```sh
 make check                 # formatting, lint, types, PostgreSQL tests, docs, production build
 bunx playwright install chromium
-make e2e                   # dedicated test DB, API :8001, frontend :5181
+make e2e                   # dedicated test DB; local :8001/:5181 and OIDC :9191/:8002/:5182
 make worker-check          # connectivity check
 make worker-once           # attempt one pending note cleanup; normally make dev runs the worker
 ```

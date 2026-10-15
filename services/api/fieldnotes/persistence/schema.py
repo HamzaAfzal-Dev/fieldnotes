@@ -231,3 +231,19 @@ note_deletions = Table(
     ForeignKeyConstraint(["workspace_id", "note_id"], ["notes.workspace_id", "notes.id"]),
     UniqueConstraint("workspace_id", "note_id", name="uq_note_deletion"),
 )
+
+# OIDC's nonce and PKCE verifier remain server-side and are consumed atomically.
+auth_states = Table(
+    "auth_states",
+    metadata,
+    Column("key", String, primary_key=True),
+    Column("data", Text, nullable=False),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+)
+auth_throttles = Table(
+    "auth_throttles",
+    metadata,
+    Column("key", String(64), primary_key=True),
+    Column("attempts", Integer, nullable=False),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+)

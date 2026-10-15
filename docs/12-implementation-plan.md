@@ -14,6 +14,8 @@ Build one vertical workflow at a time. Each milestone ends in usable behavior, r
 
 ## M1 — Private notes and a dependable library
 
+**Status:** implementation and local acceptance complete. Hosted identity remains provider-neutral by explicit user decision; live provider/deployment validation is a pre-hosting gate. See [M1 acceptance](17-m1-acceptance.md) for evidence, operator commands, and remaining launch gates.
+
 **Work:** implement identity/workspace authorization, source/note list shell, empty/error states, Markdown note CRUD, immutable revisions, optimistic concurrency, collections/tags, and manual links. Add two-workspace fixtures and nonprivileged DB integration tests.
 
 **Exit:** a user can create and recover a saved note; concurrent edits preserve the losing draft; another workspace cannot read/write/list/link it. Keyboard and mobile flows work. This phase is useful without an embedding model.

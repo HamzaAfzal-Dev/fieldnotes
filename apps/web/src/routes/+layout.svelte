@@ -2,6 +2,7 @@
   import { onMount, setContext, tick } from 'svelte';
   import { writable } from 'svelte/store';
   import { page } from '$app/state';
+  import { goto } from '$app/navigation';
   import {
     BookOpen,
     NotePencil,
@@ -30,9 +31,19 @@
   let error = $state('');
   let local = $state(false);
   let oidc = $state(false);
+  let signingIn = $state(false);
   let menu = $state(false);
   let mobile = $state(false);
   let sidebar = $state<HTMLElement>();
+  const loginErrors: Record<string, string> = {
+    failed: 'Sign-in could not be verified. Please start again.',
+    unavailable:
+      'The identity provider is unavailable. Try signing in again shortly.',
+    not_provisioned:
+      'Workspace access is not enabled for this identity. Contact the workspace operator.',
+    rate_limited:
+      'Too many sign-in attempts. Wait ten minutes before trying again.',
+  };
   onMount(() => {
     const media = window.matchMedia('(max-width: 760px)');
     const update = () => {
@@ -83,6 +94,8 @@
     }
   }
   onMount(async () => {
+    const reason = page.url.searchParams.get('auth_error');
+    if (reason && loginErrors[reason]) error = loginErrors[reason];
     try {
       const config = await api(
         '/auth/config',
@@ -95,6 +108,10 @@
         'Cannot reach the workspace. Check the API and database, then retry.';
     }
     await identify();
+    if (error) {
+      await tick();
+      document.getElementById('signin-error')?.focus();
+    }
   });
   async function enter() {
     loading = true;
@@ -110,14 +127,44 @@
       loading = false;
     }
   }
+  async function beginSignIn() {
+    if (signingIn) return;
+    signingIn = true;
+    error = '';
+    try {
+      const result = await api(
+        '/auth/login',
+        z.object({ authorization_url: z.url() }),
+        { method: 'POST' },
+      );
+      window.location.assign(result.authorization_url);
+    } catch (e) {
+      error =
+        e instanceof ApiError && e.status === 429
+          ? loginErrors.rate_limited
+          : 'The identity provider is unavailable. Try signing in again shortly.';
+      signingIn = false;
+      await tick();
+      document.getElementById('signin-error')?.focus();
+    }
+  }
   async function logout() {
     try {
       await api('/auth/logout', z.object({ status: z.string() }), {
         method: 'POST',
       });
-      window.location.assign('/library');
+      // Unmount private editors before navigation, including browser history restores.
+      authenticated = false;
+      session.set({ id: '', display_name: '', local: false, workspaces: [] });
+      menu = false;
+      error = '';
+      await tick();
+      await goto('/library', { replace: true, refreshAll: true });
+      document.getElementById('main')?.focus();
     } catch {
-      error = 'Sign out failed. Your session is still active. Try again.';
+      error = authenticated
+        ? 'Sign out could not be confirmed. Try again.'
+        : 'You are signed out. Open the library to continue.';
     }
   }
 </script>
@@ -129,7 +176,7 @@
   /></svelte:head
 >
 <a href="#main" class="skip">Skip to content</a>
-{#if authenticated}
+{#if authenticated && $session.workspaces.length > 0}
   <div class="app-shell">
     <aside
       bind:this={sidebar}
@@ -252,7 +299,32 @@
       <span class="eyebrow">YOUR PERSONAL READING ROOM</span>
       <h1>A little room<br />for <em>thought.</em></h1>
       <p>Keep what you’re learning.<br />Make something of your own.</p>
-      {#if loading}<p role="status" class="muted">
+      {#if error}<div
+          id="signin-error"
+          class="notice error"
+          role="alert"
+          tabindex="-1"
+        >
+          {error}<button
+            class="text-button"
+            onclick={() => {
+              error = '';
+              if (oidc && !authenticated) void beginSignIn();
+              else void identify();
+            }}
+            >{oidc && !authenticated
+              ? 'Try sign-in again'
+              : 'Retry connection'}</button
+          >
+        </div>{/if}
+      {#if authenticated}<div class="notice" role="status">
+          <h2>Workspace access unavailable</h2>
+          <p>
+            This account has no active workspace. Contact the workspace operator
+            to restore access, or sign out.
+          </p>
+          <button class="secondary" onclick={logout}>Sign out</button>
+        </div>{:else if loading}<p role="status" class="muted">
           Opening your workspace…
         </p>{:else if local}<button class="primary" onclick={enter}
           >Open local workspace <ArrowRight
@@ -262,23 +334,26 @@
         ><small class="local-disclosure"
           >Local development · synthetic examples<br />No external AI or paid
           services.</small
-        >{:else if oidc}<a class="primary" href="/api/v1/auth/login"
-          >Sign in to your workspace <ArrowUpRight
-            aria-hidden="true"
-            size={18}
-          /></a
-        >{:else}<p class="notice">
+        >{:else if oidc}<form
+          onsubmit={(event) => {
+            event.preventDefault();
+            void beginSignIn();
+          }}
+        >
+          <button class="primary" type="submit" disabled={signingIn}
+            >{signingIn
+              ? 'Connecting to identity provider…'
+              : 'Sign in to your workspace'}
+            <ArrowUpRight aria-hidden="true" size={18} /></button
+          >
+        </form>
+        <p class="local-disclosure">
+          Use your identity provider’s account recovery if you cannot sign in.
+          Workspace access is managed by the operator.
+        </p>
+      {:else}<p class="notice">
           An identity provider must be configured before signing in.
         </p>{/if}
-      {#if error}<div class="notice error" role="alert">
-          {error}<button
-            class="text-button"
-            onclick={() => {
-              error = '';
-              void identify();
-            }}>Retry connection</button
-          >
-        </div>{/if}
     </div>
     <footer>
       <LockSimple aria-hidden="true" size={14} />Private by default. Yours to

@@ -2,14 +2,14 @@
 
 ## Delivered slice
 
-M0 bootstrap plus the M1 note save/conflict and collections/tags/connection/deletion workflows. This is a runnable local application, not an MVP completion claim.
+M0 bootstrap and completed M1 implementation/local acceptance: note save/conflict, organization, connections, deletion, and provider-neutral identity. This is a runnable local application, not an MVP completion claim.
 
 | Area | Implemented behavior | Remaining gate |
 | --- | --- | --- |
 | Stack/tooling | SvelteKit 3 + TypeScript, FastAPI, shared worker project, PostgreSQL/pgvector, Bun/uv locks, formatting/lint/types, Make commands, CI definition | Run CI on a connected repository |
-| Identity | Shared-session boundary, signed HttpOnly SameSite cookie, DB expiry/revocation, Authlib OIDC routes, provision-only subject mapping | Real provider, provisioning/recovery, live integration, deployment ingress and rate limiting |
+| Identity | Shared sessions, DB expiry/revocation, validated OIDC/PKCE, one-use server state, operator provisioning/revocation, bounded login admission | Live hosted vendor registration, provider MFA/recovery, final-origin integration, ingress and client-aware rate limiting |
 | Workspace | Explicit membership checks inside scoped domain transactions, composite revision references, non-owner app role | Expand denial matrix as each resource family is implemented; no RLS claim |
-| Notes | Create/list/read/update/delete, immutable authored revisions, SHA-256 body hashes, title snapshots, ETag/If-Match, create idempotency, durable deletion status | Hosted identity and full M1 acceptance |
+| Notes | Create/list/read/update/delete, immutable authored revisions, SHA-256 body hashes, title snapshots, ETag/If-Match, create idempotency, durable deletion status | Source/evidence integration in M2 |
 | Organization | Workspace-scoped collections/tags, normalized uniqueness, revision-protected rename/removal and note assignment, composite membership FKs, server-filtered library with filter-bound cursors | Source organization when sources exist in M2 |
 | Connections | Authored directed note-to-note links, optional explanations, incoming/outgoing lists, title-only candidates, scoped cursors, duplicate/retry guards and removal tombstones | Source connections after source capture exists; no generated suggestions or semantic support claims |
 | Library/editor | Responsive library, loaded-title filter, sorting, paging, Markdown textarea/preview, 750 ms autosave, server-confirmed status, offline retry, conflict comparison/copy/reload, navigation guard | Full screen-reader review, dark theme, opted-in local recovery if desired |
@@ -37,8 +37,8 @@ No FN-01 through FN-13 requirement is marked complete solely from this slice. Fu
 
 ## Verification recorded for this slice
 
-- `make check`: formatting, Ruff, Svelte/TypeScript, mypy, 34 PostgreSQL/provider/spike tests, portable documentation/fixtures, Alembic schema drift check, and production build pass.
-- `make e2e`: 17 Chromium workflows pass, including automated axe scans of the library and editor, 320 px reflow, mobile drawer focus trap/restore, offline recovery, and two-tab revision conflicts, organization lifecycle/filtering, stale organization drafts, offline assignment retry, and accessible organization forms. Automated accessibility scans are not a full screen-reader or WCAG conformance assessment.
+- `make check`: formatting, Ruff, Svelte/TypeScript, mypy, 65 PostgreSQL/provider/spike/configuration tests, portable documentation/fixtures, Alembic schema drift check, and production build pass.
+- `make e2e`: 20 Chromium workflows pass, including automated axe scans of the library and editor, 320 px reflow, mobile drawer focus trap/restore, offline recovery, and two-tab revision conflicts, organization lifecycle/filtering, stale organization drafts, offline assignment retry, and accessible organization forms. Automated accessibility scans are not a full screen-reader or WCAG conformance assessment.
 - `make worker-check`: database connectivity passes. Note cleanup executes through the shared worker and is covered by integration/browser tests; no ingestion job execution is claimed.
 - Built Node server smoke test: HTTP 200, expected nonce-based CSP, and no browser runtime errors. A production reverse proxy and hosted identity remain unverified.
 - Resolved database runtime: PostgreSQL 17.10 with pgvector 0.8.2. Local checks ran on Node 26.12.0 and Python 3.13.16. CI is configured for Node 24, but has not run on a remote repository.
@@ -48,7 +48,7 @@ No FN-01 through FN-13 requirement is marked complete solely from this slice. Fu
 
 Collections and tags are now usable from management through note assignment and server-filtered library views. Names are Unicode-normalized for workspace uniqueness. Label removal atomically detaches assignments and changes affected notes’ metadata revisions; it never deletes note bodies/history. Content and metadata saves use separate preconditions. Tests exercise two-tenant denial on each organization endpoint, direct composite-FK rejection, assignment rollback, simultaneous stale assignments, and removal during assignment with no restored association.
 
-See [ADR 0005](../decisions/0005-note-organization.md) for exact bounds, filter semantics, and concurrency choices. FN-05 remains partial until source organization exists. Hosted identity validation remains an M1 gap; M1 is not marked complete.
+See [ADR 0005](../decisions/0005-note-organization.md) for exact bounds, filter semantics, and concurrency choices. FN-05 remains partial until source organization exists. M1 local acceptance is complete under the user’s provider-neutral choice; live hosted identity/deployment validation remains a launch gate.
 
 ## Note connection slice
 
@@ -64,3 +64,10 @@ The editor is keyed by note ID so following a connection loads the correct note,
 The editor now confirms permanent deletion, pauses autosave while confirming, preserves drafts after offline/lost responses, and refuses stale deletion against a newer revision. Acceptance clears local editor text and opens a reloadable progress page. The server atomically hides a note, removes assignments and incident relationship text, and records cleanup. Every note read/list/organization/connection boundary excludes tombstones. Original create keys retain replay protection. The worker removes revision history and completes the request in one transaction while ordinary live-history UPDATE/DELETE privileges remain revoked.
 
 Six PostgreSQL tests cover visibility, retry/replay, authorization/revocation, revision preconditions, late saves/assignments/connections, transaction rollback, concurrent workers, and raw database guards. Four Chromium tests cover modal keyboard focus/cancellation, 320 px layout and axe, pending/reload/complete status, offline failure, lost responses and stale-revision comparison. `make dev` starts the cleanup worker; separate API/web processes also need `make worker`. No source/blob/export/derived-answer cleanup, physical disk erasure, backup/WAL retention, or restore-ledger replay is claimed. See [ADR 0007](../decisions/0007-note-deletion.md).
+
+
+## M1 identity completion
+
+OIDC now exercises discovery, token exchange and RSA/JWKS claim validation through the actual Authlib client. An exact-Origin sign-in POST starts a ten-minute one-use PostgreSQL transaction; the signed browser cookie contains only a marker. Callback checks browser binding before consuming state, rejects malformed/expired/replayed identities and unknown/revoked accounts, and rotates sessions. Operator commands atomically provision owners and revoke/restore membership with session invalidation. The UI gives fixed, accessible sign-in denial/unavailability messages and avoids rendering an editor for an account without an active workspace.
+
+Thirty-one additional backend cases cover token/signature/issuer/audience/nonce/time validation, expired and cross-browser state, cancellation, cross-process state use, concurrent admission and provisioning, cookie security/rotation/logout, revocation and safe configuration failures. Three additional browser workflows complete sign-in through the synthetic issuer, persist a private note, deny another workspace, reject unprovisioned identities, and exercise CLI revocation/restoration with a fresh login. The original 17 note/organization/connection/deletion workflows still pass. The user explicitly kept the hosted vendor open; no real provider account, MFA/recovery policy, hosted ingress or deployment was changed or verified. See [M1 acceptance](17-m1-acceptance.md) and [ADR 0008](../decisions/0008-provider-neutral-identity.md).

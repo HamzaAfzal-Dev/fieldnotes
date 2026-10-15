@@ -1,6 +1,6 @@
 # ADR 0004 — Bootstrap and identity boundary
 
-Status: Accepted for local foundation, 2026-10-16. Hosted launch is deferred.
+Status: Accepted for local foundation, 2026-10-16. Hosted launch is deferred. Identity scaffold/state details are superseded by [ADR 0008](0008-provider-neutral-identity.md); note cleanup worker behavior is superseded by [ADR 0007](0007-note-deletion.md).
 
 ## Context
 

@@ -10,11 +10,13 @@ class Settings(BaseSettings):
         env_prefix="FIELDNOTES_",
         env_file=Path(__file__).resolve().parents[1] / ".env",
         extra="ignore",
+        hide_input_in_errors=True,
     )
     environment: Literal["local", "test", "production"] = "local"
     database_url: str = "postgresql+psycopg://fieldnotes:local-app-only@127.0.0.1:55432/fieldnotes"
     origin: str = "http://127.0.0.1:5180"
     session_secret: str = "local-only-synthetic-data-secret-change-before-hosting"
+    oidc_issuer: str | None = None
     oidc_metadata_url: str | None = None
     oidc_client_id: str | None = None
     oidc_client_secret: str | None = None
@@ -23,6 +25,45 @@ class Settings(BaseSettings):
     def production_configuration(self) -> "Settings":
         from urllib.parse import urlparse
 
+        origin = urlparse(self.origin)
+        if (
+            not origin.hostname
+            or origin.scheme not in {"http", "https"}
+            or any(char.isspace() for char in self.origin)
+            or origin.username
+            or origin.password
+            or origin.query
+            or origin.fragment
+            or origin.path not in {"", "/"}
+            or self.origin.endswith("/")
+        ):
+            raise ValueError("Origin must be a bare scheme and authority without a trailing slash")
+        configured = [
+            self.oidc_issuer,
+            self.oidc_metadata_url,
+            self.oidc_client_id,
+            self.oidc_client_secret,
+        ]
+        if any(configured):
+            if not all(configured):
+                raise ValueError("OIDC requires issuer, discovery URL, client ID and client secret")
+            for value in [self.oidc_issuer, self.oidc_metadata_url]:
+                parsed = urlparse(value or "")
+                if (
+                    not parsed.hostname
+                    or any(char.isspace() for char in (value or ""))
+                    or parsed.username
+                    or parsed.password
+                    or parsed.query
+                    or parsed.fragment
+                ):
+                    raise ValueError("Invalid OIDC configuration URL")
+                if parsed.scheme != "https" and not (
+                    self.environment == "test"
+                    and parsed.scheme == "http"
+                    and parsed.hostname in {"localhost", "127.0.0.1"}
+                ):
+                    raise ValueError("OIDC requires HTTPS; HTTP loopback is test-only")
         if self.environment != "production":
             if urlparse(self.origin).hostname not in {"127.0.0.1", "localhost"}:
                 raise ValueError("Local and test environments require a loopback origin")

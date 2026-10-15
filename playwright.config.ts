@@ -10,6 +10,33 @@ export default defineConfig({
   webServer: [
     {
       command:
+        'uv run --project services/api uvicorn tests.oidc_provider:app --app-dir services/api --host 127.0.0.1 --port 9191 --no-access-log --no-proxy-headers',
+      url: 'http://127.0.0.1:9191/.well-known/openid-configuration',
+    },
+    {
+      command:
+        'uv run --project services/api uvicorn fieldnotes.api.main:app --host 127.0.0.1 --port 8002 --no-access-log --no-proxy-headers',
+      url: 'http://127.0.0.1:8002/api/health',
+      env: {
+        FIELDNOTES_DATABASE_URL: database,
+        FIELDNOTES_ENVIRONMENT: 'test',
+        FIELDNOTES_ORIGIN: 'http://127.0.0.1:5182',
+        FIELDNOTES_SESSION_SECRET:
+          'synthetic-browser-oidc-session-secret-at-least-32',
+        FIELDNOTES_OIDC_ISSUER: 'http://127.0.0.1:9191',
+        FIELDNOTES_OIDC_METADATA_URL:
+          'http://127.0.0.1:9191/.well-known/openid-configuration',
+        FIELDNOTES_OIDC_CLIENT_ID: 'fieldnotes-synthetic',
+        FIELDNOTES_OIDC_CLIENT_SECRET: 'synthetic-client-secret',
+      },
+    },
+    {
+      command: 'bun run --cwd apps/web dev --port 5182',
+      url: 'http://127.0.0.1:5182',
+      env: { FIELDNOTES_API_TARGET: 'http://127.0.0.1:8002' },
+    },
+    {
+      command:
         'uv run --project services/api uvicorn fieldnotes.api.main:app --host 127.0.0.1 --port 8001 --no-access-log --no-proxy-headers',
       url: 'http://127.0.0.1:8001/api/health',
       env: {
@@ -27,9 +54,19 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testIgnore: '**/identity.spec.ts',
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1440, height: 1000 },
+      },
+    },
+    {
+      name: 'identity-chromium',
+      testMatch: '**/identity.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: 'http://127.0.0.1:5182',
+        viewport: { width: 1280, height: 900 },
       },
     },
   ],

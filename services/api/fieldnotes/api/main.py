@@ -1,34 +1,29 @@
-from datetime import timedelta
 from typing import Annotated, Any
 
-from authlib.integrations.starlette_client import OAuth
 from fastapi import FastAPI, Header, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse
 from itsdangerous import BadSignature, URLSafeSerializer
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import Table, create_engine, delete, insert, select
+from sqlalchemy import Table, create_engine, select
 from starlette.middleware.sessions import SessionMiddleware
 
 from fieldnotes.api.body_limit import BodyLimitMiddleware
 from fieldnotes.api.connections import connections_router
 from fieldnotes.api.deletions import deletions_router
+from fieldnotes.api.identity import identity_router
 from fieldnotes.api.organization import organization_router
 from fieldnotes.config import Settings
 from fieldnotes.domain.access import DomainError, authorize
 from fieldnotes.domain.notes import read_note, write_note
 from fieldnotes.domain.organization import Kind, get_label
 from fieldnotes.persistence.schema import (
-    memberships,
     note_collections,
     note_tags,
     notes,
     now,
     sessions,
-    uid,
-    users,
-    workspaces,
 )
 
 
@@ -53,15 +48,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.add_middleware(BodyLimitMiddleware)
     cursor_signer = URLSafeSerializer(config.session_secret, salt="note-list-cursor")
-    oauth = OAuth()
-    if config.oidc_metadata_url:
-        oauth.register(
-            "identity",
-            server_metadata_url=config.oidc_metadata_url,
-            client_id=config.oidc_client_id,
-            client_secret=config.oidc_client_secret,
-            client_kwargs={"scope": "openid profile"},
-        )
 
     @app.middleware("http")
     async def privacy_and_origin(request: Request, call_next: Any) -> Any:
@@ -99,103 +85,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise DomainError(401, "authentication_required")
         return str(user_id)
 
-    def establish_session(request: Request, user_id: str) -> None:
-        with engine.begin() as conn:
-            if old := request.session.get("sid"):
-                conn.execute(delete(sessions).where(sessions.c.id == old))
-            sid = uid()
-            conn.execute(
-                insert(sessions).values(
-                    id=sid,
-                    user_id=user_id,
-                    expires_at=now() + timedelta(hours=8),
-                )
-            )
-        request.session.clear()
-        request.session["sid"] = sid
-
     @app.get("/api/health")
     def health() -> dict[str, str]:
         with engine.connect() as conn:
             conn.execute(select(1))
         return {"status": "ok"}
-
-    @app.get("/api/v1/auth/config")
-    def auth_config() -> dict[str, bool]:
-        return {
-            "local_login": config.environment == "local",
-            "oidc": bool(config.oidc_metadata_url),
-        }
-
-    @app.post("/api/v1/auth/local")
-    def local_login(request: Request) -> dict[str, str]:
-        if config.environment != "local":
-            raise DomainError(404, "not_found")
-        # Local servers bind to loopback. Never use forwarded identity or IP headers.
-        if request.client is None or request.client.host not in {"127.0.0.1", "::1", "testclient"}:
-            raise DomainError(403, "local_only")
-        with engine.connect() as conn:
-            exists = conn.execute(
-                select(users.c.id).where(users.c.id == "local-researcher")
-            ).first()
-        if not exists:
-            raise DomainError(503, "run_local_seed_first")
-        establish_session(request, "local-researcher")
-        return {"status": "authenticated"}
-
-    @app.get("/api/v1/auth/login")
-    async def login(request: Request) -> Any:
-        if not config.oidc_metadata_url:
-            raise DomainError(503, "identity_not_configured")
-        return await oauth.identity.authorize_redirect(
-            request,
-            config.origin + "/api/v1/auth/callback",
-        )
-
-    @app.get("/api/v1/auth/callback")
-    async def callback(request: Request) -> RedirectResponse:
-        if not config.oidc_metadata_url:
-            raise DomainError(503, "identity_not_configured")
-        token = await oauth.identity.authorize_access_token(request)
-        identity = token["userinfo"]
-        with engine.connect() as conn:
-            user_id = conn.execute(
-                select(users.c.id).where(
-                    users.c.issuer == identity["iss"],
-                    users.c.subject == identity["sub"],
-                )
-            ).scalar_one_or_none()
-        if not user_id:
-            raise DomainError(403, "account_not_provisioned")
-        establish_session(request, user_id)
-        return RedirectResponse(config.origin + "/library", status_code=303)
-
-    @app.post("/api/v1/auth/logout")
-    def logout(request: Request) -> dict[str, str]:
-        with engine.begin() as conn:
-            conn.execute(delete(sessions).where(sessions.c.id == request.session.get("sid")))
-        request.session.clear()
-        return {"status": "signed_out"}
-
-    @app.get("/api/v1/me")
-    def me(request: Request) -> dict[str, Any]:
-        user_id = actor(request)
-        with engine.connect() as conn:
-            person = conn.execute(select(users).where(users.c.id == user_id)).mappings().one()
-            spaces = conn.execute(
-                select(workspaces.c.id, workspaces.c.name)
-                .join(
-                    memberships,
-                    memberships.c.workspace_id == workspaces.c.id,
-                )
-                .where(memberships.c.user_id == user_id, memberships.c.status == "active")
-            )
-            return {
-                "id": user_id,
-                "display_name": person["display_name"],
-                "workspaces": [dict(row._mapping) for row in spaces],
-                "local": config.environment == "local",
-            }
 
     prefix = "/api/v1/workspaces/{workspace_id}/notes"
 
@@ -304,6 +198,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             jsonable_encoder(result), headers={"ETag": f'"{result["revision_id"]}"'}
         )
 
+    identity, oauth = identity_router(engine, config, actor)
+    app.state.oauth = oauth
+    app.include_router(identity)
     app.include_router(organization_router(engine, actor, config.session_secret))
     app.include_router(deletions_router(engine, actor))
     app.include_router(connections_router(engine, actor, config.session_secret))

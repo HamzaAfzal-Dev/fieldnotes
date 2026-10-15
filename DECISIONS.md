@@ -10,7 +10,7 @@ This selects a hosted web application rather than the local-first desktop altern
 
 | Decision                              | Current status                                                                             | Where to decide |
 | ------------------------------------- | ------------------------------------------------------------------------------------------ | --------------- |
-| Authentication                        | Shared session authority: Starlette sessions + Authlib OIDC; hosted vendor/provisioning deferred. See ADR 0004 | M0 / pre-hosting |
+| Authentication                        | Shared session authority: Starlette sessions + Authlib OIDC; provider-neutral by user decision; operator provisioning/revocation implemented. See ADR 0008 | M0 / pre-hosting |
 | Generation provider                   | Unselected; choose after a small evidence-grounding evaluation                             | M4              |
 | Embedding provider and dimensionality | Unselected; persist a versioned embedding profile                                          | M3              |
 | Data region and hosting               | Local synthetic development only; hosted region/vendor deferred before private data       | Pre-hosting     |
@@ -51,3 +51,7 @@ See [ADR 0004](decisions/0004-bootstrap-and-identity.md) for package managers, l
 ## Note deletion
 
 [ADR 0007](decisions/0007-note-deletion.md) records revision-preconditioned tombstones, immediate visibility removal, durable database-only cleanup, narrowly privileged revision erasure, and retry protection. Source/account erasure, external-artifact jobs, and backup restore replay remain future work.
+
+## M1 identity and acceptance
+
+The user chose to keep hosted sign-in provider-neutral. [ADR 0008](decisions/0008-provider-neutral-identity.md) records validated confidential-client OIDC, PKCE, server-side one-use state, operator provisioning/revocation and local M1 acceptance. Live vendor registration, MFA/recovery and remote deployment verification remain pre-hosting gates. See [the acceptance/runbook](docs/17-m1-acceptance.md).
