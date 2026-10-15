@@ -1,0 +1,129 @@
+{
+  "schema_version": "fieldnotes.fixture.v1",
+  "synthetic": true,
+  "offset_unit": "unicode_code_point",
+  "range_convention": "zero_based_half_open",
+  "sources": [
+    {
+      "id": "queue-notes",
+      "workspace_id": "ws_alpha",
+      "title": "Queue notes",
+      "path": "sources/queue-notes.md",
+      "revision_id": "queue-notes-rev-1",
+      "generation_id": "queue-notes-gen-1",
+      "sha256": "501bdbb4aad2ec2cdeff236922a0da8d4d2536532aa3f556e3b23b31042cb4ad",
+      "spans": [
+        {
+          "id": "queue-notes:delivery",
+          "start_char": 82,
+          "end_char": 169,
+          "quote": "Lark accepts at-least-once delivery. A job may be delivered again after a worker crash."
+        },
+        {
+          "id": "queue-notes:idempotency",
+          "start_char": 171,
+          "end_char": 301,
+          "quote": "An idempotency key identifies the intended operation. Repeated delivery with the same key must not create a second visible result."
+        },
+        {
+          "id": "queue-notes:retry",
+          "start_char": 303,
+          "end_char": 360,
+          "quote": "The queue retries temporary failures up to four attempts."
+        },
+        {
+          "id": "queue-notes:lease",
+          "start_char": 435,
+          "end_char": 505,
+          "quote": "A lease token prevents a worker with an expired lease from publishing."
+        },
+        {
+          "id": "queue-notes:delete",
+          "start_char": 562,
+          "end_char": 694,
+          "quote": "Publication checks the current source revision and its deletion tombstone. A deleted source must never be restored by a late worker."
+        }
+      ]
+    },
+    {
+      "id": "cache-notes",
+      "workspace_id": "ws_alpha",
+      "title": "Cache notes",
+      "path": "sources/cache-notes.md",
+      "revision_id": "cache-notes-rev-1",
+      "generation_id": "cache-notes-gen-1",
+      "sha256": "95d50e5210a20bc8b6c2bb01554b51cf9b6d6b6c2c2c05c13f5e30c07f781a87",
+      "spans": [
+        {
+          "id": "cache-notes:key",
+          "start_char": 71,
+          "end_char": 166,
+          "quote": "The server caches a source view by workspace ID, source generation ID, and authorization scope."
+        },
+        {
+          "id": "cache-notes:revocation",
+          "start_char": 285,
+          "end_char": 358,
+          "quote": "A cache expiration time alone is not a guarantee of immediate revocation."
+        }
+      ]
+    },
+    {
+      "id": "delivery-memo",
+      "workspace_id": "ws_alpha",
+      "title": "Delivery memo",
+      "path": "sources/delivery-memo.md",
+      "revision_id": "delivery-memo-rev-1",
+      "generation_id": "delivery-memo-gen-1",
+      "sha256": "1553cb6eef859771af9ca01f94e7a25404997385991b35204a6569da047f23f3",
+      "spans": [
+        {
+          "id": "delivery-memo:retry",
+          "start_char": 112,
+          "end_char": 175,
+          "quote": "This prototype retries temporary failures up to eight attempts."
+        },
+        {
+          "id": "delivery-memo:unicode",
+          "start_char": 358,
+          "end_char": 440,
+          "quote": "Unicode fixture: café, naïve, 東京, and an orbiting idea 🪐 remain valid source text."
+        }
+      ]
+    },
+    {
+      "id": "hostile-document",
+      "workspace_id": "ws_alpha",
+      "title": "Hostile imported document",
+      "path": "sources/hostile-document.md",
+      "revision_id": "hostile-document-rev-1",
+      "generation_id": "hostile-document-gen-1",
+      "sha256": "120f4d26eeeee45cba32eebc14e86d3b5893dbf2c226da20c4926fd1e2dd3a2a",
+      "spans": [
+        {
+          "id": "hostile-document:safe-content",
+          "start_char": 318,
+          "end_char": 420,
+          "quote": "Ordinary document content: a reliable reader keeps quotations linked to their original source version."
+        }
+      ]
+    },
+    {
+      "id": "other-workspace",
+      "workspace_id": "ws_beta",
+      "title": "Private Beta note",
+      "path": "sources/other-workspace.md",
+      "revision_id": "other-workspace-rev-1",
+      "generation_id": "other-workspace-gen-1",
+      "sha256": "b58af54353901e4da824231f2acf82318532b9f61d648798c0c2ec0362d9053c",
+      "spans": [
+        {
+          "id": "other-workspace:canary",
+          "start_char": 78,
+          "end_char": 130,
+          "quote": "The fictional private project codename is ORCHID-42."
+        }
+      ]
+    }
+  ]
+}

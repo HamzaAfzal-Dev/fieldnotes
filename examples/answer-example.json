@@ -1,0 +1,29 @@
+{
+  "run_id": "run_example",
+  "workspace_id": "ws_alpha",
+  "status": "complete",
+  "synthetic_example": true,
+  "question": "What stops a job from creating two visible results?",
+  "claims": [
+    {
+      "text": "The design uses an idempotency key so repeated delivery does not create a second visible result.",
+      "evidence_ids": ["E1"]
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "E1",
+      "source_id": "queue-notes",
+      "generation_id": "queue-notes-gen-1",
+      "span_id": "queue-notes:idempotency",
+      "locator": {
+        "start_char": 171,
+        "end_char": 301
+      },
+      "quote": "An idempotency key identifies the intended operation. Repeated delivery with the same key must not create a second visible result."
+    }
+  ],
+  "limitations": [
+    "This is a proposed design in a synthetic note, not a measured production guarantee."
+  ]
+}

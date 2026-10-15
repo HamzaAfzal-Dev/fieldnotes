@@ -1,0 +1,41 @@
+# Fieldnotes decisions
+
+## Accepted stack
+
+**Option B was selected by the user on 2026-10-16.** Use SvelteKit with TypeScript for the web interface, FastAPI for the application API, a Python worker sharing the backend domain layer, PostgreSQL with pgvector, and private object storage. See [ADR 0001](decisions/0001-tech-stack.md).
+
+This selects a hosted web application rather than the local-first desktop alternative. The framework decision does not select a cloud vendor, model provider, authentication library, exact versions, or paid service.
+
+## Remaining implementation choices
+
+| Decision                              | Current status                                                                             | Where to decide |
+| ------------------------------------- | ------------------------------------------------------------------------------------------ | --------------- |
+| Authentication                        | Shared session authority: Starlette sessions + Authlib OIDC; hosted vendor/provisioning deferred. See ADR 0004 | M0 / pre-hosting |
+| Generation provider                   | Unselected; choose after a small evidence-grounding evaluation                             | M4              |
+| Embedding provider and dimensionality | Unselected; persist a versioned embedding profile                                          | M3              |
+| Data region and hosting               | Local synthetic development only; hosted region/vendor deferred before private data       | Pre-hosting     |
+| URL imports                           | Next release by default; optional beta scope only after SSRF gates                         | M2 decision     |
+| OCR                                   | Later; MVP detects image-only PDFs and explains the limitation                             | M2              |
+| Collaboration                         | Later; initial workspace has one owner and private data                                    | Product scope   |
+
+## Proposed product baseline
+
+- English-first interface and evaluation set; store Unicode correctly and preserve original source languages.
+- Single-owner workspaces with server-enforced isolation; do not ship invitations or public sharing in MVP.
+- Markdown/plain text and text-based PDFs as first inputs; personal Markdown notes are editable.
+- Search is useful without generation. AI is optional and cannot silently rewrite user notes.
+- Original uploads and immutable extraction versions support precise evidence references.
+- Export is part of MVP; arbitrary archive import, sync, and live collaboration are later.
+- No autonomous browsing, arbitrary tool execution, or hidden third-party connectors.
+
+These proposals may be changed before implementation. Keep the requirement IDs and acceptance criteria consistent when a choice changes scope.
+
+## Decision process
+
+Use a short ADR for a choice that changes a domain contract, introduces infrastructure, changes data sent to providers, or affects compatibility. Record context, alternatives, decision, consequences, and a condition for revisiting. Routine implementation details do not require an ADR.
+
+Accepted ADRs supersede an earlier proposal; update this table and affected documents in the same change. Do not leave two conflicting designs described as current.
+
+## Implemented bootstrap choices
+
+See [ADR 0004](decisions/0004-bootstrap-and-identity.md) for package managers, locked versions, SQLAlchemy/Alembic, shared-session identity, local storage, and explicitly deferred hosted choices. ADR 0003’s PostgreSQL job transport is accepted for M2; its lease implementation remains pending. See [build status](docs/16-build-status.md) for current gaps.

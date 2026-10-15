@@ -1,0 +1,16 @@
+node_modules/
+.svelte-kit/
+build/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.env
+.env.*
+!.env.example
+.data/
+test-results/
+playwright-report/
+.DS_Store

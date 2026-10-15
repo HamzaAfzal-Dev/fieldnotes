@@ -1,0 +1,94 @@
+# Testing, evaluation, and acceptance gates
+
+## Test strategy
+
+Test domain invariants with unit tests, persistence boundaries with integration tests against the actual database/vector extension, API behavior with contract tests, and user workflows in a browser. Use deterministic provider fakes in the ordinary CI pipeline; live provider evaluation is separately authorized, budgeted, and never required for editing a note.
+
+An in-memory database or mocked repository cannot establish PostgreSQL transaction, RLS, vector, or query-plan behavior. Fixtures should include at least two workspaces and malicious content from the beginning.
+
+## Layered test inventory
+
+| Layer                      | Examples                                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Pure unit                  | Code-point offset conversion, canonicalization, range validation, chunk boundaries, typed error mapping, quota arithmetic |
+| DB integration             | Composite constraints, active-generation filtering, leased jobs, note compare-and-set, usage reservation races            |
+| Object storage integration | Unauthorized download denial, orphan cleanup, deletion, export expiry                                                     |
+| Parser integration         | Multi-page PDF, scan-only detection, encrypted/corrupt files, deadlines, Unicode, table caveats                           |
+| API contract               | Validation, status/error shapes, pagination binding, idempotency replay, CSRF/preconditions                               |
+| Browser                    | Capture, save/conflict, search/evidence navigation, keyboard operation, reduced motion, narrow layouts                    |
+| Adversarial                | Cross-tenant access, prompt injection, unsafe HTML, delete/retry race, oversized input                                    |
+| Operational                | Restore, deletion-ledger replay, graceful shutdown, expired-lease recovery, provider outage                               |
+
+## Retrieval evaluation set
+
+The included [synthetic corpus](../examples/README.md) is a starter sanity check, not enough to establish real-world quality. Build a manually labeled evaluation set from material you have permission to use. Begin with at least 50 questions covering exact wording, paraphrase, entity names, code identifiers, disagreement, no-answer cases, and mixed-note/source scope.
+
+Separate tuning and holdout questions. Keep question text, relevant source/version IDs, relevant spans/chunks, allowed scope, expected abstention, and adjudication notes. Version the corpus, chunker, embedding profile, retriever, and relevance labels together.
+
+Metrics:
+
+- Recall@k: whether relevant evidence is retrieved, reported at 5/10/20 as useful.
+- MRR or nDCG: whether useful evidence appears early; relevance labels need consistent definitions.
+- Scope leakage: any out-of-scope/other-workspace candidate is a failure, not a quality tradeoff.
+- Duplicate burden: overlapping near-identical passages occupying the answer budget.
+- No-answer false support: how often unrelated passages produce an answer instead of abstention.
+- Query latency and embedding cost by mode and corpus-size bucket.
+
+Proposed initial target on the chosen labeled set: Recall@10 at least 0.85 with no security leakage. This is a project gate to tune with evidence, not an expected benchmark result. Report lexical/vector/hybrid separately; a new model is not accepted merely because its answers sound better.
+
+## Generation evaluation
+
+Score factual claims against the actual cited passages. Track valid citation references, quotation accuracy, supported-claim proportion, missing citations, handling of disagreement, and abstention on unanswerable prompts. Source truth is a separate question from faithful reporting of that source.
+
+Proposed gates: 100% of emitted citation IDs resolve to authorized evidence; 100% of quoted spans match canonical text under the chosen policy; at least 90% of factual claims supported in a manually reviewed sample; at least 90% correct abstention on the deliberately unanswerable set. Report sample sizes and failure examples. A small sample does not justify a product-wide accuracy claim.
+
+Model-based judges may assist evaluation, but manual adjudication of a representative sample remains required. Keep evaluator instructions separate from retrieved source instructions and check judge disagreements. Use paired comparisons when changing a prompt/model/profile so corpus changes do not confound the result.
+
+## Fault-injection scenarios
+
+1. Kill a worker after storing 30% of embeddings; retry must not publish a partial generation or duplicate all costs unnecessarily.
+2. Let a lease expire, then allow the old worker to finish; old completion must be rejected.
+3. Delete the source while a provider call is in flight; no late searchable content or private answer can appear. Previously completed answers that used it lose prose, claim text, and evidence snapshots as well as citation access.
+4. Replace a source revision during extraction; only the intended current generation may become active.
+5. Edit the same note in two tabs; preserve the losing draft and show a resolvable conflict.
+6. Remove workspace membership during export/answer generation; downloads/publication must deny now-invalid access.
+7. Lose a provider response after billing may have occurred; bound retries and make accounting uncertainty visible operationally.
+8. Restore a backup containing deleted content; replay tombstones before enabling user access.
+9. Exhaust an AI budget with two simultaneous requests; only valid reservations proceed.
+10. Run with every AI provider unavailable; manual note/reader/keyword workflows still work.
+
+## Security and browser coverage
+
+For each entity family, attempt another workspace's IDs on read, write, list, job, citation, download, search, export, and delete paths. Test both application authorization and the intended DB role. Include stale caches, invalid signed URLs, and cursor manipulation.
+
+Browser workflows cover Chromium, Firefox, and WebKit where supported by CI. Perform at least one physical mobile-device and one screen-reader check before a broader release. Test representative widths 360, 390, 768, 1024, and 1440 px, short viewports, 200% zoom, keyboard-only flows, and OS reduced-motion preference.
+
+## Proposed performance envelope
+
+Use a documented representative corpus, initially 10,000 chunks/workspace and 100,000 total, with a small concurrent-user load. Proposed targets: keyword search p95 below 750 ms, hybrid retrieval p95 below 1.5 seconds excluding generation, note-save API p95 below 500 ms under normal conditions, and ordinary text-source ingestion under 60 seconds when providers are healthy. Record region, hardware, payload sizes, concurrency, and cold/warm behavior. Revisit these budgets after measurement.
+
+Generation latency and parsing time vary materially by provider and document. Report time to readable, time to lexical search, time to hybrid search, and time to validated answer separately. Avoid turning a nominal “average” into a promise.
+
+## Requirements traceability
+
+| Requirement | Minimum proof                                                 |
+| ----------- | ------------------------------------------------------------- |
+| FN-01       | API/DB cross-workspace denial suite                           |
+| FN-02       | Format fixtures and upload/extraction fault tests             |
+| FN-03       | Reader locator/version navigation tests                       |
+| FN-04       | Save acknowledgment and conflict browser/API tests            |
+| FN-05       | Scoped organization and non-destructive removal tests         |
+| FN-06       | Exact phrase/entity retrieval and filter tests                |
+| FN-07       | Labeled recall comparison and degraded-mode test              |
+| FN-08       | Exact quote/Unicode anchoring and version-change test         |
+| FN-09       | Citation integrity, claim support, abstention, cancellation   |
+| FN-10       | Cross-workspace link rejection and explicit acceptance        |
+| FN-11       | Export manifest/hash verification and expiry tests            |
+| FN-12       | Tombstone, late-job rejection, artifact purge, restore replay |
+| FN-13       | Concurrent quota reservation and provider-consent tests       |
+
+## CI and release gate
+
+Pull requests run formatting, lint, type checks, unit/integration tests, schema/migration checks, deterministic retrieval tests, browser smoke tests, and client-secret scanning. Keep paid live-provider tests separate and require explicit credentials/budgets for them.
+
+A release candidate additionally passes the fixed evaluation set, security gate, backup restore, deletion replay, browser accessibility review, and actual production build. If a gate is intentionally deferred, keep the deployment private and record the limitation; do not describe the unmet requirement as complete.

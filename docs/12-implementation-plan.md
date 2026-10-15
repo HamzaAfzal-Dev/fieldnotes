@@ -1,0 +1,97 @@
+# Implementation milestones and work breakdown
+
+## Delivery approach
+
+Build one vertical workflow at a time. Each milestone ends in usable behavior, reviewed changes, and evidence that its exit criteria pass. The order below is dependency-driven. Option B is selected. No calendar estimate is promised before the representative parsing spike and implementation planning.
+
+## M0 — Establish the Option B repository
+
+**Work:** use accepted ADR 0001 and Option B; choose region/authentication boundaries; record supported versions and licenses; create the selected repository layout; add formatter/linter/type checker; lock dependencies; configure local DB/storage and CI; implement deterministic fake provider adapters; record configuration and secrets policy.
+
+**Spike:** parse one representative text-based PDF, preserve page/paragraph locators, exercise a vector query with a workspace filter if applicable, and test an editor save/conflict interaction.
+
+**Exit:** one clean checkout can start locally and pass documented checks. No cloud account or paid provider is required for baseline development. All major open decisions are explicitly accepted or deferred.
+
+## M1 — Private notes and a dependable library
+
+**Work:** implement identity/workspace authorization, source/note list shell, empty/error states, Markdown note CRUD, immutable revisions, optimistic concurrency, collections/tags, and manual links. Add two-workspace fixtures and nonprivileged DB integration tests.
+
+**Exit:** a user can create and recover a saved note; concurrent edits preserve the losing draft; another workspace cannot read/write/list/link it. Keyboard and mobile flows work. This phase is useful without an embedding model.
+
+**Requirements:** FN-01, FN-04, FN-05, initial FN-10.
+
+## M2 — Durable capture, reader, and lexical search
+
+**Work:** bounded uploads, private blobs, transactional job creation, leases/heartbeat/retries, parser sandbox, canonical text, source generations/chunks, atomic publication, full-text search, reader locators, annotations, deletion tombstones, original export groundwork, and orphan cleanup.
+
+**Exit:** capture → process → search → open evidence → annotate → write note works. Corrupt/scanned/encrypted files have honest states. Duplicate deliveries and late workers cannot publish inconsistent data. A provider outage is irrelevant to this lexical-only path.
+
+**Requirements:** FN-02, FN-03, FN-06, FN-08, initial FN-12.
+
+**Scope choice:** keep URL capture off. Add it only as an explicit expansion after its restricted-egress tests pass; do not block the useful upload workflow waiting for a crawler.
+
+## M3 — Semantic and hybrid retrieval
+
+**Work:** versioned embedding profile, provider fake and chosen real adapter, batch/resume embeddings, vector storage/querying, scope-aware hybrid ranking, deduplication, keyword degradation, fixed evaluation corpus, baseline measurements, and atomic profile/generation switch.
+
+**Exit:** hybrid search meets the agreed labeled-corpus target with no scope leakage. Queries still return labeled keyword results during provider outage. Reindexing keeps a coherent searchable generation and cannot mix embedding spaces.
+
+**Requirements:** FN-07 and retrieval portion of FN-13.
+
+## M4 — Evidence-backed answers
+
+**Work:** answer run/state machine, explicit source scope, atomic usage reservations, evidence packets, versioned prompt, output schema and citation checks, bounded repair, abstention, cancellation, stored answer reader links, claim-support evaluation, and opt-in external-processing notice.
+
+**Exit:** a user can ask a question over selected evidence, inspect the exact cited version, and see an insufficient-evidence result for unsupported questions. Deleting a source or losing membership during a run prevents leakage. Paid calls are bounded and auditable without logging private text.
+
+**Requirements:** FN-09 and AI portion of FN-13.
+
+**Deliberate simplification:** use polling and validated final output first. Streaming and autonomous tools are not prerequisites.
+
+## M5 — Portable lifecycle and private beta
+
+**Work:** complete export manifest/archive verification, expiration/revocation, deletion cleanup and tombstone replay, privacy/usage settings, production deployment, backups/restore drill, monitoring/runbooks, browser/accessibility review, and final security/evaluation gates.
+
+**Exit:** FN-01 through FN-13 pass. A fresh environment can restore supported content, preserve evidence references, and respect historical deletions. Real data is accepted only with the selected provider/region/retention configuration documented.
+
+## First ten implementation tickets
+
+| Ticket | Deliverable                          | Acceptance                                                       |
+| ------ | ------------------------------------ | ---------------------------------------------------------------- |
+| T01    | Stack ADR and bootstrap              | One documented start/check path, selected versions and lockfiles |
+| T02    | Workspace authorization helper       | Two-tenant denial tests using real persistence                   |
+| T03    | Note schema/services                 | Revision precondition and history invariants tested              |
+| T04    | Note editor/library screen           | Saved/conflict/offline states and keyboard flow                  |
+| T05    | Blob admission                       | Bounded upload, type validation, orphan cleanup test             |
+| T06    | Leased job runner                    | Crash/expiry/retry with stale completion rejection               |
+| T07    | Extraction generation                | Canonical text/hash/Unicode locator fixture                      |
+| T08    | Chunk publication and keyword search | Only active authorized generations returned                      |
+| T09    | Reader/annotations                   | Exact quote navigable across source updates                      |
+| T10    | Delete during processing             | No resurrection; derived/original cleanup tracked                |
+
+T01–T10 intentionally reach a usable research foundation before expensive generation. Break later milestones into similarly testable slices after early findings.
+
+## Definition of done for every ticket
+
+The specified user behavior works; server validation/authorization is present; meaningful tests cover the boundary; loading/empty/error states exist where applicable; code passes selected checks; docs match the final behavior; no secret/private-content logging is introduced; migrations include compatibility considerations; and known limitations are stated accurately.
+
+A mock response is acceptable in a clearly labeled prototype, but cannot satisfy a persistence, isolation, or retrieval acceptance criterion. A green unit suite cannot substitute for a missing browser workflow or failed integration gate.
+
+## Dependency map
+
+```mermaid
+flowchart TD
+  M0[Stack and foundations] --> M1[Private notes and library]
+  M1 --> M2[Capture reader lexical search]
+  M2 --> M3[Hybrid retrieval]
+  M3 --> M4[Cited answers]
+  M2 --> L[Export deletion and recovery]
+  M4 --> M5[Private beta gate]
+  L --> M5
+```
+
+## Future implementation handoff prompt
+
+Use this handoff with the accepted Option B stack:
+
+> Read AGENTS.md, README.md, DECISIONS.md, the accepted ADRs, and the milestone specification. Implement the next incomplete milestone in small vertical slices using the selected stack. Preserve tenant isolation, immutable evidence, reliable revision saves, and deletion safety. Begin by inspecting the repository and current checks. Use deterministic provider fakes unless a live-provider task is explicitly needed. Run the relevant checks, update documentation to reflect actual behavior, and report completed acceptance criteria and remaining gaps.

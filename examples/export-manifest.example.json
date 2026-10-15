@@ -1,0 +1,31 @@
+{
+  "schema_version": "fieldnotes.export.v1",
+  "descriptive_example_only": true,
+  "workspace": {
+    "id": "ws_alpha",
+    "name": "Synthetic research"
+  },
+  "offset_unit": "unicode_code_point",
+  "sources": [
+    {
+      "id": "queue-notes",
+      "revision_id": "queue-notes-rev-1",
+      "generation_id": "queue-notes-gen-1",
+      "original_path": "sources/queue-notes.md",
+      "canonical_text_path": "sources/queue-notes.md",
+      "sha256": "501bdbb4aad2ec2cdeff236922a0da8d4d2536532aa3f556e3b23b31042cb4ad"
+    }
+  ],
+  "notes": [
+    {
+      "id": "note_example",
+      "path": "notes/retries.md",
+      "current_revision_id": "note_example-rev-1",
+      "origin": "authored"
+    }
+  ],
+  "annotations_path": "annotations.json",
+  "links_path": "links.json",
+  "excluded": ["provider_credentials", "session_tokens", "embeddings"],
+  "compatibility_note": "This JSON demonstrates the proposed manifest shape; referenced export paths describe an archive not provided by this planning package."
+}

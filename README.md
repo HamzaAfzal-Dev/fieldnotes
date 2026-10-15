@@ -1,0 +1,89 @@
+# Fieldnotes build specification
+
+Fieldnotes is a private research workspace for turning saved reading and personal notes into connected, source-backed understanding. Capture material, find it by meaning or exact wording, inspect the evidence, and develop your own notes. AI assistance remains visibly separate from source material and authored writing.
+
+This repository began as a portable planning package dated **2026-10-15**. It now includes a local SvelteKit/FastAPI foundation and an initial durable notes workflow. It has no dependency on the portfolio application. The specification describes the full product; see the implementation status below for what actually works.
+
+
+## Run the local application
+
+Prerequisites: Docker Desktop running, Node 24 LTS or newer compatible with Kit 3, Bun **1.4.2**, uv **0.13.1**, and Make. uv downloads Python 3.13 automatically. If uv was just installed, restart your shell or add `~/.local/bin` to PATH. No provider keys or cloud accounts are needed.
+
+```sh
+make setup
+make dev
+```
+
+Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The seed contains three explicitly synthetic authored notes. The API listens on loopback port 8000 and PostgreSQL on loopback port 55432. Port 5180 avoids the portfolio application's usual Vite port. Stop the app with Ctrl+C; database data remains in the Docker volume. `make api` and `make web` can also run in separate terminals.
+
+### Implemented in this slice
+
+- Responsive editorial library and native Markdown editor, built with the installed `taste-skill:minimalist-ui` design skill: warm paper, restrained sage, system sans controls, editorial serif, Phosphor icons.
+- Create, list, read and update notes with durable PostgreSQL writes, immutable revisions, revision preconditions, create idempotency, signed list cursors, title filtering/sorting, and sanitized Markdown preview.
+- Debounced autosave, explicit server-confirmed status, offline retry, navigation protection, and two-tab conflict recovery that preserves the losing draft and displays the server version. Draft recovery in browser storage is off.
+- Server-side workspace membership checks, authoritative revocable sessions, origin checks, bounded JSON requests, non-owner application DB role, and a local synthetic sign-in. Authlib OIDC integration is scaffolded for provisioned identities; no hosted identity provider is configured or verified.
+- Shared API/worker Python project, versioned migration, deterministic provider fakes, private local blob adapter, synthetic PDF/page-locator and workspace-filtered pgvector spikes, and CI configuration.
+
+**M0 foundation and the initial M1 notes slice are in place. M0 hosted choices/spike limits and M1 organization/link/deletion work remain open; neither the full M1 milestone nor the product is complete.** Imports, durable ingestion, citations, semantic search, generation, organization, manual connections, export, deletion, dark theme, and hosted deployment are not implemented. The worker check is not a running job queue. Keep local mode restricted to synthetic data. See [ADR 0004](decisions/0004-bootstrap-and-identity.md) and [the build status](docs/16-build-status.md).
+
+### Checks
+
+```sh
+make check                 # formatting, lint, types, PostgreSQL tests, docs, production build
+bunx playwright install chromium
+make e2e                   # dedicated test DB, API :8001, frontend :5181
+make worker-check          # connectivity only; job handlers are pending M2
+```
+
+The dedicated `fieldnotes_test` database isolates tests from development notes. Browser tests use synthetic fixtures, with traces disabled and no screenshot artifact uploads. `make test` runs the real PostgreSQL integration suite; `make format`, `make lint`, `make typecheck`, and `make build` run individual checks. No paid live evaluation is present because no real provider is connected. Retrieval quality evaluation begins in M3; the current fake-adapter check is not a retrieval evaluation.
+
+Configuration defaults work for local development. Optional overrides belong in `services/api/.env`; use the root `.env.example` as a template. Set migration credentials through `FIELDNOTES_MIGRATION_URL` in the shell, never frontend configuration. A hosted origin, identity provider, data region, private object storage, ingress/proxy, and backup policy must be selected and tested before production. Local database passwords in Compose are explicitly disposable local credentials.
+
+## Specification reading order
+
+1. Read [the product specification](docs/01-product.md).
+2. Review the selected **Option B** in [the tech-stack guide](docs/02-tech-stack-options.md).
+3. Read the accepted [stack decision](decisions/0001-tech-stack.md) and resolve the remaining bootstrap choices in [DECISIONS.md](DECISIONS.md).
+4. Read [architecture](docs/04-architecture.md), [the data model](docs/05-data-model.md), and [security](docs/09-security-privacy.md) before bootstrapping.
+5. Begin with milestone M0 in [the implementation plan](docs/12-implementation-plan.md). Ship the first non-AI capture-to-search workflow before adding generation.
+
+**Selected stack: Option B — SvelteKit + TypeScript frontend, FastAPI backend, Python worker, PostgreSQL + pgvector, and private object storage.** The user accepted this direction on 2026-10-16. The comparison retains the alternatives for context; it no longer represents an open framework decision.
+
+## Documents
+
+| Document                                                               | Purpose                                                                          |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [01 Product](docs/01-product.md)                                       | Users, scope, requirements, limits, acceptance criteria                          |
+| [02 Tech stack options](docs/02-tech-stack-options.md)                 | Five complete alternatives, tradeoffs, deployment choices, decision worksheet    |
+| [03 UX and interaction](docs/03-ux-and-interaction.md)                 | Screens, flows, visual system, accessibility, failure states                     |
+| [04 Architecture](docs/04-architecture.md)                             | Boundaries, job flow, consistency, tenancy, caching, local-first variation       |
+| [05 Data model](docs/05-data-model.md)                                 | Entities, constraints, indexing, versioning, deletion, migrations                |
+| [06 Ingestion](docs/06-ingestion.md)                                   | Uploads, fetching, extraction, chunking, retries, publication protocol           |
+| [07 Retrieval and AI](docs/07-retrieval-and-ai.md)                     | Hybrid retrieval, evidence, citations, prompts, degradation, provider boundaries |
+| [08 API contracts](docs/08-api-contracts.md)                           | Endpoints, request/response examples, errors, concurrency, event semantics       |
+| [09 Security and privacy](docs/09-security-privacy.md)                 | Threat model, isolation, unsafe files/URLs, AI risks, retention                  |
+| [10 Testing and evaluation](docs/10-testing-and-evaluation.md)         | Test pyramid, adversarial cases, retrieval evaluation, launch gates              |
+| [11 Operations](docs/11-operations.md)                                 | Environments, deployment, monitoring, incidents, costs, recovery                 |
+| [12 Implementation plan](docs/12-implementation-plan.md)               | Ordered milestones, work items, definition of done                               |
+| [13 Repository and engineering](docs/13-repository-and-engineering.md) | Stack-specific layouts, coding practices, CI, handoff                            |
+| [14 Risks and future scope](docs/14-risks-and-future-scope.md)         | Risks, choices still open, expansion triggers                                    |
+| [15 Sources](docs/15-sources.md)                                       | Official references and what to recheck before implementation                    |
+| [Decisions](DECISIONS.md)                                              | Current choices and assumptions                                                  |
+| [Agent instructions](AGENTS.md)                                        | Portable instructions for a coding agent in the new repository                   |
+| [Examples](examples/README.md)                                         | Synthetic sources and evaluation cases; no personal data                         |
+
+## Check the planning package
+
+```sh
+python3 scripts/validate_docs.py
+```
+
+Python 3.9 or newer is sufficient; the validator has no third-party dependencies. It checks portable links, document code fences, and synthetic fixture integrity. It does not run an application or an AI evaluation.
+
+## How to interpret the specifications
+
+“Must” identifies a required invariant or release gate. “Proposed” identifies an initial design that can change through a recorded decision. Numerical budgets are engineering targets for an initial private beta, not measured results or provider guarantees. Features labeled later are outside the first release.
+
+The primary reference architecture is a hosted, private workspace. Option E changes storage, authorization, and distribution assumptions; follow its explicit adaptation notes rather than applying server policies to a desktop application.
+
+Framework versions, provider prices, model IDs, authentication vendors, and hosting plans are deliberately not pinned in a planning document. At bootstrap, select supported versions, verify compatibility in current official documentation, commit lockfiles, and record the choices. Option B is selected; exact versions, authentication integration, deployment region, and AI providers remain to be chosen during their documented milestones.

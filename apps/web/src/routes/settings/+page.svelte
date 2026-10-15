@@ -1,0 +1,54 @@
+<script lang="ts">
+  import { LockSimple, ArrowLeft, ArrowUpRight } from 'phosphor-svelte';
+</script>
+
+<svelte:head><title>Settings & privacy · Fieldnotes</title></svelte:head>
+<div class="settings-page">
+  <a href="/library" class="quiet-link"
+    ><ArrowLeft aria-hidden="true" size={17} />Back to library</a
+  >
+  <div class="page-heading">
+    <div>
+      <span class="eyebrow">A PRIVATE FOUNDATION</span>
+      <h1>Your space.<br /><em>Your words.</em></h1>
+      <p>What this development build stores, and where.</p>
+    </div>
+    <LockSimple aria-hidden="true" size={38} weight="light" />
+  </div>
+  <section class="settings-section">
+    <h2>Local development</h2>
+    <p>
+      This foundation stores notes, their revision history, and revocable
+      sessions in your configured PostgreSQL database. The local sign-in opens a
+      synthetic workspace. It does not establish production account security.
+    </p>
+  </section>
+  <section class="settings-section">
+    <h2>External AI is off</h2>
+    <p>
+      No model provider is connected. Your notes are not sent to an embedding or
+      generation service. Deterministic test adapters run only in backend
+      checks.
+    </p>
+  </section>
+  <section class="settings-section">
+    <h2>Drafts stay in this tab</h2>
+    <p>
+      Only a successful server response means a note is saved. Unsaved drafts
+      remain in memory; this build does not store them in localStorage. Closing
+      this tab can lose an unsaved draft.
+    </p>
+  </section>
+  <section class="settings-section">
+    <h2>What comes next</h2>
+    <p>
+      Collections, tags, explicit connections, source capture, evidence search,
+      exports, and deletion are planned and are not available in this slice.
+      Hosting, data region, backups, retention, and an identity provider must be
+      configured before accepting private data.
+    </p>
+    <a href="/library" class="text-button"
+      >Return to your notes <ArrowUpRight aria-hidden="true" size={16} /></a
+    >
+  </section>
+</div>

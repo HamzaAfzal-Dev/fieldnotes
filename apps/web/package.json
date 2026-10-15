@@ -1,0 +1,30 @@
+{
+  "name": "@fieldnotes/web",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "build": "vite build",
+    "start": "node build"
+  },
+  "devDependencies": {
+    "@sveltejs/kit": "3.1.0",
+    "svelte": "5.57.2",
+    "vite": "8.3.4",
+    "@sveltejs/vite-plugin-svelte": "7.3.1",
+    "@sveltejs/adapter-node": "6.0.0",
+    "svelte-check": "^4.4.0",
+    "typescript": "^6.0.0",
+    "@types/node": "^24.0.0"
+  },
+  "dependencies": {
+    "marked": "^17.0.0",
+    "isomorphic-dompurify": "^3.0.0",
+    "zod": "^4.0.0",
+    "phosphor-svelte": "^3.0.0"
+  }
+}

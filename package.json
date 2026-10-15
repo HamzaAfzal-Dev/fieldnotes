@@ -1,0 +1,22 @@
+{
+  "name": "fieldnotes",
+  "private": true,
+  "packageManager": "bun@1.4.2",
+  "workspaces": [
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "bun run --cwd apps/web dev",
+    "check": "bun run --cwd apps/web check",
+    "build": "bun run --cwd apps/web build",
+    "format": "prettier --write apps/web tests/e2e package.json playwright.config.ts",
+    "format:check": "prettier --check apps/web tests/e2e package.json playwright.config.ts",
+    "test:e2e": "sh scripts/e2e.sh"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.58.0",
+    "prettier": "^3.8.0",
+    "prettier-plugin-svelte": "^4.1.1"
+  }
+}
