@@ -12,6 +12,7 @@ from sqlalchemy import Table, create_engine, delete, insert, select
 from starlette.middleware.sessions import SessionMiddleware
 
 from fieldnotes.api.body_limit import BodyLimitMiddleware
+from fieldnotes.api.connections import connections_router
 from fieldnotes.api.organization import organization_router
 from fieldnotes.config import Settings
 from fieldnotes.domain.access import DomainError, authorize
@@ -299,6 +300,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(organization_router(engine, actor, config.session_secret))
+    app.include_router(connections_router(engine, actor, config.session_secret))
     return app
 
 

@@ -93,3 +93,39 @@ export async function loadLabels(
   } while (cursor);
   return items.sort((a, b) => a.name.localeCompare(b.name));
 }
+
+export const connectionSchema = z.object({
+  id: z.string(),
+  from_note_id: z.string(),
+  to_note_id: z.string(),
+  from_title: z.string(),
+  to_title: z.string(),
+  relation_type: z.string(),
+  explanation: z.string(),
+  origin: z.literal('authored'),
+  created_at: z.string(),
+});
+export type Connection = z.infer<typeof connectionSchema>;
+export const connectionsPageSchema = z.object({
+  items: z.array(connectionSchema),
+  next_cursor: z.string().nullable(),
+  has_more: z.boolean(),
+});
+export const connectionCandidatesSchema = z.object({
+  items: z.array(z.object({ id: z.string(), title: z.string() })),
+  next_cursor: z.string().nullable(),
+  has_more: z.boolean(),
+});
+export const relationCatalogSchema = z.object({
+  items: z.array(
+    z.object({
+      value: z.string(),
+      label: z.string(),
+      outgoing: z.string(),
+      incoming: z.string(),
+    }),
+  ),
+});
+export type RelationDescriptor = z.infer<
+  typeof relationCatalogSchema
+>['items'][number];

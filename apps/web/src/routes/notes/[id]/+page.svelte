@@ -12,6 +12,7 @@
     Copy,
   } from 'phosphor-svelte';
   import NoteOrganization from '#lib/NoteOrganization.svelte';
+  import NoteConnections from '#lib/NoteConnections.svelte';
   import { marked } from 'marked';
   import DOMPurify from 'isomorphic-dompurify';
   import { api, ApiError, noteSchema, type Note } from '#lib/api.ts';
@@ -38,6 +39,7 @@
   let leaving = $state<string | null>(null);
   let allowLeave = false;
   let organizationDirty = $state(false);
+  let connectionDirty = $state(false);
   let timer: ReturnType<typeof setTimeout>;
   const dirty = $derived(
     saved !== null && (title !== saved.title || body !== saved.markdown_body),
@@ -161,7 +163,10 @@
     }
   }
   beforeNavigate((navigation) => {
-    if (!allowLeave && (dirty || saving || organizationDirty)) {
+    if (
+      !allowLeave &&
+      (dirty || saving || organizationDirty || connectionDirty)
+    ) {
       navigation.cancel();
       if (navigation.to)
         leaving =
@@ -297,6 +302,14 @@
           >Local recovery storage is off</span
         >
       </footer>
+      <NoteConnections
+        {workspace}
+        noteId={saved.id}
+        returnQuery={backHref.includes('?')
+          ? backHref.slice(backHref.indexOf('?'))
+          : ''}
+        onDraftChange={(value) => (connectionDirty = value)}
+      />
       {#if latest}<section class="conflict-comparison">
           <span class="eyebrow"
             >SERVER VERSION / REVISION {latest.revision_number}</span

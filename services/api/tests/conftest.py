@@ -13,6 +13,7 @@ from fieldnotes.persistence.schema import (
     collections,
     creates,
     memberships,
+    note_links,
     notes,
     now,
     revisions,
@@ -77,6 +78,7 @@ def tenant() -> Iterator[dict[str, Any]]:
         conn.execute(delete(creates).where(creates.c.workspace_id.in_(spaces)))
         conn.execute(delete(collections).where(collections.c.workspace_id.in_(spaces)))
         conn.execute(delete(tags).where(tags.c.workspace_id.in_(spaces)))
+        conn.execute(delete(note_links).where(note_links.c.workspace_id.in_(spaces)))
         conn.execute(delete(revisions).where(revisions.c.workspace_id.in_(spaces)))
         conn.execute(delete(notes).where(notes.c.workspace_id.in_(spaces)))
         conn.execute(delete(memberships).where(memberships.c.workspace_id.in_(spaces)))

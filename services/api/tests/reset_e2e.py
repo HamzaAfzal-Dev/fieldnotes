@@ -6,7 +6,15 @@ Development data lives in a different database and is never touched.
 
 from sqlalchemy import create_engine, delete
 
-from fieldnotes.persistence.schema import collections, creates, notes, revisions, sessions, tags
+from fieldnotes.persistence.schema import (
+    collections,
+    creates,
+    note_links,
+    notes,
+    revisions,
+    sessions,
+    tags,
+)
 
 
 def main() -> None:
@@ -21,7 +29,7 @@ def main() -> None:
                 sessions.c.user_id.in_(["local-researcher", "other-researcher"]),
             )
         )
-        for table in (creates, collections, tags, revisions, notes):
+        for table in (creates, collections, tags, note_links, revisions, notes):
             conn.execute(delete(table).where(table.c.workspace_id.in_(spaces)))
     engine.dispose()
     print("Synthetic browser fixture content reset in fieldnotes_test only.")

@@ -1690,3 +1690,211 @@ main:focus {
     gap: 12px;
   }
 }
+/* Authored connections remain a readable list beside the writing workflow. */
+.note-connections {
+  border-top: 1px solid var(--line);
+  padding: 30px 0 12px;
+  margin-top: 20px;
+}
+.connections-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  align-items: center;
+}
+.connections-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--serif);
+  font-size: 29px;
+  font-weight: 400;
+  line-height: 1.3;
+  margin-top: 10px;
+  letter-spacing: -0.6px;
+}
+.connections-origin {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+}
+.connections-description {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.8;
+  max-width: 60ch;
+  margin: 17px 0 20px;
+}
+.connection-status {
+  font-size: 12px;
+  color: var(--green);
+  margin: 12px 0;
+}
+.connection-status:empty {
+  display: none;
+}
+.connections-empty {
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--muted);
+  padding: 10px 0 25px;
+}
+.connection-list {
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+}
+.connection-list > li {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--line);
+}
+.connection-copy {
+  min-width: 0;
+}
+.connection-direction {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.connection-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--serif);
+  font-size: 22px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.connection-title:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.connection-explanation {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #4a5144;
+  margin-top: 12px;
+}
+.connection-list .text-button {
+  min-height: 44px;
+  flex-shrink: 0;
+}
+.connection-form {
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+  margin-top: 24px;
+}
+.connection-form > summary {
+  cursor: pointer;
+  min-height: 44px;
+  color: var(--green);
+  font-size: 13px;
+}
+.connection-form > summary svg {
+  vertical-align: middle;
+  margin-right: 7px;
+}
+.connection-form > summary > span {
+  font-size: 11px;
+  color: var(--muted);
+  margin-left: 12px;
+}
+.connection-form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 15px 0;
+  min-width: 0;
+}
+.connection-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+  color: #454e3f;
+  min-width: 0;
+  margin-bottom: 17px;
+}
+.connection-form input,
+.connection-form select,
+.connection-form textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  border: 1px solid #c9cebf;
+  border-radius: 4px;
+  padding: 10px 12px;
+  background: var(--paper);
+  color: inherit;
+  font-size: 14px;
+  min-height: 44px;
+}
+.connection-form textarea {
+  resize: vertical;
+  line-height: 1.7;
+  min-height: 110px;
+}
+.connection-form textarea::placeholder,
+.connection-form input::placeholder {
+  color: var(--muted);
+}
+.connection-targets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 16px;
+}
+.connection-choice-hint {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.8;
+  margin: 0 0 18px;
+}
+.connection-form-actions,
+.connection-pagination {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.connection-pagination {
+  margin-top: 15px;
+}
+.connection-pagination button {
+  min-height: 44px;
+}
+.connection-form-actions button {
+  min-height: 44px;
+}
+@media (max-width: 520px) {
+  .connection-targets {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .connections-heading {
+    align-items: flex-start;
+  }
+  .connections-origin {
+    font-size: 10px;
+    max-width: 11ch;
+    padding-top: 26px;
+  }
+  .connection-list > li {
+    gap: 10px;
+  }
+  .connection-title {
+    font-size: 21px;
+  }
+  .connection-form > summary > span {
+    display: block;
+    margin-left: 17px;
+  }
+  .connection-form-actions {
+    gap: 14px;
+  }
+}

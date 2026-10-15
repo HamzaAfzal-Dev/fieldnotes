@@ -42,10 +42,10 @@
   <section class="settings-section">
     <h2>What comes next</h2>
     <p>
-      Explicit connections, source capture, evidence search, exports, and
-      deletion are planned and are not available in this slice. Hosting, data
-      region, backups, retention, and an identity provider must be configured
-      before accepting private data.
+      Source connections, source capture, evidence search, exports, and deletion
+      are planned and are not available in this slice. Hosting, data region,
+      backups, retention, and an identity provider must be configured before
+      accepting private data.
     </p>
     <a href="/library" class="text-button"
       >Return to your notes <ArrowUpRight aria-hidden="true" size={16} /></a

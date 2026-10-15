@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from sqlalchemy import (
+    CheckConstraint,
     Column,
     DateTime,
     ForeignKey,
@@ -156,5 +157,57 @@ note_tags = Table(
     ),
     ForeignKeyConstraint(
         ["workspace_id", "tag_id"], ["tags.workspace_id", "tags.id"], ondelete="CASCADE"
+    ),
+)
+
+
+note_links = Table(
+    "note_links",
+    metadata,
+    Column("workspace_id", ForeignKey("workspaces.id"), primary_key=True),
+    Column("id", String, primary_key=True),
+    Column("from_note_id", String, nullable=False),
+    Column("to_note_id", String, nullable=False),
+    Column("relation_type", String, nullable=False),
+    Column("explanation", String(2000), nullable=False),
+    Column("origin", String, nullable=False, server_default="authored"),
+    Column("created_by", ForeignKey("users.id"), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("deleted_at", DateTime(timezone=True)),
+    ForeignKeyConstraint(
+        ["workspace_id", "from_note_id"], ["notes.workspace_id", "notes.id"], ondelete="CASCADE"
+    ),
+    ForeignKeyConstraint(
+        ["workspace_id", "to_note_id"], ["notes.workspace_id", "notes.id"], ondelete="CASCADE"
+    ),
+    CheckConstraint("from_note_id <> to_note_id", name="ck_note_link_distinct"),
+    CheckConstraint(
+        "relation_type IN ('supports', 'contrasts', 'extends', 'related')",
+        name="ck_note_link_relation",
+    ),
+    CheckConstraint("origin = 'authored'", name="ck_note_link_origin"),
+)
+Index(
+    "uq_note_link_active",
+    note_links.c.workspace_id,
+    note_links.c.from_note_id,
+    note_links.c.to_note_id,
+    note_links.c.relation_type,
+    unique=True,
+    postgresql_where=note_links.c.deleted_at.is_(None),
+)
+Index("ix_note_link_incoming", note_links.c.workspace_id, note_links.c.to_note_id, note_links.c.id)
+note_link_creates = Table(
+    "note_link_creates",
+    metadata,
+    Column("workspace_id", String, primary_key=True),
+    Column("actor_id", ForeignKey("users.id"), primary_key=True),
+    Column("key", String(100), primary_key=True),
+    Column("payload_hash", String(64), nullable=False),
+    Column("link_id", String, nullable=False),
+    ForeignKeyConstraint(
+        ["workspace_id", "link_id"],
+        ["note_links.workspace_id", "note_links.id"],
+        ondelete="CASCADE",
     ),
 )

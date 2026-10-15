@@ -36,7 +36,7 @@ async function newNote(page: Page, title: string) {
   ).toBeVisible();
 }
 async function openOrganization(page: Page) {
-  await page.locator('summary').click();
+  await page.locator('.note-organization summary').click();
   await expect(
     page.getByRole('button', { name: 'Save organization', exact: true }),
   ).toBeVisible();

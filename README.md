@@ -21,13 +21,14 @@ Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The 
 - Responsive editorial library and native Markdown editor, built with the installed `taste-skill:minimalist-ui` design skill: warm paper, restrained sage, system sans controls, editorial serif, Phosphor icons.
 - Create, list, read and update notes with durable PostgreSQL writes, immutable revisions, revision preconditions, create idempotency, signed list cursors, title filtering/sorting, and sanitized Markdown preview.
 - Create, rename, and remove workspace-scoped collections/tags at `/organization`; assign them from the editor and filter the library on the server. Removing organization keeps notes and their history. Metadata revisions protect concurrent assignments independently of note-body saves.
+- Create authored note-to-note connections with a relation and optional explanation; follow outgoing links and incoming backlinks from the editor. Removing a connection keeps both notes and prevents old create retries from restoring that connection.
 - Debounced autosave, explicit server-confirmed status, offline retry, navigation protection, and two-tab conflict recovery that preserves the losing draft and displays the server version. Draft recovery in browser storage is off.
 - Server-side workspace membership checks, authoritative revocable sessions, origin checks, bounded JSON requests, non-owner application DB role, and a local synthetic sign-in. Authlib OIDC integration is scaffolded for provisioned identities; no hosted identity provider is configured or verified.
 - Shared API/worker Python project, versioned migration, deterministic provider fakes, private local blob adapter, synthetic PDF/page-locator and workspace-filtered pgvector spikes, and CI configuration.
 
-**M0 foundation and the M1 notes/organization slices are in place. M0 hosted choices/spike limits and M1 link/deletion work remain open; neither the full M1 milestone nor the product is complete.** Imports, durable ingestion, citations, semantic search, generation, manual connections, export, deletion, dark theme, and hosted deployment are not implemented. The worker check is not a running job queue. Keep local mode restricted to synthetic data. See [ADR 0004](decisions/0004-bootstrap-and-identity.md) and [the build status](docs/16-build-status.md).
+**M0 foundation and the M1 notes/organization/connection slices are in place. M0 hosted choices/spike limits and M1 note-deletion work remain open; neither the full M1 milestone nor the product is complete.** Imports, durable ingestion, citations, semantic search, generation, source connections, export, deletion, dark theme, and hosted deployment are not implemented. The worker check is not a running job queue. Keep local mode restricted to synthetic data. See [ADR 0004](decisions/0004-bootstrap-and-identity.md) and [the build status](docs/16-build-status.md).
 
-Existing local checkouts can apply the additive organization migration with `make migrate` before reopening the app.
+Existing local checkouts can apply the additive organization/connection migrations with `make migrate` before reopening the app.
 
 ### Checks
 
