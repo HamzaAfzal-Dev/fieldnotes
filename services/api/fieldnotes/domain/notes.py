@@ -4,28 +4,9 @@ from typing import Any
 
 from sqlalchemy import Connection, and_, insert, select, update
 
+from fieldnotes.domain.access import DomainError, authorize
+from fieldnotes.domain.organization import read_organization
 from fieldnotes.persistence.schema import creates, memberships, notes, now, revisions, uid
-
-
-class DomainError(Exception):
-    def __init__(self, status: int, code: str) -> None:
-        self.status = status
-        self.code = code
-
-
-def authorize(conn: Connection, actor: str, workspace: str) -> None:
-    # Lock membership against revocation until the current operation commits.
-    member = conn.execute(
-        select(memberships)
-        .where(
-            memberships.c.user_id == actor,
-            memberships.c.workspace_id == workspace,
-            memberships.c.status == "active",
-        )
-        .with_for_update()
-    ).first()
-    if not member:
-        raise DomainError(404, "not_found")
 
 
 def read_note(conn: Connection, workspace: str, note_id: str) -> dict[str, Any]:
@@ -49,6 +30,7 @@ def read_note(conn: Connection, workspace: str, note_id: str) -> dict[str, Any]:
         raise DomainError(404, "not_found")
     result = dict(row)
     result["revision_id"] = result.pop("current_revision_id")
+    result.update(read_organization(conn, workspace, note_id))
     return result
 
 
@@ -64,6 +46,7 @@ def write_note(
 ) -> dict[str, Any]:
     authorize(conn, actor, workspace)
     timestamp, revision_id = now(), uid()
+    title_changed = False
     if note_id:
         row = (
             conn.execute(
@@ -84,6 +67,7 @@ def write_note(
         if expected != f'"{row["current_revision_id"]}"':
             raise DomainError(412, "revision_conflict")
         number = row["revision_number"] + 1
+        title_changed = row["title"] != title
     else:
         if not key:
             raise DomainError(400, "idempotency_key_required")
@@ -146,6 +130,9 @@ def write_note(
             created_at=timestamp,
         )
     )
+    metadata_changes = {}
+    if title_changed:
+        metadata_changes["metadata_revision"] = uid()
     conn.execute(
         update(notes)
         .where(
@@ -157,6 +144,7 @@ def write_note(
             current_revision_id=revision_id,
             revision_number=number,
             updated_at=timestamp,
+            **metadata_changes,
         )
     )
     return read_note(conn, workspace, note_id)

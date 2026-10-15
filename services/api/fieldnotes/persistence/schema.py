@@ -13,6 +13,7 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    text,
 )
 
 metadata = MetaData()
@@ -63,6 +64,9 @@ notes = Table(
     Column("id", String, primary_key=True),
     Column("title", String(300), nullable=False),
     Column("current_revision_id", String, nullable=False),
+    Column(
+        "metadata_revision", String, nullable=False, server_default=text("gen_random_uuid()::text")
+    ),
     Column("revision_number", Integer, nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
@@ -104,3 +108,53 @@ creates = Table(
 )
 
 Index("notes_workspace_updated", notes.c.workspace_id, notes.c.updated_at.desc(), notes.c.id)
+
+
+collections = Table(
+    "collections",
+    metadata,
+    Column("workspace_id", ForeignKey("workspaces.id"), primary_key=True),
+    Column("id", String, primary_key=True),
+    Column("name", String(80), nullable=False),
+    Column("normalized_name", String(500), nullable=False),
+    Column("revision_id", String, nullable=False),
+    UniqueConstraint("workspace_id", "normalized_name", name="uq_collection_name"),
+)
+tags = Table(
+    "tags",
+    metadata,
+    Column("workspace_id", ForeignKey("workspaces.id"), primary_key=True),
+    Column("id", String, primary_key=True),
+    Column("name", String(80), nullable=False),
+    Column("normalized_name", String(500), nullable=False),
+    Column("revision_id", String, nullable=False),
+    UniqueConstraint("workspace_id", "normalized_name", name="uq_tag_name"),
+)
+note_collections = Table(
+    "note_collections",
+    metadata,
+    Column("workspace_id", String, primary_key=True),
+    Column("note_id", String, primary_key=True),
+    Column("collection_id", String, primary_key=True),
+    ForeignKeyConstraint(
+        ["workspace_id", "note_id"], ["notes.workspace_id", "notes.id"], ondelete="CASCADE"
+    ),
+    ForeignKeyConstraint(
+        ["workspace_id", "collection_id"],
+        ["collections.workspace_id", "collections.id"],
+        ondelete="CASCADE",
+    ),
+)
+note_tags = Table(
+    "note_tags",
+    metadata,
+    Column("workspace_id", String, primary_key=True),
+    Column("note_id", String, primary_key=True),
+    Column("tag_id", String, primary_key=True),
+    ForeignKeyConstraint(
+        ["workspace_id", "note_id"], ["notes.workspace_id", "notes.id"], ondelete="CASCADE"
+    ),
+    ForeignKeyConstraint(
+        ["workspace_id", "tag_id"], ["tags.workspace_id", "tags.id"], ondelete="CASCADE"
+    ),
+)

@@ -171,6 +171,15 @@
           ><BookOpen aria-hidden="true" size={19} weight="regular" />Library
           <span class="nav-arrow">↗</span></a
         >
+        <a
+          href="/organization"
+          aria-current={page.url.pathname === '/organization'
+            ? 'page'
+            : undefined}
+          class:active={page.url.pathname === '/organization'}
+          onclick={() => setMenu(false)}
+          ><NotePencil aria-hidden="true" size={19} />Collections & tags</a
+        >
         <span class="nav-unavailable"
           ><NotePencil aria-hidden="true" size={19} />Your authored notes<small
             >Available in library</small
@@ -220,7 +229,9 @@
               ? 'Your note'
               : page.url.pathname === '/settings'
                 ? 'Settings & privacy'
-                : 'Library'}</strong
+                : page.url.pathname === '/organization'
+                  ? 'Collections & tags'
+                  : 'Library'}</strong
           ></span
         ><span class="topbar-private"
           ><LockSimple aria-hidden="true" size={13} />Only you</span

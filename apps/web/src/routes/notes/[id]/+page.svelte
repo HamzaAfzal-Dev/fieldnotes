@@ -11,12 +11,21 @@
     ClockCounterClockwise,
     Copy,
   } from 'phosphor-svelte';
+  import NoteOrganization from '#lib/NoteOrganization.svelte';
   import { marked } from 'marked';
   import DOMPurify from 'isomorphic-dompurify';
   import { api, ApiError, noteSchema, type Note } from '#lib/api.ts';
   import { SESSION, type Session } from '#lib/session.ts';
   const session = getContext<Session>(SESSION);
   const workspace = $derived($session.workspaces[0]?.id);
+  const backHref = $derived.by(() => {
+    const params = new URLSearchParams();
+    for (const key of ['collection', 'tag']) {
+      const value = page.url.searchParams.get(key);
+      if (value) params.set(key, value);
+    }
+    return '/library' + (params.size ? '?' + params.toString() : '');
+  });
   let title = $state('');
   let body = $state('');
   let saved = $state<Note | null>(null);
@@ -28,6 +37,7 @@
   let preview = $state(false);
   let leaving = $state<string | null>(null);
   let allowLeave = false;
+  let organizationDirty = $state(false);
   let timer: ReturnType<typeof setTimeout>;
   const dirty = $derived(
     saved !== null && (title !== saved.title || body !== saved.markdown_body),
@@ -151,9 +161,13 @@
     }
   }
   beforeNavigate((navigation) => {
-    if (!allowLeave && (dirty || saving)) {
+    if (!allowLeave && (dirty || saving || organizationDirty)) {
       navigation.cancel();
-      if (navigation.to) leaving = navigation.to.url.pathname;
+      if (navigation.to)
+        leaving =
+          navigation.to.url.pathname +
+          navigation.to.url.search +
+          navigation.to.url.hash;
     }
   });
   async function discardAndLeave() {
@@ -193,7 +207,7 @@
 >
 <div class="editor-page">
   <div class="editor-toolbar">
-    <a href="/library" class="quiet-link"
+    <a href={backHref} class="quiet-link"
       ><ArrowLeft aria-hidden="true" size={17} />Back to library</a
     >
     <div class="editor-actions">
@@ -258,6 +272,12 @@
         oninput={edited}
         maxlength="300"
         readonly={preview}
+      />
+      <NoteOrganization
+        {workspace}
+        noteId={saved.id}
+        metadataRevision={saved.metadata_revision}
+        onDraftChange={(value) => (organizationDirty = value)}
       />
       <div class="editor-rule"></div>
       {#if preview}<article class="markdown-preview">

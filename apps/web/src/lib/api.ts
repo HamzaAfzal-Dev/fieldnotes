@@ -7,6 +7,9 @@ export const noteSchema = z.object({
   markdown_body: z.string(),
   revision_id: z.string(),
   revision_number: z.number(),
+  metadata_revision: z.string(),
+  collection_ids: z.array(z.string()),
+  tag_ids: z.array(z.string()),
   created_at: z.string(),
   updated_at: z.string(),
 });
@@ -45,6 +48,7 @@ export async function api<T>(
     const error = await response.json().catch(() => null);
     throw new ApiError(response.status, error?.error?.code ?? 'request_failed');
   }
+  if (response.status === 204) return schema.parse(undefined);
   return schema.parse(await response.json());
 }
 export const notesPageSchema = z.object({
@@ -52,3 +56,40 @@ export const notesPageSchema = z.object({
   next_cursor: z.string().nullable(),
   has_more: z.boolean(),
 });
+
+export const labelSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  revision_id: z.string(),
+});
+export type Label = z.infer<typeof labelSchema>;
+export type OrganizationKind = 'collections' | 'tags';
+export const organizationSchema = z.object({
+  metadata_revision: z.string(),
+  collection_ids: z.array(z.string()),
+  tag_ids: z.array(z.string()),
+});
+export type Organization = z.infer<typeof organizationSchema>;
+const labelsPageSchema = z.object({
+  items: z.array(labelSchema),
+  next_cursor: z.string().nullable(),
+  has_more: z.boolean(),
+});
+export async function loadLabels(
+  workspace: string,
+  kind: OrganizationKind,
+): Promise<Label[]> {
+  const items: Label[] = [];
+  let cursor: string | null = null;
+  do {
+    const result: z.infer<typeof labelsPageSchema> = await api(
+      `/workspaces/${workspace}/${kind}${cursor ? '?cursor=' + encodeURIComponent(cursor) : ''}`,
+      labelsPageSchema,
+    );
+    items.push(...result.items);
+    cursor = result.next_cursor;
+    if (items.length > 200)
+      throw new Error('Organization list exceeded its limit');
+  } while (cursor);
+  return items.sort((a, b) => a.name.localeCompare(b.name));
+}

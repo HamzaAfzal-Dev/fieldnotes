@@ -10,12 +10,14 @@ from sqlalchemy import create_engine, delete, insert
 from fieldnotes.api.main import create_app
 from fieldnotes.config import Settings
 from fieldnotes.persistence.schema import (
+    collections,
     creates,
     memberships,
     notes,
     now,
     revisions,
     sessions,
+    tags,
     uid,
     users,
     workspaces,
@@ -73,6 +75,8 @@ def tenant() -> Iterator[dict[str, Any]]:
     with admin.begin() as conn:
         spaces = [workspace_id, other_workspace]
         conn.execute(delete(creates).where(creates.c.workspace_id.in_(spaces)))
+        conn.execute(delete(collections).where(collections.c.workspace_id.in_(spaces)))
+        conn.execute(delete(tags).where(tags.c.workspace_id.in_(spaces)))
         conn.execute(delete(revisions).where(revisions.c.workspace_id.in_(spaces)))
         conn.execute(delete(notes).where(notes.c.workspace_id.in_(spaces)))
         conn.execute(delete(memberships).where(memberships.c.workspace_id.in_(spaces)))

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { getContext, onMount } from 'svelte';
+  import { getContext, onMount, untrack } from 'svelte';
+  import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import {
     Plus,
@@ -11,7 +12,15 @@
     SortAscending,
     X,
   } from 'phosphor-svelte';
-  import { api, noteSchema, notesPageSchema, type Note } from '#lib/api.ts';
+  import {
+    api,
+    ApiError,
+    noteSchema,
+    notesPageSchema,
+    type Note,
+    loadLabels,
+    type Label,
+  } from '#lib/api.ts';
   import { SESSION, type Session } from '#lib/session.ts';
   const session = getContext<Session>(SESSION);
   const workspace = $derived($session.workspaces[0]?.id);
@@ -23,6 +32,31 @@
   let sort = $state('recent');
   let cursor = $state<string | null>(null);
   let createKey: string | null = null;
+  let collections = $state<Label[]>([]);
+  let tags = $state<Label[]>([]);
+  let organizationError = $state('');
+  let requestSequence = 0;
+  const selectedCollection = $derived(
+    page.url.searchParams.get('collection') ?? '',
+  );
+  const selectedTag = $derived(page.url.searchParams.get('tag') ?? '');
+  async function loadOrganization() {
+    organizationError = '';
+    try {
+      [collections, tags] = await Promise.all([
+        loadLabels(workspace, 'collections'),
+        loadLabels(workspace, 'tags'),
+      ]);
+    } catch {
+      organizationError = 'Collection and tag filters could not be loaded.';
+    }
+  }
+  function filterHref(collection: string, tag: string) {
+    const params = new URLSearchParams();
+    if (collection) params.set('collection', collection);
+    if (tag) params.set('tag', tag);
+    return '/library' + (params.size ? '?' + params.toString() : '');
+  }
   const filtered = $derived(
     notes
       .filter((n) =>
@@ -35,24 +69,46 @@
       ),
   );
   async function load(more = false) {
+    const sequence = ++requestSequence;
     loading = true;
     error = '';
+    const params = new URLSearchParams();
+    if (selectedCollection) params.set('collection_id', selectedCollection);
+    if (selectedTag) params.set('tag_id', selectedTag);
+    if (more && cursor) params.set('cursor', cursor);
+    if (!more) {
+      notes = [];
+      cursor = null;
+    }
     try {
       const result = await api(
-        `/workspaces/${workspace}/notes${more && cursor ? '?cursor=' + encodeURIComponent(cursor) : ''}`,
+        `/workspaces/${workspace}/notes${params.size ? '?' + params.toString() : ''}`,
         notesPageSchema,
       );
+      if (sequence !== requestSequence) return;
       notes = more ? [...notes, ...result.items] : result.items;
       cursor = result.next_cursor;
-    } catch {
+    } catch (failure) {
+      if (sequence !== requestSequence) return;
       error =
-        'Your notes could not be loaded. They are still stored on the server.';
+        failure instanceof ApiError &&
+        failure.status === 404 &&
+        (selectedCollection || selectedTag)
+          ? 'This collection or tag is unavailable. Clear organization filters to return to your notes.'
+          : 'Your notes could not be loaded. They are still stored on the server.';
     } finally {
-      loading = false;
+      if (sequence === requestSequence) loading = false;
     }
   }
+  $effect(() => {
+    void selectedCollection;
+    void selectedTag;
+    untrack(() => {
+      void load();
+    });
+  });
   onMount(() => {
-    void load();
+    void loadOrganization();
   });
   async function create() {
     creating = true;
@@ -122,6 +178,43 @@
       <span class="art-caption">A thought, taking shape.</span>
     </div>
   </section>
+  <section class="organization-filters" aria-label="Filter by organization">
+    <label
+      >Collection<select
+        value={selectedCollection}
+        onchange={(event) =>
+          goto(filterHref(event.currentTarget.value, selectedTag))}
+        ><option value="">All collections</option
+        >{#each collections as item}<option value={item.id}>{item.name}</option
+          >{/each}</select
+      ></label
+    >
+    <label
+      >Tag<select
+        value={selectedTag}
+        onchange={(event) =>
+          goto(filterHref(selectedCollection, event.currentTarget.value))}
+        ><option value="">All tags</option>{#each tags as item}<option
+            value={item.id}>{item.name}</option
+          >{/each}</select
+      ></label
+    >
+    {#if selectedCollection || selectedTag}<a
+        class="text-button"
+        href="/library">Clear organization filters</a
+      >{/if}
+    <a class="quiet-link manage-organization-link" href="/organization"
+      >Manage collections & tags <ArrowUpRight
+        aria-hidden="true"
+        size={15}
+      /></a
+    >
+  </section>
+  {#if organizationError}<div class="notice error" role="alert">
+      {organizationError}<button class="text-button" onclick={loadOrganization}
+        >Retry filters</button
+      >
+    </div>{/if}
   <div class="library-body">
     <section class="note-list" aria-label="Notes">
       <div class="list-heading">
@@ -169,7 +262,11 @@
           <div></div>
         </div>{:else if notes.length === 0 && !error}<div class="empty-state">
           <NotePencil aria-hidden="true" size={32} weight="light" />
-          <h2>Start with a thought.</h2>
+          <h2>
+            {selectedCollection || selectedTag
+              ? 'No notes in this selection.'
+              : 'Start with a thought.'}
+          </h2>
           <p>A question, a rough idea, something you don’t want to forget.</p>
           <button class="text-button" onclick={create}
             >Write your first note <ArrowRight
@@ -183,7 +280,17 @@
             >Clear filter</button
           >
         </div>{:else}<div class="note-rows">
-          {#each filtered as note}<a class="note-row" href={'/notes/' + note.id}
+          {#each filtered as note}<a
+              class="note-row"
+              href={'/notes/' +
+                note.id +
+                (selectedCollection || selectedTag
+                  ? '?' +
+                    new URLSearchParams({
+                      collection: selectedCollection,
+                      tag: selectedTag,
+                    }).toString()
+                  : '')}
               ><div class="note-icon">
                 <NotePencil aria-hidden="true" size={22} weight="light" />
               </div>
@@ -199,6 +306,20 @@
                   <span>Note</span><span class="meta-separator">·</span><span
                     >Revision {note.revision_number}</span
                   >
+                  {#each note.collection_ids.slice(0, 2) as id}<span
+                      class="organization-chip"
+                      >{collections.find((item) => item.id === id)?.name ??
+                        'Collection'}</span
+                    >{/each}
+                  {#each note.tag_ids.slice(0, 2) as id}<span
+                      class="organization-chip"
+                      >#{tags.find((item) => item.id === id)?.name ??
+                        'Tag'}</span
+                    >{/each}
+                  {#if note.collection_ids.length > 2 || note.tag_ids.length > 2}<span
+                      >{Math.max(0, note.collection_ids.length - 2) +
+                        Math.max(0, note.tag_ids.length - 2)} more labels</span
+                    >{/if}
                 </div>
               </div>
               <time datetime={note.updated_at}>{date(note.updated_at)}</time

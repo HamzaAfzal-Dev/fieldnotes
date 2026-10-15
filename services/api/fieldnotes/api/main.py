@@ -8,13 +8,26 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from itsdangerous import BadSignature, URLSafeSerializer
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import create_engine, delete, insert, select
+from sqlalchemy import Table, create_engine, delete, insert, select
 from starlette.middleware.sessions import SessionMiddleware
 
 from fieldnotes.api.body_limit import BodyLimitMiddleware
+from fieldnotes.api.organization import organization_router
 from fieldnotes.config import Settings
-from fieldnotes.domain.notes import DomainError, authorize, read_note, write_note
-from fieldnotes.persistence.schema import memberships, notes, now, sessions, uid, users, workspaces
+from fieldnotes.domain.access import DomainError, authorize
+from fieldnotes.domain.notes import read_note, write_note
+from fieldnotes.domain.organization import Kind, get_label
+from fieldnotes.persistence.schema import (
+    memberships,
+    note_collections,
+    note_tags,
+    notes,
+    now,
+    sessions,
+    uid,
+    users,
+    workspaces,
+)
 
 
 class NoteInput(BaseModel):
@@ -185,15 +198,40 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     prefix = "/api/v1/workspaces/{workspace_id}/notes"
 
     @app.get(prefix)
-    def list_notes(request: Request, workspace_id: str, cursor: str | None = None) -> Any:
+    def list_notes(
+        request: Request,
+        workspace_id: str,
+        cursor: str | None = None,
+        collection_id: str | None = None,
+        tag_id: str | None = None,
+    ) -> Any:
         user_id = actor(request)
         with engine.begin() as conn:
             authorize(conn, user_id, workspace_id)
             query = select(notes).where(notes.c.workspace_id == workspace_id).order_by(notes.c.id)
+            organization_filters: list[tuple[Kind, str | None, Table, str]] = [
+                ("collections", collection_id, note_collections, "collection_id"),
+                ("tags", tag_id, note_tags, "tag_id"),
+            ]
+            for kind, label_id, association, key in organization_filters:
+                if label_id:
+                    get_label(conn, workspace_id, kind, label_id)
+                    query = query.where(
+                        notes.c.id.in_(
+                            select(association.c.note_id).where(
+                                association.c.workspace_id == workspace_id,
+                                association.c[key] == label_id,
+                            )
+                        )
+                    )
             if cursor:
                 try:
-                    scope, last_id = cursor_signer.loads(cursor)
-                    if scope != workspace_id:
+                    scope, cursor_collection, cursor_tag, last_id = cursor_signer.loads(cursor)
+                    if [scope, cursor_collection, cursor_tag] != [
+                        workspace_id,
+                        collection_id,
+                        tag_id,
+                    ]:
                         raise DomainError(400, "invalid_cursor")
                 except (BadSignature, ValueError, TypeError) as exc:
                     raise DomainError(400, "invalid_cursor") from exc
@@ -201,7 +239,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             rows = conn.execute(query.limit(51)).mappings().all()
             items = [read_note(conn, workspace_id, row["id"]) for row in rows[:50]]
             next_cursor = (
-                cursor_signer.dumps([workspace_id, rows[49]["id"]]) if len(rows) > 50 else None
+                cursor_signer.dumps([workspace_id, collection_id, tag_id, rows[49]["id"]])
+                if len(rows) > 50
+                else None
             )
             return {"items": items, "next_cursor": next_cursor, "has_more": len(rows) > 50}
 
@@ -258,6 +298,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             jsonable_encoder(result), headers={"ETag": f'"{result["revision_id"]}"'}
         )
 
+    app.include_router(organization_router(engine, actor, config.session_secret))
     return app
 
 

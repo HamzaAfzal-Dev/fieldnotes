@@ -169,3 +169,13 @@ For completed operations, a cancellation request returns the actual terminal sta
 ## Optional event transport
 
 Polling is the MVP default. If adding SSE later, define durable run IDs, event sequence IDs, reconnect semantics, heartbeat, authenticated reauthorization, terminal events, and provisional-token handling. Do not put session tokens in EventSource query strings. Lost events must not make a job permanently appear running; polling remains a reconciliation path.
+
+## Implemented note organization slice
+
+The current API implements `GET/POST W/collections`, `GET/PATCH/DELETE W/collections/{id}`, the equivalent tag routes, and `GET/PUT W/notes/{id}/organization`. POST/PATCH names use `{ "name": "Reading" }` for either kind; responses contain `id`, `name`, and `revision_id`. Rename and removal require the label's quoted ETag in `If-Match` (428 missing, 412 stale). Lists use signed workspace/kind-bound cursors and pages of 50. Unknown and inaccessible IDs both return 404. Normalized duplicate names return 409 `name_exists`; names are at most 80 characters, with 200 labels of each kind per workspace.
+
+Note reads/lists include `metadata_revision`, `collection_ids`, and `tag_ids`. `GET W/notes/{id}/organization` returns those three fields and its metadata ETag. PUT requires that ETag and replaces both ID arrays together (at most 50 IDs per kind, no duplicates). Every ID must exist in the authorized workspace; an invalid ID rolls back the whole assignment. Body/title PUT continues to require the note content-revision ETag. Organization does not create content revisions. A title change through the existing note PUT also advances metadata_revision; a body-only save does not. Removing a label advances affected notes' metadata revisions and removes only memberships, leaving all note content/history intact.
+
+`GET W/notes?collection_id=…&tag_id=…` filters in PostgreSQL before pagination. Supplying both filters means intersection. Its signed cursor is bound to workspace and both filter values; changing filters with an old cursor returns 400 `invalid_cursor`. The browser loads paginated label choices, exposes clear-filter controls, and carries collection/tag IDs back from the editor. The title filter and sorting still apply only to loaded notes; this is not full-text search. Earlier two-field note cursors are invalidated by this schema change.
+
+These additive routes keep the foundation's implemented error envelope (`{ "error": { "code": "…" } }`); a general move to the proposed problem+json shape remains separate work. Source organization endpoints remain unimplemented until the source domain exists.

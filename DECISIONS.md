@@ -39,3 +39,7 @@ Accepted ADRs supersede an earlier proposal; update this table and affected docu
 ## Implemented bootstrap choices
 
 See [ADR 0004](decisions/0004-bootstrap-and-identity.md) for package managers, locked versions, SQLAlchemy/Alembic, shared-session identity, local storage, and explicitly deferred hosted choices. ADR 0003’s PostgreSQL job transport is accepted for M2; its lease implementation remains pending. See [build status](docs/16-build-status.md) for current gaps.
+
+## Note organization
+
+[ADR 0005](decisions/0005-note-organization.md) records the implemented M1 collections/tags slice, independent metadata revisions, safe removal behavior, naming limits and server-side filters. Source organization, manual links and note deletion remain pending.

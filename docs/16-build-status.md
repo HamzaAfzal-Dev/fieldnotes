@@ -2,14 +2,15 @@
 
 ## Delivered slice
 
-M0 bootstrap plus the first M1 note save/conflict workflow. This is a runnable local application, not an MVP completion claim.
+M0 bootstrap plus the M1 note save/conflict and collections/tags workflows. This is a runnable local application, not an MVP completion claim.
 
 | Area | Implemented behavior | Remaining gate |
 | --- | --- | --- |
 | Stack/tooling | SvelteKit 3 + TypeScript, FastAPI, shared worker project, PostgreSQL/pgvector, Bun/uv locks, formatting/lint/types, Make commands, CI definition | Run CI on a connected repository; this directory initially has no Git metadata |
 | Identity | Shared-session boundary, signed HttpOnly SameSite cookie, DB expiry/revocation, Authlib OIDC routes, provision-only subject mapping | Real provider, provisioning/recovery, live integration, deployment ingress and rate limiting |
 | Workspace | Explicit membership checks inside scoped domain transactions, composite revision references, non-owner app role | Expand denial matrix as each resource family is implemented; no RLS claim |
-| Notes | Create/list/read/update, immutable authored revisions, SHA-256 body hashes, title snapshots, ETag/If-Match, create idempotency | Delete lifecycle, organization, tags, links, full M1 acceptance |
+| Notes | Create/list/read/update, immutable authored revisions, SHA-256 body hashes, title snapshots, ETag/If-Match, create idempotency | Delete lifecycle, links, full M1 acceptance |
+| Organization | Workspace-scoped collections/tags, normalized uniqueness, revision-protected rename/removal and note assignment, composite membership FKs, server-filtered library with filter-bound cursors | Source organization when sources exist in M2; manual note/source links remain separate |
 | Library/editor | Responsive library, loaded-title filter, sorting, paging, Markdown textarea/preview, 750 ms autosave, server-confirmed status, offline retry, conflict comparison/copy/reload, navigation guard | Full screen-reader review, dark theme, opted-in local recovery if desired |
 | Providers | Deterministic test fakes; external AI off | Real provider choices, budgets and live evaluation in M3/M4 |
 | Storage | Private UUID-keyed filesystem adapter, create-only writes; not connected to upload routes | Hosted object storage and region before private data; M2 upload admission/cleanup |
@@ -25,7 +26,7 @@ Browser tests run against dedicated local servers and the test database, coverin
 
 ## Implementation notes
 
-The initial migration is a frozen schema snapshot. Follow-on migrations must not import evolving application metadata. Alembic owns version history; no startup create-all behavior runs. The local test database setup is idempotent and never resets the development database.
+The initial migration is a frozen schema snapshot. Follow-on migrations must not import evolving application metadata. Alembic owns version history; no startup create-all behavior runs. The local test database setup is idempotent and never resets the development database. Before each browser run, a narrowly scoped helper clears only the fixed synthetic browser-workspace content and sessions in `fieldnotes_test`, then reseeds it. This keeps repeated local runs independent of old test notes and pagination limits.
 
 Note create retries serialize per actor/workspace. Membership rows also serialize the initial small application's note operations, keeping revocation and note commits ordered; revisit lock granularity if measured contention warrants it. Revision uniqueness and pointer foreign keys still protect persistence boundaries.
 
@@ -35,9 +36,15 @@ No FN-01 through FN-13 requirement is marked complete solely from this slice. Fu
 
 ## Verification recorded for this slice
 
-- `make check`: formatting, Ruff, Svelte/TypeScript, mypy, 11 PostgreSQL/provider/spike tests, portable documentation/fixtures, Alembic schema drift check, and production build pass.
-- `make e2e`: 5 Chromium workflows pass, including automated axe scans of the library and editor, 320 px reflow, mobile drawer focus trap/restore, offline recovery, and two-tab revision conflicts. Automated accessibility scans are not a full screen-reader or WCAG conformance assessment.
+- `make check`: formatting, Ruff, Svelte/TypeScript, mypy, 20 PostgreSQL/provider/spike tests, portable documentation/fixtures, Alembic schema drift check, and production build pass.
+- `make e2e`: 8 Chromium workflows pass, including automated axe scans of the library and editor, 320 px reflow, mobile drawer focus trap/restore, offline recovery, and two-tab revision conflicts, organization lifecycle/filtering, stale organization drafts, offline assignment retry, and accessible organization forms. Automated accessibility scans are not a full screen-reader or WCAG conformance assessment.
 - `make worker-check`: database connectivity passes; no job execution is claimed.
 - Built Node server smoke test: HTTP 200, expected nonce-based CSP, and no browser runtime errors. A production reverse proxy and hosted identity remain unverified.
 - Resolved database runtime: PostgreSQL 17.10 with pgvector 0.8.2. Local checks ran on Node 26.12.0 and Python 3.13.16. CI is configured for Node 24, but has not run on a remote repository.
 - Authlib/Starlette emit deprecation notices about their httpx compatibility path; functionality passes. Review the httpx2 migration before hosted identity validation.
+
+## Organization slice
+
+Collections and tags are now usable from management through note assignment and server-filtered library views. Names are Unicode-normalized for workspace uniqueness. Label removal atomically detaches assignments and changes affected notes’ metadata revisions; it never deletes note bodies/history. Content and metadata saves use separate preconditions. Tests exercise two-tenant denial on each organization endpoint, direct composite-FK rejection, assignment rollback, simultaneous stale assignments, and removal during assignment with no restored association.
+
+See [ADR 0005](../decisions/0005-note-organization.md) for exact bounds, filter semantics, and concurrency choices. FN-05 remains partial until source organization exists. Manual links, note deletion, and hosted identity remain M1 gaps; M1 is not marked complete.
