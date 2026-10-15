@@ -40,12 +40,25 @@
     </p>
   </section>
   <section class="settings-section">
+    <h2>Deleting a note</h2>
+    <p>
+      Delete a note from its editor. Once the server accepts, it disappears from
+      the library and its connections are removed. Background cleanup removes
+      stored revision content; the status page shows progress. A record without
+      note text remains to prevent old requests from restoring it. Already-open
+      drafts in other tabs can remain in memory.
+    </p>
+    <p>
+      This local build has no backup retention or restore policy configured.
+    </p>
+  </section>
+  <section class="settings-section">
     <h2>What comes next</h2>
     <p>
-      Source connections, source capture, evidence search, exports, and deletion
-      are planned and are not available in this slice. Hosting, data region,
-      backups, retention, and an identity provider must be configured before
-      accepting private data.
+      Source connections, source capture, evidence search, exports, and account
+      erasure are planned and are not available in this slice. Hosting, data
+      region, backups, retention, and an identity provider must be configured
+      before accepting private data.
     </p>
     <a href="/library" class="text-button"
       >Return to your notes <ArrowUpRight aria-hidden="true" size={16} /></a

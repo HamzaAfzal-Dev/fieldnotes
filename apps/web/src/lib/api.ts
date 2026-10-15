@@ -129,3 +129,11 @@ export const relationCatalogSchema = z.object({
 export type RelationDescriptor = z.infer<
   typeof relationCatalogSchema
 >['items'][number];
+
+export const deletionSchema = z.object({
+  id: z.string(),
+  note_id: z.string(),
+  status: z.enum(['pending', 'complete']),
+  requested_at: z.string(),
+  completed_at: z.string().nullable(),
+});

@@ -14,7 +14,7 @@ make setup
 make dev
 ```
 
-Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The seed contains three explicitly synthetic authored notes. The API listens on loopback port 8000 and PostgreSQL on loopback port 55432. Port 5180 avoids the portfolio application's usual Vite port. Stop the app with Ctrl+C; database data remains in the Docker volume. `make api` and `make web` can also run in separate terminals.
+Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The seed contains three explicitly synthetic authored notes. The API listens on loopback port 8000 and PostgreSQL on loopback port 55432. Port 5180 avoids the portfolio application's usual Vite port. Stop the app with Ctrl+C; database data remains in the Docker volume. `make api`, `make web`, and `make worker` can also run in separate terminals. The worker performs pending note-content cleanup; it starts automatically with `make dev`.
 
 ### Implemented in this slice
 
@@ -22,13 +22,14 @@ Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The 
 - Create, list, read and update notes with durable PostgreSQL writes, immutable revisions, revision preconditions, create idempotency, signed list cursors, title filtering/sorting, and sanitized Markdown preview.
 - Create, rename, and remove workspace-scoped collections/tags at `/organization`; assign them from the editor and filter the library on the server. Removing organization keeps notes and their history. Metadata revisions protect concurrent assignments independently of note-body saves.
 - Create authored note-to-note connections with a relation and optional explanation; follow outgoing links and incoming backlinks from the editor. Removing a connection keeps both notes and prevents old create retries from restoring that connection.
+- Delete notes from the editor with explicit confirmation and revision preconditions. Notes disappear immediately after server acceptance; a durable worker removes stored revision content and a reloadable status page reports progress. Late saves and original create retries cannot restore a deleted note.
 - Debounced autosave, explicit server-confirmed status, offline retry, navigation protection, and two-tab conflict recovery that preserves the losing draft and displays the server version. Draft recovery in browser storage is off.
 - Server-side workspace membership checks, authoritative revocable sessions, origin checks, bounded JSON requests, non-owner application DB role, and a local synthetic sign-in. Authlib OIDC integration is scaffolded for provisioned identities; no hosted identity provider is configured or verified.
 - Shared API/worker Python project, versioned migration, deterministic provider fakes, private local blob adapter, synthetic PDF/page-locator and workspace-filtered pgvector spikes, and CI configuration.
 
-**M0 foundation and the M1 notes/organization/connection slices are in place. M0 hosted choices/spike limits and M1 note-deletion work remain open; neither the full M1 milestone nor the product is complete.** Imports, durable ingestion, citations, semantic search, generation, source connections, export, deletion, dark theme, and hosted deployment are not implemented. The worker check is not a running job queue. Keep local mode restricted to synthetic data. See [ADR 0004](decisions/0004-bootstrap-and-identity.md) and [the build status](docs/16-build-status.md).
+**M0 foundation and the M1 notes/organization/connection/deletion slices are in place. Hosted identity validation and M0 hosted choices/spike limits remain open; neither the full M1 milestone nor the product is complete.** Imports, durable ingestion, citations, semantic search, generation, source connections, export, source/account erasure, backup restore replay, dark theme, and hosted deployment are not implemented. Keep local mode restricted to synthetic data. See [ADR 0004](decisions/0004-bootstrap-and-identity.md) and [the build status](docs/16-build-status.md).
 
-Existing local checkouts can apply the additive organization/connection migrations with `make migrate` before reopening the app.
+Existing local checkouts must apply the organization/connection/deletion migrations with `make migrate` before reopening the app.
 
 ### Checks
 
@@ -36,7 +37,8 @@ Existing local checkouts can apply the additive organization/connection migratio
 make check                 # formatting, lint, types, PostgreSQL tests, docs, production build
 bunx playwright install chromium
 make e2e                   # dedicated test DB, API :8001, frontend :5181
-make worker-check          # connectivity only; job handlers are pending M2
+make worker-check          # connectivity check
+make worker-once           # attempt one pending note cleanup; normally make dev runs the worker
 ```
 
 The dedicated `fieldnotes_test` database isolates tests from development notes. Browser runs reset and reseed only their fixed synthetic workspace content in that test database. Browser tests use synthetic fixtures, with traces disabled and no screenshot artifact uploads. `make test` runs the real PostgreSQL integration suite; `make format`, `make lint`, `make typecheck`, and `make build` run individual checks. No paid live evaluation is present because no real provider is connected. Retrieval quality evaluation begins in M3; the current fake-adapter check is not a retrieval evaluation.

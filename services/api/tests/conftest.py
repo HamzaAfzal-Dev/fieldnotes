@@ -13,6 +13,7 @@ from fieldnotes.persistence.schema import (
     collections,
     creates,
     memberships,
+    note_deletions,
     note_links,
     notes,
     now,
@@ -75,6 +76,7 @@ def tenant() -> Iterator[dict[str, Any]]:
     app.state.engine.dispose()
     with admin.begin() as conn:
         spaces = [workspace_id, other_workspace]
+        conn.execute(delete(note_deletions).where(note_deletions.c.workspace_id.in_(spaces)))
         conn.execute(delete(creates).where(creates.c.workspace_id.in_(spaces)))
         conn.execute(delete(collections).where(collections.c.workspace_id.in_(spaces)))
         conn.execute(delete(tags).where(tags.c.workspace_id.in_(spaces)))

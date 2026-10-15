@@ -190,4 +190,13 @@ These additive routes keep the foundation's implemented error envelope (`{ "erro
 
 All relations are directed, including `related` and `contrasts`; reverse assertions are distinct. A duplicate active ordered pair/relation with the same explanation returns the existing resource. A different explanation returns 409 `connection_exists`; there is no implicit edit. Reusing a creation key with a different payload returns 409 `idempotency_conflict`. Replaying a key for a removed connection returns 410 `connection_removed`; a new explicit create key can add a new connection. Keys are actor/workspace scoped and retained with the connection lifecycle, not expired after the proposed 24-hour dedup window.
 
-These routes currently support notes only. Source endpoints, AI suggestions, generation citations and the note-content deletion lifecycle are not implemented by this slice.
+These routes currently support notes only. Source endpoints, AI suggestions and generation citations remain unimplemented. Note-content deletion is described below.
+
+
+## Implemented note deletion slice
+
+`DELETE W/notes/{id}` requires the quoted current content revision in `If-Match` (428 missing, 412 stale). An accepted request returns 202 with `{ "id": "request-id", "note_id": "note-id", "status": "pending", "requested_at": "ISO timestamp", "completed_at": null }`. The visibility tombstone and durable request commit together. The library, filtered lists, note/organization endpoints, connection candidates and backlinks immediately exclude deleted notes. Assignments and incident connections are removed; labels and other notes stay intact.
+
+`GET W/deletions/{id}` returns that shape, with `status=complete` and a completion timestamp after the worker transaction removes all stored revisions. It checks current workspace membership. The response contains no private text. Unknown or inaccessible note/request IDs return 404. Status can remain pending if the worker is stopped or cleanup fails; the browser can leave and revisit the status URL.
+
+Repeating DELETE with the original cutoff revision returns the same deletion ID and its current status. A lost response therefore does not require a new deletion key. Retrying original note creation with its old key returns 404 for its tombstoned note. PUT content/organization, connection writes, and reads against a deleted note also return 404; they cannot restore it. Already-open browser drafts are not remotely erased. See [ADR 0007](../decisions/0007-note-deletion.md) for the database guard, worker authority, retained metadata, and limits around future source artifacts and backups.

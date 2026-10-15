@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 const children = [
+  spawn('uv', ['run', '--project', 'services/api', 'python', '-m', 'fieldnotes.worker.main'], {stdio: 'inherit'}),
   spawn('uv', ['run', '--project', 'services/api', 'uvicorn', 'fieldnotes.api.main:app', '--host', '127.0.0.1', '--port', '8000', '--reload', '--no-access-log', '--no-proxy-headers'], {stdio: 'inherit'}),
   spawn('bun', ['run', 'dev'], {stdio: 'inherit'}),
 ];

@@ -105,3 +105,8 @@ Delete in stages: block access, invalidate retrieval/cache, cancel jobs, revoke 
 Use reviewed, versioned migrations and an expand/migrate/contract approach for incompatible changes. Backfill in bounded jobs. Do not delete old index generations until references and retention rules permit it.
 
 Exports include a manifest schema version, source/revision IDs, portable relative paths, hashes, notes, annotations, links, and provenance. Embeddings are optional rebuildable artifacts and are excluded initially. Preserving IDs in export does not allow an import to claim ownership of an existing workspace entity; arbitrary archive import is later and requires its own validation design.
+
+
+## Implemented M1 note lifecycle
+
+The current schema uses `notes.deleted_at` plus a nullable current revision pointer and `note_deletions` (one request per workspace/note) for the note-only portion of the proposed deletion model. A tombstone clears title/current pointer and freezes the note row. Its request stores the cutoff revision ID, request/completion timestamps and IDs. Revision content is erased by a scoped database cleanup function; note-create keys and payload fingerprints remain for replay prevention. Organization assignments and incident connections are erased in the initial visibility transaction. The full source/derived-artifact lifecycle and backup replay remain unimplemented. See [ADR 0007](../decisions/0007-note-deletion.md).

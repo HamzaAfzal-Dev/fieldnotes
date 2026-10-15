@@ -13,6 +13,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from fieldnotes.api.body_limit import BodyLimitMiddleware
 from fieldnotes.api.connections import connections_router
+from fieldnotes.api.deletions import deletions_router
 from fieldnotes.api.organization import organization_router
 from fieldnotes.config import Settings
 from fieldnotes.domain.access import DomainError, authorize
@@ -209,7 +210,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         user_id = actor(request)
         with engine.begin() as conn:
             authorize(conn, user_id, workspace_id)
-            query = select(notes).where(notes.c.workspace_id == workspace_id).order_by(notes.c.id)
+            query = (
+                select(notes)
+                .where(notes.c.workspace_id == workspace_id, notes.c.deleted_at.is_(None))
+                .order_by(notes.c.id)
+            )
             organization_filters: list[tuple[Kind, str | None, Table, str]] = [
                 ("collections", collection_id, note_collections, "collection_id"),
                 ("tags", tag_id, note_tags, "tag_id"),
@@ -300,6 +305,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     app.include_router(organization_router(engine, actor, config.session_secret))
+    app.include_router(deletions_router(engine, actor))
     app.include_router(connections_router(engine, actor, config.session_secret))
     return app
 

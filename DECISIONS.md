@@ -42,8 +42,12 @@ See [ADR 0004](decisions/0004-bootstrap-and-identity.md) for package managers, l
 
 ## Note organization
 
-[ADR 0005](decisions/0005-note-organization.md) records the implemented M1 collections/tags slice, independent metadata revisions, safe removal behavior, naming limits and server-side filters. Source organization and note deletion remain pending.
+[ADR 0005](decisions/0005-note-organization.md) records the implemented M1 collections/tags slice, independent metadata revisions, safe removal behavior, naming limits and server-side filters. Source organization remains pending. Note deletion is recorded below.
 
 ## Authored note connections
 
 [ADR 0006](decisions/0006-note-connections.md) records note-only directed connections, authored provenance, scoped references, paginated backlinks and candidates, and idempotent create/removal behavior. Source connections remain deferred until the source domain exists.
+
+## Note deletion
+
+[ADR 0007](decisions/0007-note-deletion.md) records revision-preconditioned tombstones, immediate visibility removal, durable database-only cleanup, narrowly privileged revision erasure, and retry protection. Source/account erasure, external-artifact jobs, and backup restore replay remain future work.

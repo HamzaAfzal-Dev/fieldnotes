@@ -138,6 +138,7 @@ def read_organization(conn: Connection, workspace: str, note_id: str) -> dict[st
         select(notes.c.metadata_revision).where(
             notes.c.workspace_id == workspace,
             notes.c.id == note_id,
+            notes.c.deleted_at.is_(None),
         )
     ).scalar_one_or_none()
     if revision is None:
@@ -174,6 +175,7 @@ def replace_organization(
         .where(
             notes.c.workspace_id == workspace,
             notes.c.id == note_id,
+            notes.c.deleted_at.is_(None),
         )
         .with_for_update()
     ).scalar_one_or_none()

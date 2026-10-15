@@ -64,13 +64,19 @@ notes = Table(
     Column("workspace_id", ForeignKey("workspaces.id"), primary_key=True),
     Column("id", String, primary_key=True),
     Column("title", String(300), nullable=False),
-    Column("current_revision_id", String, nullable=False),
+    Column("current_revision_id", String),
     Column(
         "metadata_revision", String, nullable=False, server_default=text("gen_random_uuid()::text")
     ),
     Column("revision_number", Integer, nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
+    Column("deleted_at", DateTime(timezone=True)),
+    CheckConstraint(
+        "(deleted_at IS NULL AND current_revision_id IS NOT NULL) OR "
+        "(deleted_at IS NOT NULL AND current_revision_id IS NULL AND title = '')",
+        name="ck_note_lifecycle",
+    ),
     # The deferred cycle constrains the pointer to this note, not an arbitrary revision.
     ForeignKeyConstraint(
         ["workspace_id", "id", "current_revision_id"],
@@ -210,4 +216,18 @@ note_link_creates = Table(
         ["note_links.workspace_id", "note_links.id"],
         ondelete="CASCADE",
     ),
+)
+
+
+note_deletions = Table(
+    "note_deletions",
+    metadata,
+    Column("workspace_id", String, primary_key=True),
+    Column("id", String, primary_key=True),
+    Column("note_id", String, nullable=False),
+    Column("cutoff_revision_id", String, nullable=False),
+    Column("requested_at", DateTime(timezone=True), nullable=False),
+    Column("completed_at", DateTime(timezone=True)),
+    ForeignKeyConstraint(["workspace_id", "note_id"], ["notes.workspace_id", "notes.id"]),
+    UniqueConstraint("workspace_id", "note_id", name="uq_note_deletion"),
 )

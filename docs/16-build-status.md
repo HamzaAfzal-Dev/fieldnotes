@@ -2,21 +2,21 @@
 
 ## Delivered slice
 
-M0 bootstrap plus the M1 note save/conflict and collections/tags/connection workflows. This is a runnable local application, not an MVP completion claim.
+M0 bootstrap plus the M1 note save/conflict and collections/tags/connection/deletion workflows. This is a runnable local application, not an MVP completion claim.
 
 | Area | Implemented behavior | Remaining gate |
 | --- | --- | --- |
-| Stack/tooling | SvelteKit 3 + TypeScript, FastAPI, shared worker project, PostgreSQL/pgvector, Bun/uv locks, formatting/lint/types, Make commands, CI definition | Run CI on a connected repository; this directory initially has no Git metadata |
+| Stack/tooling | SvelteKit 3 + TypeScript, FastAPI, shared worker project, PostgreSQL/pgvector, Bun/uv locks, formatting/lint/types, Make commands, CI definition | Run CI on a connected repository |
 | Identity | Shared-session boundary, signed HttpOnly SameSite cookie, DB expiry/revocation, Authlib OIDC routes, provision-only subject mapping | Real provider, provisioning/recovery, live integration, deployment ingress and rate limiting |
 | Workspace | Explicit membership checks inside scoped domain transactions, composite revision references, non-owner app role | Expand denial matrix as each resource family is implemented; no RLS claim |
-| Notes | Create/list/read/update, immutable authored revisions, SHA-256 body hashes, title snapshots, ETag/If-Match, create idempotency | Delete lifecycle, full M1 acceptance |
+| Notes | Create/list/read/update/delete, immutable authored revisions, SHA-256 body hashes, title snapshots, ETag/If-Match, create idempotency, durable deletion status | Hosted identity and full M1 acceptance |
 | Organization | Workspace-scoped collections/tags, normalized uniqueness, revision-protected rename/removal and note assignment, composite membership FKs, server-filtered library with filter-bound cursors | Source organization when sources exist in M2 |
 | Connections | Authored directed note-to-note links, optional explanations, incoming/outgoing lists, title-only candidates, scoped cursors, duplicate/retry guards and removal tombstones | Source connections after source capture exists; no generated suggestions or semantic support claims |
 | Library/editor | Responsive library, loaded-title filter, sorting, paging, Markdown textarea/preview, 750 ms autosave, server-confirmed status, offline retry, conflict comparison/copy/reload, navigation guard | Full screen-reader review, dark theme, opted-in local recovery if desired |
 | Providers | Deterministic test fakes; external AI off | Real provider choices, budgets and live evaluation in M3/M4 |
 | Storage | Private UUID-keyed filesystem adapter, create-only writes; not connected to upload routes | Hosted object storage and region before private data; M2 upload admission/cleanup |
 | Spikes | Two-page synthetic text PDF extraction with code-point page ranges; actual pgvector distance query with workspace filter; browser two-tab conflict test | PDF paragraph/table/layout quality on representative corpus and sandbox limits; no production parser claim |
-| Worker | Entry point shares project and checks DB | Durable table, leases, retries, cancellation, publication, deletion races in M2 |
+| Worker | Shared domain cleanup service, durable note-deletion requests, atomic row-lock ownership, rollback/retry and completion | M2 external-artifact job leases, cancellation and publication |
 | Delivery | Loopback local app and isolated PostgreSQL test database | Hosting, region, backup/restore, monitoring, retention and private-beta security gates |
 
 ## Check coverage
@@ -33,13 +33,13 @@ Note create retries serialize per actor/workspace. Membership rows also serializ
 
 Browser validation complements server checks; it does not authorize writes. Markdown is escaped/sanitized for preview, raw HTML and arbitrary embedded resources are removed, and quotations/generated writing are not invented. Library title filtering operates only on loaded notes and is labeled accordingly; FN-06 search remains unimplemented.
 
-No FN-01 through FN-13 requirement is marked complete solely from this slice. Full hosted account security, note CRUD/lifecycle, source ingestion, annotations, evidence integrity, generation, search, export, deletion and restore gates remain outstanding. Citation/deletion-race tests are required when those domains exist, rather than represented by mocks now.
+No FN-01 through FN-13 requirement is marked complete solely from this slice. Full hosted account security, source ingestion, annotations, evidence integrity, generation, search, export, source/account deletion and restore gates remain outstanding. Citation/deletion-race tests are required when those domains exist, rather than represented by mocks now.
 
 ## Verification recorded for this slice
 
-- `make check`: formatting, Ruff, Svelte/TypeScript, mypy, 28 PostgreSQL/provider/spike tests, portable documentation/fixtures, Alembic schema drift check, and production build pass.
-- `make e2e`: 13 Chromium workflows pass, including automated axe scans of the library and editor, 320 px reflow, mobile drawer focus trap/restore, offline recovery, and two-tab revision conflicts, organization lifecycle/filtering, stale organization drafts, offline assignment retry, and accessible organization forms. Automated accessibility scans are not a full screen-reader or WCAG conformance assessment.
-- `make worker-check`: database connectivity passes; no job execution is claimed.
+- `make check`: formatting, Ruff, Svelte/TypeScript, mypy, 34 PostgreSQL/provider/spike tests, portable documentation/fixtures, Alembic schema drift check, and production build pass.
+- `make e2e`: 17 Chromium workflows pass, including automated axe scans of the library and editor, 320 px reflow, mobile drawer focus trap/restore, offline recovery, and two-tab revision conflicts, organization lifecycle/filtering, stale organization drafts, offline assignment retry, and accessible organization forms. Automated accessibility scans are not a full screen-reader or WCAG conformance assessment.
+- `make worker-check`: database connectivity passes. Note cleanup executes through the shared worker and is covered by integration/browser tests; no ingestion job execution is claimed.
 - Built Node server smoke test: HTTP 200, expected nonce-based CSP, and no browser runtime errors. A production reverse proxy and hosted identity remain unverified.
 - Resolved database runtime: PostgreSQL 17.10 with pgvector 0.8.2. Local checks ran on Node 26.12.0 and Python 3.13.16. CI is configured for Node 24, but has not run on a remote repository.
 - Authlib/Starlette emit deprecation notices about their httpx compatibility path; functionality passes. Review the httpx2 migration before hosted identity validation.
@@ -48,7 +48,7 @@ No FN-01 through FN-13 requirement is marked complete solely from this slice. Fu
 
 Collections and tags are now usable from management through note assignment and server-filtered library views. Names are Unicode-normalized for workspace uniqueness. Label removal atomically detaches assignments and changes affected notes’ metadata revisions; it never deletes note bodies/history. Content and metadata saves use separate preconditions. Tests exercise two-tenant denial on each organization endpoint, direct composite-FK rejection, assignment rollback, simultaneous stale assignments, and removal during assignment with no restored association.
 
-See [ADR 0005](../decisions/0005-note-organization.md) for exact bounds, filter semantics, and concurrency choices. FN-05 remains partial until source organization exists. Note deletion and hosted identity remain M1 gaps; M1 is not marked complete.
+See [ADR 0005](../decisions/0005-note-organization.md) for exact bounds, filter semantics, and concurrency choices. FN-05 remains partial until source organization exists. Hosted identity validation remains an M1 gap; M1 is not marked complete.
 
 ## Note connection slice
 
@@ -57,3 +57,10 @@ Manual note connections now cover create, follow, incoming backlinks, and remova
 `0003` adds only connection/creation-ledger tables and indexes. Composite references and checks enforce same-workspace endpoints, no self-links, supported relations and authored origin. Default tests include every connection route’s tenant-denial boundary, raw FK/check rejection, duplicate concurrent creates, scoped cursor paging and a remove-versus-create-retry race. Removal hides the connection and clears its explanation in one transaction; a saved creation key cannot restore it. The browser offers a separate explicit new-action path after a removed retry.
 
 The editor is keyed by note ID so following a connection loads the correct note, organization, and links. Unsaved connection drafts share the existing navigation guard, and failed/lost-response saves preserve the draft independently of authored text. Browser tests cover create/reload/backlinks/removal, lost-response idempotency and body-draft preservation, explicit re-add after a removed retry, 320 px reflow/axe checks, and retaining a later-page target selection when note choices refresh. See [ADR 0006](../decisions/0006-note-connections.md) for direction, retention and future deletion integration constraints.
+
+
+## Note deletion slice
+
+The editor now confirms permanent deletion, pauses autosave while confirming, preserves drafts after offline/lost responses, and refuses stale deletion against a newer revision. Acceptance clears local editor text and opens a reloadable progress page. The server atomically hides a note, removes assignments and incident relationship text, and records cleanup. Every note read/list/organization/connection boundary excludes tombstones. Original create keys retain replay protection. The worker removes revision history and completes the request in one transaction while ordinary live-history UPDATE/DELETE privileges remain revoked.
+
+Six PostgreSQL tests cover visibility, retry/replay, authorization/revocation, revision preconditions, late saves/assignments/connections, transaction rollback, concurrent workers, and raw database guards. Four Chromium tests cover modal keyboard focus/cancellation, 320 px layout and axe, pending/reload/complete status, offline failure, lost responses and stale-revision comparison. `make dev` starts the cleanup worker; separate API/web processes also need `make worker`. No source/blob/export/derived-answer cleanup, physical disk erasure, backup/WAL retention, or restore-ledger replay is claimed. See [ADR 0007](../decisions/0007-note-deletion.md).

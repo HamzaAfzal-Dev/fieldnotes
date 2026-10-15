@@ -21,7 +21,11 @@ def read_note(conn: Connection, workspace: str, note_id: str) -> dict[str, Any]:
                     notes.c.current_revision_id == revisions.c.id,
                 ),
             )
-            .where(notes.c.workspace_id == workspace, notes.c.id == note_id)
+            .where(
+                notes.c.workspace_id == workspace,
+                notes.c.id == note_id,
+                notes.c.deleted_at.is_(None),
+            )
         )
         .mappings()
         .first()
@@ -60,7 +64,7 @@ def write_note(
             .mappings()
             .first()
         )
-        if row is None:
+        if row is None or row["deleted_at"] is not None:
             raise DomainError(404, "not_found")
         if expected is None:
             raise DomainError(428, "revision_required")

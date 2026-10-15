@@ -61,6 +61,7 @@ def connections_router(engine: Engine, actor: Callable[[Request], str], secret: 
                 .where(
                     notes.c.workspace_id == workspace_id,
                     notes.c.id != note_id,
+                    notes.c.deleted_at.is_(None),
                 )
                 .order_by(notes.c.id)
             )

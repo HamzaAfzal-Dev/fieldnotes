@@ -12,6 +12,7 @@
     Copy,
   } from 'phosphor-svelte';
   import NoteOrganization from '#lib/NoteOrganization.svelte';
+  import NoteDeletion from '#lib/NoteDeletion.svelte';
   import NoteConnections from '#lib/NoteConnections.svelte';
   import { marked } from 'marked';
   import DOMPurify from 'isomorphic-dompurify';
@@ -33,6 +34,8 @@
   let latest = $state<Note | null>(null);
   let loading = $state(true);
   let saving = $state(false);
+  let deleteOpen = $state(false);
+  let acceptedDeletion = $state<string | null>(null);
   let error = $state('');
   let conflict = $state(false);
   let preview = $state(false);
@@ -111,14 +114,14 @@
   onDestroy(() => clearTimeout(timer));
   function edited() {
     clearTimeout(timer);
-    if (!conflict)
+    if (!conflict && !deleteOpen)
       timer = setTimeout(() => {
         void save();
       }, 750);
   }
   async function save() {
     clearTimeout(timer);
-    if (!saved || !dirty || saving || conflict) return;
+    if (!saved || !dirty || saving || conflict || deleteOpen) return;
     if (!title.trim()) {
       error = 'Give your note a title before saving.';
       return;
@@ -154,6 +157,9 @@
         } catch {
           /* The local draft stays intact if comparison cannot load. */
         }
+      } else if (e instanceof ApiError && e.status === 404) {
+        error =
+          'This note is unavailable or was deleted. Your local draft is preserved in this tab. Copy it before leaving.';
       } else {
         error =
           'Connection or save failed. Your draft is open in this tab and has not been saved to the server. Retry when connected.';
@@ -165,7 +171,7 @@
   beforeNavigate((navigation) => {
     if (
       !allowLeave &&
-      (dirty || saving || organizationDirty || connectionDirty)
+      (dirty || saving || organizationDirty || connectionDirty || deleteOpen)
     ) {
       navigation.cancel();
       if (navigation.to)
@@ -198,6 +204,41 @@
       error = '';
     }
   }
+  async function deletionConflict() {
+    if (!saved) return;
+    conflict = true;
+    error =
+      'A newer revision exists. Your draft is preserved. Review the server version before deleting.';
+    try {
+      latest = await api(
+        `/workspaces/${workspace}/notes/${saved.id}`,
+        noteSchema,
+      );
+    } catch {
+      /* Preserve the draft even when comparison cannot load. */
+    }
+  }
+  async function deleted(id: string) {
+    acceptedDeletion = id;
+    clearTimeout(timer);
+    title = '';
+    body = '';
+    saved = null;
+    latest = null;
+    organizationDirty = false;
+    connectionDirty = false;
+    allowLeave = true;
+    try {
+      await goto('/deletions/' + id);
+    } catch {
+      error = 'The note was deleted. Open cleanup status when connected.';
+    }
+  }
+  function deletionOpened(open: boolean) {
+    deleteOpen = open;
+    clearTimeout(timer);
+    if (!open && dirty) edited();
+  }
   function keydown(event: KeyboardEvent) {
     if ((event.metaKey || event.ctrlKey) && event.key === 's') {
       event.preventDefault();
@@ -208,7 +249,9 @@
 
 <svelte:window onkeydown={keydown} />
 <svelte:head
-  ><title>{saved?.title ?? 'Your note'} · Fieldnotes</title></svelte:head
+  ><title
+    >{acceptedDeletion ? 'Note deleted' : (saved?.title ?? 'Your note')} · Fieldnotes</title
+  ></svelte:head
 >
 <div class="editor-page">
   <div class="editor-toolbar">
@@ -216,6 +259,16 @@
       ><ArrowLeft aria-hidden="true" size={17} />Back to library</a
     >
     <div class="editor-actions">
+      {#if saved}<NoteDeletion
+          {workspace}
+          noteId={saved.id}
+          revision={saved.revision_id}
+          disabled={saving || conflict}
+          hasDraft={dirty || organizationDirty || connectionDirty}
+          onOpenChange={deletionOpened}
+          onDeleted={deleted}
+          onConflict={deletionConflict}
+        />{/if}
       <span class="save-status" aria-live="polite"
         >{#if !dirty && !loading && saved}<Check
             aria-hidden="true"
@@ -224,7 +277,9 @@
           ? 'Opening note…'
           : saved
             ? status
-            : 'Unavailable'}</span
+            : acceptedDeletion
+              ? 'Deleted'
+              : 'Unavailable'}</span
       ><button
         class="secondary"
         onclick={() => (preview = !preview)}
@@ -250,19 +305,26 @@
         >Discard and leave</button
       >
     </div>{/if}
-  {#if error}<div class="notice error" role="alert">
+  {#if error && !acceptedDeletion}<div class="notice error" role="alert">
       {error}
       <div class="notice-actions">
         {#if conflict}<button class="secondary" onclick={copyDraft}
             ><Copy aria-hidden="true" size={15} />Copy my draft</button
           >{#if latest}<button class="secondary" onclick={useServerVersion}
               >Load server version (discard draft)</button
-            >{/if}{:else if saved}<button class="text-button" onclick={save}
-            >Retry save</button
+            >{/if}{:else if saved}<button class="secondary" onclick={copyDraft}
+            >Copy my draft</button
+          ><button class="text-button" onclick={save}>Retry save</button
           >{:else}<button class="text-button" onclick={load}>Retry</button>{/if}
       </div>
     </div>{/if}
-  {#if loading}<div class="empty-state" role="status">
+  {#if acceptedDeletion}<div class="empty-state" role="status">
+      <h1>Note deleted.</h1>
+      <p>{error || 'Opening cleanup status…'}</p>
+      <a class="quiet-link" href={'/deletions/' + acceptedDeletion}
+        >Check cleanup status</a
+      >
+    </div>{:else if loading}<div class="empty-state" role="status">
       Opening your note…
     </div>{:else if saved}<div class="editor-document">
       <div class="document-meta">

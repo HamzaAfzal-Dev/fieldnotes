@@ -26,4 +26,4 @@ Storing arrays of IDs in notes would lose relational checks. Using the content E
 
 The additive metadata column takes an ALTER TABLE lock and backfills each existing note; a staged backfill is preferable if the database grows large. The existing single-owner workspace scale makes a workspace lock reasonable. Revisit lock granularity if measured contention grows. No RLS, source domain, job system, generation, or provider is introduced.
 
-FN-05 is partial: source organization awaits M2. Manual links, note deletion and hosted identity gates remain outstanding. Removing a collection/tag is organization cleanup, not the application's content deletion lifecycle.
+FN-05 is partial: source organization awaits M2. Manual links and note deletion were subsequently implemented in [ADR 0006](0006-note-connections.md) and [ADR 0007](0007-note-deletion.md); hosted identity validation remains outstanding. Removing a collection/tag is organization cleanup, not the application's content deletion lifecycle.

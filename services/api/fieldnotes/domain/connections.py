@@ -48,7 +48,11 @@ RELATIONS = [
 def require_note(conn: Connection, workspace: str, note_id: str) -> None:
     if (
         conn.execute(
-            select(notes.c.id).where(notes.c.workspace_id == workspace, notes.c.id == note_id)
+            select(notes.c.id).where(
+                notes.c.workspace_id == workspace,
+                notes.c.id == note_id,
+                notes.c.deleted_at.is_(None),
+            )
         ).first()
         is None
     ):
@@ -84,7 +88,12 @@ def connection_query(workspace: str) -> Select[Any]:
                 ),
             )
         )
-        .where(note_links.c.workspace_id == workspace, note_links.c.deleted_at.is_(None))
+        .where(
+            note_links.c.workspace_id == workspace,
+            note_links.c.deleted_at.is_(None),
+            source.c.deleted_at.is_(None),
+            target.c.deleted_at.is_(None),
+        )
     )
 
 
@@ -110,13 +119,14 @@ def create_connection(
     key: str | None,
 ) -> dict[str, Any]:
     lock_workspace(conn, actor, workspace)
-    # The same lock order will be required by the future note deletion service.
+    # Share the membership, workspace, then sorted endpoint lock order with deletion.
     ids = set(
         conn.scalars(
             select(notes.c.id)
             .where(
                 notes.c.workspace_id == workspace,
                 notes.c.id.in_([from_note_id, to_note_id]),
+                notes.c.deleted_at.is_(None),
             )
             .order_by(notes.c.id)
             .with_for_update()
