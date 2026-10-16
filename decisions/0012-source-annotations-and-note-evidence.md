@@ -1,0 +1,37 @@
+# ADR 0012 — Pinned source annotations and attached note evidence
+
+Status: **Accepted and implemented for the fourth M2 slice, 2026-10-17**
+
+## Context and decision
+
+T09/FN-08 needs a saved highlight, authored commentary, and a path into a note without losing attribution or blocking the reader on indexing. Source generations already provide immutable code-point text and page maps. Implement annotations directly against those generations, independently of lexical chunks. No model/provider call is involved.
+
+An annotation has one immutable source/generation anchor: nonempty exact quote, half-open Unicode code-point range, server-derived prefix/suffix (up to 80 code points each), original PDF page when available, and a computed quotation SHA-256. A quote is bounded to 4,000 code points and one original PDF page; commentary is bounded to 5,000. At most 1,000 active annotations per source are accepted in this slice. No normalization or trimming changes the selected quote. A read may expose an older generation while its source is live; `is_current=false` labels it and its reader URL stays pinned. Reattachment is not automatic and remains a separate future action. Tests simulate a newer immutable generation; this does not implement public source replacement/reprocessing.
+
+Commentary is authored plain text (Markdown characters are preserved but not rendered). It is displayed separately from the imported quotation. Each annotation optionally attaches to one live note in the same workspace. Changing the commentary/attachment requires the annotation revision ETag; it does not mutate the note body, note revision, or organization metadata. The note editor displays attached evidence in a separate section, with a live link back to the pinned highlighted reader. This structured reference avoids embedding copied source text into immutable authored note revisions. Many annotations can attach to a note; attaching one annotation to multiple notes is deferred.
+
+## Persistence and access
+
+Migration `0009` adds annotations and a content-free creation ledger. Composite foreign keys constrain source, generation and optional note to the same workspace. A trigger verifies exact canonical quote/context, live endpoints, immutable identity/anchors, and rejects revival after removal. Check constraints bound content and require tombstones to clear quote/context/commentary/ranges/page/generation. Application credentials can SELECT/INSERT/UPDATE annotations, never DELETE; the creation ledger permits SELECT/INSERT only. No external payload contains storage keys or private source bodies other than the authorized quote/context itself.
+
+All routes reauthorize server-side. Mutations lock membership → workspace before parent/annotation work, following existing source/note deletion order. A transaction owns the whole operation; failed publication rolls back annotation and ledger together. Idempotency keys bind actor/workspace/payload; identical retries return the existing current annotation and never overwrite later commentary. Changed-payload retries return 409. Removed annotations return 410 on a matching create retry. GET/edit of removed or source-deleted annotations returns 404. Missing/stale mutation preconditions return 428/412; concurrent edits preserve one winner and reject the other.
+
+Lists are ordered by opaque ID, with signed cursors bound to workspace and source/note scope. Pages contain at most 50 items. Refresh restarts pagination; newly inserted IDs before an existing cursor require refresh. A title-only note-candidate endpoint also pages by 50; no note body enters the picker. The browser preserves a selected note even when refreshing an earlier candidate page. No workspace-global unfiltered annotation list is exposed.
+
+## Lifecycle and privacy
+
+Source deletion clears every active annotation's quote, prefix, suffix, commentary, range, page and generation reference in the same visibility transaction as the source tombstone. Subsequent note-evidence reads return only `{id,state:source_deleted}` markers. Original/generation cleanup is free to proceed after references detach. Independent authored note body/history remains intact. This intentionally erases annotation commentary too, because it may repeat private source text. Source-deletion UI explains that behavior.
+
+Explicit annotation removal clears that content immediately and detaches its note; a content-free row and payload fingerprint prevent a late create retry from restoring it. Repeating DELETE with the same revision is safe. Deleting a note detaches annotations and advances their revision, preserving their source quote/commentary; stale annotation edits cannot restore the note attachment. Retained source/note/annotation IDs are not permission to reveal removed text. Account erasure and backup/tombstone replay remain M5 work. Already-open browser text/drafts can remain in memory until refreshed or closed, as with existing note/reader flows; no draft is put in browser storage.
+
+## Browser workflow and failure behavior
+
+Source readers and imported-source evidence views expose native Add annotation controls. Keyboard users enter exact text, choose the intended occurrence when it repeats, add commentary and optionally select a note. Desktop selection can populate the same form with Use selected text. DOM UTF-16 positions are converted to canonical code points and checked against the exact displayed string before submission; the server repeats canonical validation. PDF/segment navigation protects unsaved drafts. Existing annotations remain available across the source's generations; pinned reader links highlight the quoted range without changing its text. Quotation and commentary are escaped, including scripts/HTML.
+
+Forms claim saved only after committed server acceptance. A lost create response freezes the original payload/key for retry; changing it requires explicit discard. Edit conflicts preserve the local commentary and provide an explicit saved-version reload, rather than overwriting. Removing an annotation requires a separate confirmation. Error/empty/loading states and refresh/pagination controls are available independently of the authored note editor and source reader. Native focus moves into creation and returns after save. Layout and controls are checked with axe and at 320 px.
+
+## Validation and remaining work
+
+Ten PostgreSQL tests cover Unicode quote/context/hash identity, revision conflicts, idempotent creation/removal, rollback, direct immutable-anchor/FK rejection, scope/Origin/revocation denial, source and note deletion, concurrent create-versus-source-delete and edit-versus-edit, pagination/candidate privacy, original PDF page boundaries and old-generation pinning. Three browser workflows cover keyboard/selection entry, repeated Unicode occurrences, lost-response retry, commentary conflicts/removal, note integration, pinned highlights, source-unavailable redaction, axe and mobile reflow. The migration is checked on a fresh temporary database and against live metadata drift.
+
+This implements local annotation/note-evidence behavior, not M2 completion or generated-citation claim support. Next is source organization and authored source/note connections, followed by source replacement/reprocessing while retaining old references. Semantic/hybrid retrieval, answers, exports, hosting and full release acceptance remain later milestones.

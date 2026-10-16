@@ -2263,3 +2263,89 @@ main:focus {
     margin-bottom: 4px;
   }
 }
+
+.annotation-panel,
+.note-evidence {
+  margin-top: 40px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+.annotation-panel h2,
+.note-evidence h2 {
+  font: 400 27px var(--serif);
+}
+.annotation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-block: 16px;
+}
+.annotation-form {
+  margin-block: 24px;
+  padding-block: 22px;
+  border-block: 1px solid var(--line);
+}
+.annotation-form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.annotation-form legend {
+  font: 400 23px var(--serif);
+  margin-bottom: 18px;
+}
+.annotation-form label {
+  display: block;
+  margin-block: 18px 8px;
+  font-size: 14px;
+}
+.annotation-form textarea,
+.annotation-form select {
+  width: 100%;
+  max-width: 100%;
+  padding: 12px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid #c5c9bf;
+  border-radius: 3px;
+  font: inherit;
+}
+.annotation-form textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+.annotation-form .muted {
+  font-size: 13px;
+}
+.saved-annotation {
+  padding-block: 24px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.annotation-quote {
+  margin: 16px 0;
+  padding-left: 18px;
+  border-left: 2px solid #9ca68e;
+  font: 19px/1.7 var(--serif);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.annotation-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 16px;
+}
+.annotation-commentary {
+  white-space: pre-wrap;
+  margin-block: 8px 16px;
+}
+.source-text mark {
+  background: #ece6bd;
+  color: var(--ink);
+}
+.annotation-panel .eyebrow {
+  color: var(--muted);
+  font-size: 10px;
+}

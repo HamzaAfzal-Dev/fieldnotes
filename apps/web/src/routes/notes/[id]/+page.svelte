@@ -11,6 +11,7 @@
     ClockCounterClockwise,
     Copy,
   } from 'phosphor-svelte';
+  import NoteEvidence from '#lib/NoteEvidence.svelte';
   import NoteOrganization from '#lib/NoteOrganization.svelte';
   import NoteDeletion from '#lib/NoteDeletion.svelte';
   import NoteConnections from '#lib/NoteConnections.svelte';
@@ -364,6 +365,7 @@
           >Local recovery storage is off</span
         >
       </footer>
+      <NoteEvidence {workspace} noteId={saved.id} />
       <NoteConnections
         {workspace}
         noteId={saved.id}

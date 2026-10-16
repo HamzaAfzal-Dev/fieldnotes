@@ -10,10 +10,14 @@
     deletionSchema,
     type Source,
   } from '#lib/api.ts';
+  import AnnotationPanel from '#lib/AnnotationPanel.svelte';
   import { SESSION, type Session } from '#lib/session.ts';
   const session = getContext<Session>(SESSION);
   const workspace = $derived($session.workspaces[0]?.id);
   const id = page.params.id;
+  let reader = $state<HTMLElement>();
+  let annotationDirty = $state(false);
+  const quotedEnd = Number(page.url.searchParams.get('end_char')) || 0;
   const pinnedGeneration = page.url.searchParams.get('generation_id');
   const initialStart = Math.max(
     0,
@@ -53,6 +57,10 @@
         await move(initialStart, initialPage);
       if (source.processing) timer = setTimeout(() => void load(), 2000);
     } catch (e) {
+      if (e instanceof ApiError && e.status === 404) {
+        source = undefined;
+        text = undefined;
+      }
       if (!stopped)
         error =
           e instanceof ApiError && e.status === 404
@@ -64,6 +72,11 @@
   }
   async function move(start: number, pageNumber = text?.page_number ?? null) {
     if (moving) return;
+    if (
+      annotationDirty &&
+      !window.confirm('Discard your unsaved annotation draft?')
+    )
+      return;
     moving = true;
     try {
       const result = await fetchText(
@@ -138,6 +151,9 @@
         method: 'DELETE',
         headers: { 'If-Match': `"${source.current_revision_id}"` },
       });
+      text = undefined;
+      source = undefined;
+      await tick();
       await goto(`/deletions/${result.id}`);
     } catch (e) {
       error =
@@ -262,9 +278,23 @@
             Download the original to inspect it.
           </p>{/if}
         <pre
+          bind:this={reader}
           class="source-text"
           aria-label="Source text"
-          aria-busy={moving}>{text.text}</pre>
+          aria-busy={moving}>{#if initialStart >= text.start_char && quotedEnd > initialStart && quotedEnd <= text.end_char}{Array.from(
+              text.text,
+            )
+              .slice(0, initialStart - text.start_char)
+              .join('')}<mark
+              >{Array.from(text.text)
+                .slice(
+                  initialStart - text.start_char,
+                  quotedEnd - text.start_char,
+                )
+                .join('')}</mark
+            >{Array.from(text.text)
+              .slice(quotedEnd - text.start_char)
+              .join('')}{:else}{text.text}{/if}</pre>
         <nav class="reader-pagination" aria-label="Reader segments">
           <button
             class="secondary"
@@ -285,6 +315,15 @@
           >
         </nav>
       </section>
+      {#key text.generation_id + ':' + text.start_char}<AnnotationPanel
+          {workspace}
+          sourceId={source.id}
+          generationId={text.generation_id}
+          text={text.text}
+          startChar={text.start_char}
+          {reader}
+          onDirty={(dirty) => (annotationDirty = dirty)}
+        />{/key}
     {:else if !source.processing && !error}<div class="empty-state">
         <h2>Reader text is not ready.</h2>
         <p>
@@ -299,9 +338,11 @@
       <dl>
         <dt>Original SHA-256</dt>
         <dd>{source.original_sha256}</dd>
-        <dt>Source revision</dt>
+        <dt>Current source revision</dt>
         <dd>{source.current_revision_id}</dd>
-        {#if text}<dt>Reader generation</dt>
+        {#if text}<dt>Reader source revision</dt>
+          <dd>{text.revision_id}</dd>
+          <dt>Reader generation</dt>
           <dd>{text.generation_id}</dd>
           <dt>Canonical SHA-256</dt>
           <dd>{text.canonical_sha256}</dd>
@@ -309,8 +350,8 @@
           <dd>{text.normalization_version}</dd>{/if}
       </dl>
       <p class="muted">
-        Keyword search becomes available after background indexing. Evidence
-        annotations are still being built.
+        Keyword search becomes available after background indexing. Annotations
+        preserve the exact quotation separately from your commentary.
       </p>
     </details>
     <div class="source-delete">
@@ -337,7 +378,8 @@
     <h2 id="source-delete-heading">Delete this source?</h2>
     <p>
       It will be hidden immediately. The worker will remove its stored original
-      and reader text. This cannot be undone.
+      and reader text. Saved quotations and annotation commentary are removed.
+      Authored note text stays intact. This cannot be undone.
     </p>
     <div class="source-actions">
       <button

@@ -3,6 +3,7 @@ from typing import Any
 from sqlalchemy import Connection, Engine, delete, insert, or_, select, text, update
 
 from fieldnotes.domain.access import DomainError
+from fieldnotes.domain.annotations import detach_note
 from fieldnotes.domain.organization import check_revision, lock_workspace
 from fieldnotes.persistence.schema import (
     note_collections,
@@ -68,6 +69,7 @@ def delete_note(
         return deletion_status(conn, workspace, previous["id"])
     check_revision(row["current_revision_id"], expected)
     request_id, timestamp = uid(), now()
+    detach_note(conn, workspace, note_id)
     conn.execute(
         insert(note_deletions).values(
             workspace_id=workspace,

@@ -3,4 +3,4 @@
   let { children } = $props();
 </script>
 
-{#key page.params.id}{@render children()}{/key}
+{#key page.url.pathname + page.url.search}{@render children()}{/key}

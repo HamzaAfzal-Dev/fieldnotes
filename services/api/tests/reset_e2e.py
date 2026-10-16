@@ -11,6 +11,8 @@ from pathlib import Path
 from sqlalchemy import create_engine, delete
 
 from fieldnotes.persistence.schema import (
+    annotation_creates,
+    annotations,
     auth_throttles,
     collections,
     creates,
@@ -47,10 +49,11 @@ def main() -> None:
             )
         )
         for table in (
+            annotation_creates,
+            annotations,
             search_snapshots,
             source_imports,
             source_jobs,
-            search_snapshots,
             source_generations,
             source_revisions,
             sources,

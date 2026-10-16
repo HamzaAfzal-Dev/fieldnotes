@@ -2,9 +2,11 @@
   import { getContext, onMount, onDestroy } from 'svelte';
   import { page } from '$app/state';
   import { api, ApiError, evidenceSchema, type Evidence } from '#lib/api.ts';
+  import AnnotationPanel from '#lib/AnnotationPanel.svelte';
   import { SESSION, type Session } from '#lib/session.ts';
   const session = getContext<Session>(SESSION);
   const workspace = $derived($session.workspaces[0]?.id);
+  let reader = $state<HTMLElement>();
   let evidence = $state<Evidence>();
   let error = $state('');
   let busy = $state(true);
@@ -68,7 +70,7 @@
       </p>{/if}
     <section aria-label="Exact evidence">
       <h2 class="sr-only">Exact passage</h2>
-      <pre class="evidence-text">{evidence.text}</pre>
+      <pre bind:this={reader} class="evidence-text">{evidence.text}</pre>
       {#if !evidence.text}<p>
           This saved note has an empty body. Its title matched the search.
         </p>{/if}
@@ -100,5 +102,13 @@
         claim is true or supported.
       </p>
     </details>
+    {#if evidence.target_type === 'source' && evidence.generation_id}<AnnotationPanel
+        {workspace}
+        sourceId={evidence.target_id}
+        generationId={evidence.generation_id}
+        text={evidence.text}
+        startChar={evidence.start_char}
+        {reader}
+      />{/if}
   {/if}
 </div>

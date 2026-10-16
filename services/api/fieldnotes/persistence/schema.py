@@ -534,3 +534,64 @@ Index(
     _table=notes,
     postgresql_using="gin",
 )
+
+annotations = Table(
+    "annotations",
+    metadata,
+    Column("workspace_id", String, primary_key=True),
+    Column("id", String, primary_key=True),
+    Column("source_id", String, nullable=False),
+    Column("generation_id", String),
+    Column("start_char", Integer),
+    Column("end_char", Integer),
+    Column("page_number", Integer),
+    Column("exact_quote", Text, nullable=False),
+    Column("prefix", Text, nullable=False),
+    Column("suffix", Text, nullable=False),
+    Column("commentary", Text, nullable=False),
+    Column("note_id", String),
+    Column("revision_id", String, nullable=False),
+    Column("state", String, nullable=False),
+    Column("created_by", ForeignKey("users.id"), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+    ForeignKeyConstraint(["workspace_id", "source_id"], ["sources.workspace_id", "sources.id"]),
+    ForeignKeyConstraint(
+        ["workspace_id", "source_id", "generation_id"],
+        [
+            "source_generations.workspace_id",
+            "source_generations.source_id",
+            "source_generations.id",
+        ],
+    ),
+    ForeignKeyConstraint(["workspace_id", "note_id"], ["notes.workspace_id", "notes.id"]),
+    CheckConstraint("state IN ('active', 'removed', 'source_deleted')", name="ck_annotation_state"),
+    CheckConstraint(
+        "char_length(commentary) <= 5000 AND char_length(prefix) <= 80 "
+        "AND char_length(suffix) <= 80",
+        name="ck_annotation_bounds",
+    ),
+    CheckConstraint(
+        "(state = 'active' AND generation_id IS NOT NULL AND start_char IS NOT NULL AND "
+        "end_char IS NOT NULL AND start_char >= 0 AND end_char > start_char AND end_char - "
+        "start_char = char_length(exact_quote) AND char_length(exact_quote) <= 4000) OR "
+        "(state <> 'active' AND generation_id IS NULL AND start_char IS NULL AND end_char "
+        "IS NULL AND page_number IS NULL AND exact_quote = '' AND prefix = '' AND suffix = "
+        "'' AND commentary = '')",
+        name="ck_annotation_content",
+    ),
+)
+Index("ix_annotation_source", annotations.c.workspace_id, annotations.c.source_id, annotations.c.id)
+Index("ix_annotation_note", annotations.c.workspace_id, annotations.c.note_id, annotations.c.id)
+annotation_creates = Table(
+    "annotation_creates",
+    metadata,
+    Column("workspace_id", String, primary_key=True),
+    Column("actor_id", ForeignKey("users.id"), primary_key=True),
+    Column("key", String(100), primary_key=True),
+    Column("payload_hash", String(64), nullable=False),
+    Column("annotation_id", String, nullable=False),
+    ForeignKeyConstraint(
+        ["workspace_id", "annotation_id"], ["annotations.workspace_id", "annotations.id"]
+    ),
+)

@@ -5,6 +5,7 @@ from sqlalchemy import Connection, and_, func, insert, select, update
 
 from fieldnotes.config import Settings
 from fieldnotes.domain.access import DomainError
+from fieldnotes.domain.annotations import hide_source
 from fieldnotes.domain.organization import check_revision, lock_workspace
 from fieldnotes.ingestion.text import canonicalize, digest
 from fieldnotes.persistence.schema import (
@@ -347,6 +348,7 @@ def delete_source(
     if previous:
         return source_deletion_status(conn, workspace, previous["id"])
     timestamp, job_id = now(), uid()
+    hide_source(conn, workspace, source_id)
     conn.execute(
         update(sources)
         .where(sources.c.workspace_id == workspace, sources.c.id == source_id)

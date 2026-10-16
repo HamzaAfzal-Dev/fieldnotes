@@ -234,3 +234,40 @@ export const searchPageSchema = z.object({
 });
 export type SearchHit = z.infer<typeof searchHitSchema>;
 export type Evidence = z.infer<typeof evidenceSchema>;
+
+export const annotationSchema = z.object({
+  id: z.string(),
+  state: z.literal('active'),
+  source_id: z.string(),
+  generation_id: z.string(),
+  start_char: z.number(),
+  end_char: z.number(),
+  page_number: z.number().nullable(),
+  exact_quote: z.string(),
+  prefix: z.string(),
+  suffix: z.string(),
+  commentary: z.string(),
+  note_id: z.string().nullable(),
+  note_title: z.string().nullable(),
+  revision_id: z.string(),
+  source_title: z.string(),
+  reader_url: z.string(),
+  is_current: z.boolean(),
+  quote_sha256: z.string(),
+});
+export type Annotation = z.infer<typeof annotationSchema>;
+export const annotationPageSchema = z.object({
+  items: z.array(
+    z.discriminatedUnion('state', [
+      annotationSchema,
+      z.object({ id: z.string(), state: z.literal('source_deleted') }),
+    ]),
+  ),
+  next_cursor: z.string().nullable(),
+  has_more: z.boolean(),
+});
+export const annotationCandidatesSchema = z.object({
+  items: z.array(z.object({ id: z.string(), title: z.string() })),
+  next_cursor: z.string().nullable(),
+  has_more: z.boolean(),
+});

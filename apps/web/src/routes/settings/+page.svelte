@@ -62,16 +62,18 @@
       unavailable. Sources are separate from your authored notes. Keyword search
       indexes sources and saved note revisions in the background. Deleting a
       source hides it immediately, then the worker removes its original and
-      reader text. A content-free retry record remains.
+      reader text. Source deletion also clears saved quotation and annotation
+      commentary; authored note text stays intact. A content-free retry record
+      remains.
     </p>
   </section>
   <section class="settings-section">
     <h2>What comes next</h2>
     <p>
-      Source connections, evidence annotations, exports, and account erasure are
-      planned and are not available in this slice. Hosting, data region,
-      backups, retention, and an identity provider must be configured before
-      accepting private data.
+      Source organization/connections, exports, and account erasure are planned
+      and are not available in this slice. Hosting, data region, backups,
+      retention, and an identity provider must be configured before accepting
+      private data.
     </p>
     <a href="/library" class="text-button"
       >Return to your notes <ArrowUpRight aria-hidden="true" size={16} /></a

@@ -46,7 +46,7 @@ See [ADR 0004](decisions/0004-bootstrap-and-identity.md) for package managers, l
 
 ## Authored note connections
 
-[ADR 0006](decisions/0006-note-connections.md) records note-only directed connections, authored provenance, scoped references, paginated backlinks and candidates, and idempotent create/removal behavior. Source connections remain deferred until the source domain exists.
+[ADR 0006](decisions/0006-note-connections.md) records note-only directed connections, authored provenance, scoped references, paginated backlinks and candidates, and idempotent create/removal behavior. Source connections remain pending in M2.
 
 ## Note deletion
 
@@ -58,12 +58,16 @@ The user chose to keep hosted sign-in provider-neutral. [ADR 0008](decisions/000
 
 ## M2 text capture and reader
 
-[ADR 0009](decisions/0009-text-capture-and-reader.md) records bounded UTF-8 admission, private original durability, leased processing, immutable canonical reader publication, cancellation/retry, deletion and orphan reclamation. Restricted PDF capture and page reading are implemented in ADR 0010. Annotations, source organization/connections and replacement/reprocessing remain outstanding; this does not complete M2.
+[ADR 0009](decisions/0009-text-capture-and-reader.md) records bounded UTF-8 admission, private original durability, leased processing, immutable canonical reader publication, cancellation/retry, deletion and orphan reclamation. Restricted PDF capture and page reading are implemented in ADR 0010. Source organization/connections and replacement/reprocessing remain outstanding; this does not complete M2.
 
 ## M2 restricted PDF capture
 
-[ADR 0010](decisions/0010-restricted-pdf-reader.md) records the isolated local parser image, runtime/resource limits, heartbeat/cancellation and abandoned-container recovery, immutable page maps, safe reader and persistent extraction diagnostics. Default uploads remain 2,000,000 bytes; 200 pages is a hard parser maximum. No OCR, visual layout accuracy, hosted sandbox or annotation completion is claimed.
+[ADR 0010](decisions/0010-restricted-pdf-reader.md) records the isolated local parser image, runtime/resource limits, heartbeat/cancellation and abandoned-container recovery, immutable page maps, safe reader and persistent extraction diagnostics. Default uploads remain 2,000,000 bytes; 200 pages is a hard parser maximum. No OCR, visual layout accuracy or hosted sandbox is claimed; annotations are added by ADR 0012.
 
 ## Lexical search and exact evidence
 
-[ADR 0011](decisions/0011-lexical-search-and-evidence.md) records independent atomic chunk publication, PostgreSQL simple full-text search over sources/authored notes, scoped snapshot pagination, immutable passage provenance, deletion/revision checks, and memory-only search drafts. This completes T08 locally; annotations, source organization/connections and replacement/reprocessing remain in M2.
+[ADR 0011](decisions/0011-lexical-search-and-evidence.md) records independent atomic chunk publication, PostgreSQL simple full-text search over sources/authored notes, scoped snapshot pagination, immutable passage provenance, deletion/revision checks, and memory-only search drafts. This completes T08 locally; source organization/connections and replacement/reprocessing remain in M2.
+
+## Source annotations and note evidence
+
+[ADR 0012](decisions/0012-source-annotations-and-note-evidence.md) records exact immutable source quotes, revision-protected authored commentary, optional structured note attachments, code-point selection/highlighting, retry guards and deletion redaction. Annotation references stay separate from note-body history. Source organization/connections and replacement/reprocessing remain in M2.

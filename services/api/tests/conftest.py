@@ -11,6 +11,8 @@ from sqlalchemy import create_engine, delete, insert
 from fieldnotes.api.main import create_app
 from fieldnotes.config import Settings
 from fieldnotes.persistence.schema import (
+    annotation_creates,
+    annotations,
     collections,
     creates,
     memberships,
@@ -85,6 +87,8 @@ def tenant(tmp_path: Path) -> Iterator[dict[str, Any]]:
     app.state.engine.dispose()
     with admin.begin() as conn:
         spaces = [workspace_id, other_workspace]
+        for table in (annotation_creates, annotations):
+            conn.execute(delete(table).where(table.c.workspace_id.in_(spaces)))
         conn.execute(delete(search_snapshots).where(search_snapshots.c.workspace_id.in_(spaces)))
         for table in (source_imports, source_jobs, source_generations, source_revisions, sources):
             conn.execute(delete(table).where(table.c.workspace_id.in_(spaces)))
