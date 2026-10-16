@@ -19,6 +19,7 @@ export default defineConfig({
       url: 'http://127.0.0.1:8002/api/health',
       env: {
         FIELDNOTES_DATABASE_URL: database,
+        FIELDNOTES_BLOB_ROOT: process.cwd() + '/.data/e2e-source-blobs',
         FIELDNOTES_ENVIRONMENT: 'test',
         FIELDNOTES_ORIGIN: 'http://127.0.0.1:5182',
         FIELDNOTES_SESSION_SECRET:
@@ -41,6 +42,7 @@ export default defineConfig({
       url: 'http://127.0.0.1:8001/api/health',
       env: {
         FIELDNOTES_DATABASE_URL: database,
+        FIELDNOTES_BLOB_ROOT: process.cwd() + '/.data/e2e-source-blobs',
         FIELDNOTES_ENVIRONMENT: 'local',
         FIELDNOTES_ORIGIN: 'http://127.0.0.1:5181',
       },

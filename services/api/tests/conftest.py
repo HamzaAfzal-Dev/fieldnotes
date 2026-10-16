@@ -1,6 +1,7 @@
 import os
 from collections.abc import Iterator
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -19,6 +20,11 @@ from fieldnotes.persistence.schema import (
     now,
     revisions,
     sessions,
+    source_generations,
+    source_imports,
+    source_jobs,
+    source_revisions,
+    sources,
     tags,
     uid,
     users,
@@ -27,7 +33,7 @@ from fieldnotes.persistence.schema import (
 
 
 @pytest.fixture
-def tenant() -> Iterator[dict[str, Any]]:
+def tenant(tmp_path: Path) -> Iterator[dict[str, Any]]:
     database = os.environ.get(
         "FIELDNOTES_TEST_DATABASE_URL",
         "postgresql+psycopg://fieldnotes:local-app-only@127.0.0.1:55432/fieldnotes_test",
@@ -36,7 +42,7 @@ def tenant() -> Iterator[dict[str, Any]]:
         "FIELDNOTES_TEST_ADMIN_URL",
         "postgresql+psycopg://postgres:local-migration-only@127.0.0.1:55432/fieldnotes_test",
     )
-    settings = Settings(environment="test", database_url=database)
+    settings = Settings(environment="test", database_url=database, blob_root=tmp_path / "originals")
     app = create_app(settings)
     admin = create_engine(admin_url)
     user_id, workspace_id, other_workspace, other_user, sid = [uid() for _ in range(5)]
@@ -72,10 +78,14 @@ def tenant() -> Iterator[dict[str, Any]]:
             "other_user": other_user,
             "sid": sid,
             "cookie": cookie,
+            "store": app.state.blobstore,
+            "settings": settings,
         }
     app.state.engine.dispose()
     with admin.begin() as conn:
         spaces = [workspace_id, other_workspace]
+        for table in (source_imports, source_jobs, source_generations, source_revisions, sources):
+            conn.execute(delete(table).where(table.c.workspace_id.in_(spaces)))
         conn.execute(delete(note_deletions).where(note_deletions.c.workspace_id.in_(spaces)))
         conn.execute(delete(creates).where(creates.c.workspace_id.in_(spaces)))
         conn.execute(delete(collections).where(collections.c.workspace_id.in_(spaces)))

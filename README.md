@@ -2,7 +2,7 @@
 
 Fieldnotes is a private research workspace for turning saved reading and personal notes into connected, source-backed understanding. Capture material, find it by meaning or exact wording, inspect the evidence, and develop your own notes. AI assistance remains visibly separate from source material and authored writing.
 
-This repository began as a portable planning package dated **2026-10-15**. It now includes a local SvelteKit/FastAPI foundation and an initial durable notes workflow. It has no dependency on the portfolio application. The specification describes the full product; see the implementation status below for what actually works.
+This repository began as a portable planning package dated **2026-10-15**. It now includes a local SvelteKit/FastAPI foundation and durable notes and UTF-8 source workflows. It has no dependency on the portfolio application. The specification describes the full product; see the implementation status below for what actually works.
 
 
 ## Run the local application
@@ -14,9 +14,11 @@ make setup
 make dev
 ```
 
-Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The seed contains three explicitly synthetic authored notes. The API listens on loopback port 8000 and PostgreSQL on loopback port 55432. Port 5180 avoids the portfolio application's usual Vite port. Stop the app with Ctrl+C; database data remains in the Docker volume. `make api`, `make web`, and `make worker` can also run in separate terminals. The worker performs pending note-content cleanup; it starts automatically with `make dev`.
+Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The seed contains three explicitly synthetic authored notes. The API listens on loopback port 8000 and PostgreSQL on loopback port 55432. Port 5180 avoids the portfolio application's usual Vite port. Stop the app with Ctrl+C; database data remains in the Docker volume. `make api`, `make web`, and `make worker` can also run in separate terminals. The worker processes text sources, cleans deleted note/source content, and reclaims old unattached source originals; it starts automatically with `make dev`.
 
 ### Implemented in this slice
+
+- UTF-8 `.txt`/`.md` import at `/sources`, private originals, bounded admission, lost-response idempotency, durable leased processing with cancellation/retry, immutable generation-pinned reader segments, safe original download, immediate deletion visibility removal and durable artifact cleanup. PDFs and search indexing remain unavailable. See [ADR 0009](decisions/0009-text-capture-and-reader.md).
 
 - Responsive editorial library and native Markdown editor, built with the installed `taste-skill:minimalist-ui` design skill: warm paper, restrained sage, system sans controls, editorial serif, Phosphor icons.
 - Create, list, read and update notes with durable PostgreSQL writes, immutable revisions, revision preconditions, create idempotency, signed list cursors, title filtering/sorting, and sanitized Markdown preview.
@@ -27,9 +29,9 @@ Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The 
 - Server-side workspace membership checks, authoritative revocable sessions, origin checks, bounded JSON requests, non-owner application DB role, and a local synthetic sign-in. Provider-neutral Authlib OIDC sign-in uses server-side one-use state, PKCE, validated ID tokens, bounded login admission, and operator provisioning/revocation. Integration/browser tests use a synthetic issuer; no hosted provider is selected or configured.
 - Shared API/worker Python project, versioned migration, deterministic provider fakes, private local blob adapter, synthetic PDF/page-locator and workspace-filtered pgvector spikes, and CI configuration.
 
-**M1 implementation and local acceptance are complete, with hosted identity kept provider-neutral by user decision. M0 hosted choices/spike limits and the remaining product milestones stay open.** Imports, durable ingestion, citations, semantic search, generation, source connections, export, source/account erasure, backup restore replay, dark theme, and hosted deployment are not implemented. Keep local mode restricted to synthetic data. See [M1 acceptance and identity operations](docs/17-m1-acceptance.md), [ADR 0008](decisions/0008-provider-neutral-identity.md), and [the build status](docs/16-build-status.md).
+**M1 implementation and local acceptance are complete, with hosted identity kept provider-neutral by user decision. M0 hosted choices/spike limits and the remaining product milestones stay open.** The first M2 text-capture/reader slice is implemented; M2 is not complete. PDF parsing, chunks/lexical search, annotations/citations, semantic search, generation, source organization/connections, export archives, account erasure, backup restore replay, dark theme, and hosted deployment are not implemented. Keep local mode restricted to synthetic data. See [M1 acceptance and identity operations](docs/17-m1-acceptance.md), [ADR 0008](decisions/0008-provider-neutral-identity.md), and [the build status](docs/16-build-status.md).
 
-Existing local checkouts must apply the organization/connection/deletion/identity migrations with `make migrate` before reopening the app.
+Existing local checkouts must apply the organization/connection/deletion/identity/source migrations with `make migrate` before reopening the app.
 
 ### Checks
 
@@ -38,12 +40,13 @@ make check                 # formatting, lint, types, PostgreSQL tests, docs, pr
 bunx playwright install chromium
 make e2e                   # dedicated test DB; local :8001/:5181 and OIDC :9191/:8002/:5182
 make worker-check          # connectivity check
-make worker-once           # attempt one pending note cleanup; normally make dev runs the worker
+make worker-once           # attempt one note cleanup and one source job
+make sweep-blobs           # reclaim unattached source originals older than 24 hours
 ```
 
 The dedicated `fieldnotes_test` database isolates tests from development notes. Browser runs reset and reseed only their fixed synthetic workspace content in that test database. Browser tests use synthetic fixtures, with traces disabled and no screenshot artifact uploads. `make test` runs the real PostgreSQL integration suite; `make format`, `make lint`, `make typecheck`, and `make build` run individual checks. No paid live evaluation is present because no real provider is connected. Retrieval quality evaluation begins in M3; the current fake-adapter check is not a retrieval evaluation.
 
-Configuration defaults work for local development. Optional overrides belong in `services/api/.env`; use the root `.env.example` as a template. Set migration credentials through `FIELDNOTES_MIGRATION_URL` in the shell, never frontend configuration. A hosted origin, identity provider, data region, private object storage, ingress/proxy, and backup policy must be selected and tested before production. Local database passwords in Compose are explicitly disposable local credentials.
+Configuration defaults work for local development. API and worker must share the same `FIELDNOTES_BLOB_ROOT` (default repository `.data/source-blobs`). Browser fixtures use a separate `.data/e2e-source-blobs` root. Optional overrides belong in `services/api/.env`; use the root `.env.example` as a template. Set migration credentials through `FIELDNOTES_MIGRATION_URL` in the shell, never frontend configuration. A hosted origin, identity provider, data region, private object storage, ingress/proxy, and backup policy must be selected and tested before production. Local database passwords in Compose are explicitly disposable local credentials.
 
 ## Specification reading order
 

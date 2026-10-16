@@ -38,7 +38,12 @@ export async function api<T>(
   try {
     response = await fetch('/api/v1' + path, {
       ...options,
-      headers: { 'Content-Type': 'application/json', ...options.headers },
+      headers: {
+        ...(options.body instanceof FormData
+          ? {}
+          : { 'Content-Type': 'application/json' }),
+        ...options.headers,
+      },
       credentials: 'same-origin',
     });
   } catch {
@@ -132,8 +137,49 @@ export type RelationDescriptor = z.infer<
 
 export const deletionSchema = z.object({
   id: z.string(),
-  note_id: z.string(),
+  note_id: z.string().optional(),
+  source_id: z.string().optional(),
+  target_type: z.enum(['note', 'source']).default('note'),
   status: z.enum(['pending', 'complete']),
   requested_at: z.string(),
   completed_at: z.string().nullable(),
+});
+
+export const sourceSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  kind: z.enum(['text', 'markdown']),
+  current_revision_id: z.string(),
+  active_generation_id: z.string().nullable(),
+  filename: z.string(),
+  byte_count: z.number(),
+  original_sha256: z.string(),
+  captured_at: z.string(),
+  job_id: z.string(),
+  state_label: z.string(),
+  processing: z.boolean(),
+  can_retry: z.boolean(),
+  error_message: z.string().nullable(),
+});
+export type Source = z.infer<typeof sourceSchema>;
+export const sourcesPageSchema = z.object({
+  items: z.array(sourceSchema),
+  next_cursor: z.string().nullable(),
+  has_more: z.boolean(),
+});
+export const capabilitiesSchema = z.object({
+  formats: z.array(z.string()),
+  max_upload_bytes: z.number(),
+  description: z.string(),
+});
+export const sourceTextSchema = z.object({
+  generation_id: z.string(),
+  revision_id: z.string(),
+  canonical_sha256: z.string(),
+  normalization_version: z.string(),
+  text: z.string(),
+  start_char: z.number(),
+  end_char: z.number(),
+  total_chars: z.number(),
+  has_more: z.boolean(),
 });

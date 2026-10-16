@@ -247,3 +247,147 @@ auth_throttles = Table(
     Column("attempts", Integer, nullable=False),
     Column("expires_at", DateTime(timezone=True), nullable=False),
 )
+
+sources = Table(
+    "sources",
+    metadata,
+    Column("workspace_id", ForeignKey("workspaces.id"), primary_key=True),
+    Column("id", String, primary_key=True),
+    Column("title", String(300), nullable=False),
+    Column("kind", String, nullable=False),
+    Column("metadata_revision", String, nullable=False),
+    Column("current_revision_id", String),
+    Column("active_generation_id", String),
+    Column("processing_state", String, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+    Column("deleted_at", DateTime(timezone=True)),
+    CheckConstraint("kind IN ('text', 'markdown')", name="ck_source_kind"),
+    CheckConstraint(
+        "processing_state IN ('queued', 'extracting', "
+        "'readable_pending_index', 'failed', 'retry_wait', 'cancelled', "
+        "'deleted')",
+        name="ck_source_state",
+    ),
+    CheckConstraint(
+        "(deleted_at IS NULL AND current_revision_id IS NOT NULL) OR "
+        "(deleted_at IS NOT NULL AND current_revision_id IS NULL AND "
+        "active_generation_id IS NULL AND title = '' AND processing_state "
+        "= 'deleted')",
+        name="ck_source_lifecycle",
+    ),
+    ForeignKeyConstraint(
+        ["workspace_id", "id", "current_revision_id"],
+        ["source_revisions.workspace_id", "source_revisions.source_id", "source_revisions.id"],
+        name="fk_source_revision",
+        deferrable=True,
+        initially="DEFERRED",
+        use_alter=True,
+    ),
+    ForeignKeyConstraint(
+        ["workspace_id", "id", "active_generation_id"],
+        [
+            "source_generations.workspace_id",
+            "source_generations.source_id",
+            "source_generations.id",
+        ],
+        name="fk_source_generation",
+        deferrable=True,
+        initially="DEFERRED",
+        use_alter=True,
+    ),
+)
+source_revisions = Table(
+    "source_revisions",
+    metadata,
+    Column("workspace_id", String, primary_key=True),
+    Column("source_id", String, primary_key=True),
+    Column("id", String, primary_key=True),
+    Column("original_blob_id", String, nullable=False),
+    Column("original_sha256", String(64), nullable=False),
+    Column("byte_count", Integer, nullable=False),
+    Column("filename", String(255), nullable=False),
+    Column("media_type", String, nullable=False),
+    Column("created_by", ForeignKey("users.id"), nullable=False),
+    Column("captured_at", DateTime(timezone=True), nullable=False),
+    ForeignKeyConstraint(["workspace_id", "source_id"], ["sources.workspace_id", "sources.id"]),
+    UniqueConstraint("workspace_id", "original_blob_id", name="uq_source_original"),
+    CheckConstraint("byte_count > 0 AND byte_count <= 26214400", name="ck_source_bytes"),
+)
+source_generations = Table(
+    "source_generations",
+    metadata,
+    Column("workspace_id", String, primary_key=True),
+    Column("source_id", String, primary_key=True),
+    Column("id", String, primary_key=True),
+    Column("revision_id", String, nullable=False),
+    Column("pipeline_version", String, nullable=False),
+    Column("normalization_version", String, nullable=False),
+    Column("canonical_text", Text, nullable=False),
+    Column("canonical_sha256", String(64), nullable=False),
+    Column("canonical_length", Integer, nullable=False),
+    Column("published_at", DateTime(timezone=True), nullable=False),
+    ForeignKeyConstraint(
+        ["workspace_id", "source_id", "revision_id"],
+        ["source_revisions.workspace_id", "source_revisions.source_id", "source_revisions.id"],
+    ),
+    UniqueConstraint(
+        "workspace_id", "source_id", "revision_id", "pipeline_version", name="uq_source_generation"
+    ),
+    CheckConstraint(
+        "canonical_length = char_length(canonical_text) AND canonical_length <= 2000000",
+        name="ck_canonical_length",
+    ),
+)
+source_jobs = Table(
+    "source_jobs",
+    metadata,
+    Column("workspace_id", String, primary_key=True),
+    Column("id", String, primary_key=True),
+    Column("source_id", String, nullable=False),
+    Column("revision_id", String),
+    Column("cutoff_revision_id", String, nullable=False),
+    Column("actor_id", ForeignKey("users.id"), nullable=False),
+    Column("kind", String, nullable=False),
+    Column("status", String, nullable=False),
+    Column("attempt_count", Integer, nullable=False, server_default="0"),
+    Column("lease_token", String),
+    Column("lease_expires_at", DateTime(timezone=True)),
+    Column("next_attempt_at", DateTime(timezone=True), nullable=False),
+    Column("error_code", String),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("completed_at", DateTime(timezone=True)),
+    ForeignKeyConstraint(["workspace_id", "source_id"], ["sources.workspace_id", "sources.id"]),
+    ForeignKeyConstraint(
+        ["workspace_id", "source_id", "revision_id"],
+        ["source_revisions.workspace_id", "source_revisions.source_id", "source_revisions.id"],
+    ),
+    UniqueConstraint("workspace_id", "source_id", "kind", name="uq_source_job"),
+    CheckConstraint("kind IN ('ingest', 'cleanup')", name="ck_source_job_kind"),
+    CheckConstraint(
+        "status IN ('queued', 'running', 'retry_wait', 'succeeded', 'failed', 'cancelled')",
+        name="ck_source_job_status",
+    ),
+    CheckConstraint(
+        "(status = 'running' AND lease_token IS NOT NULL AND "
+        "lease_expires_at IS NOT NULL) OR (status <> 'running' AND "
+        "lease_token IS NULL AND lease_expires_at IS NULL)",
+        name="ck_source_job_lease",
+    ),
+)
+Index(
+    "ix_source_job_pending",
+    source_jobs.c.next_attempt_at,
+    source_jobs.c.id,
+    postgresql_where=source_jobs.c.status.in_(["queued", "running", "retry_wait"]),
+)
+source_imports = Table(
+    "source_imports",
+    metadata,
+    Column("workspace_id", String, primary_key=True),
+    Column("actor_id", ForeignKey("users.id"), primary_key=True),
+    Column("key", String(100), primary_key=True),
+    Column("payload_hash", String(64), nullable=False),
+    Column("source_id", String, nullable=False),
+    ForeignKeyConstraint(["workspace_id", "source_id"], ["sources.workspace_id", "sources.id"]),
+)

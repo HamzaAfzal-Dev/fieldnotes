@@ -227,10 +227,14 @@
           onclick={() => setMenu(false)}
           ><NotePencil aria-hidden="true" size={19} />Collections & tags</a
         >
-        <span class="nav-unavailable"
-          ><NotePencil aria-hidden="true" size={19} />Your authored notes<small
-            >Available in library</small
-          ></span
+        <a
+          href="/sources"
+          class:active={page.url.pathname.startsWith('/sources')}
+          aria-current={page.url.pathname.startsWith('/sources')
+            ? 'page'
+            : undefined}
+          onclick={() => setMenu(false)}
+          ><BookOpen aria-hidden="true" size={19} />Sources</a
         >
       </nav>
       <div class="sidebar-note">
@@ -274,11 +278,13 @@
           <strong
             >{page.url.pathname.startsWith('/notes')
               ? 'Your note'
-              : page.url.pathname === '/settings'
-                ? 'Settings & privacy'
-                : page.url.pathname === '/organization'
-                  ? 'Collections & tags'
-                  : 'Library'}</strong
+              : page.url.pathname.startsWith('/sources')
+                ? 'Sources'
+                : page.url.pathname === '/settings'
+                  ? 'Settings & privacy'
+                  : page.url.pathname === '/organization'
+                    ? 'Collections & tags'
+                    : 'Library'}</strong
           ></span
         ><span class="topbar-private"
           ><LockSimple aria-hidden="true" size={13} />Only you</span

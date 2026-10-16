@@ -1,4 +1,4 @@
-.PHONY: setup infra migrate seed dev api web check format format-check lint typecheck test test-db e2e build worker worker-once worker-check docs-check migration-check
+.PHONY: setup infra migrate seed dev api web check format format-check lint typecheck test test-db e2e build worker worker-once worker-check sweep-blobs docs-check migration-check
 setup:
 	bun install --frozen-lockfile
 	uv sync --project services/api --locked
@@ -42,6 +42,8 @@ worker-once:
 	uv run --project services/api python -m fieldnotes.worker.main --once
 worker-check:
 	uv run --project services/api python -m fieldnotes.worker.main --check
+sweep-blobs:
+	uv run --project services/api python -m fieldnotes.worker.main --sweep
 docs-check:
 	python3 scripts/validate_docs.py
 

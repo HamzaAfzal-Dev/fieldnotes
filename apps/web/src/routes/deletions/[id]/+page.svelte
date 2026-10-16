@@ -7,6 +7,7 @@
   const workspace = $derived($session.workspaces[0]?.id);
   let status = $state<'pending' | 'complete' | null>(null);
   let error = $state('');
+  let source = $state(false);
   let timer: ReturnType<typeof setTimeout>;
   let stopped = false;
   async function check() {
@@ -19,6 +20,7 @@
       );
       if (stopped) return;
       status = result.status;
+      source = result.target_type === 'source';
       if (status === 'pending')
         timer = setTimeout(() => {
           void check();
@@ -37,18 +39,30 @@
   });
 </script>
 
-<svelte:head><title>Note deletion · Fieldnotes</title></svelte:head>
+<svelte:head><title>Deletion · Fieldnotes</title></svelte:head>
 <section class="empty-state">
-  <span class="eyebrow">NOTE DELETION</span>
+  <span class="eyebrow">{source ? 'SOURCE DELETION' : 'NOTE DELETION'}</span>
   <h1>
     {status
-      ? 'Note deleted.'
+      ? source
+        ? 'Source deleted.'
+        : 'Note deleted.'
       : error
         ? 'Deletion status unavailable.'
         : 'Checking deletion…'}
   </h1>
   <div role="status" aria-live="polite">
-    {#if status === 'complete'}<p>
+    {#if source && status === 'complete'}<p>
+        The stored original and reader text have been cleaned up. A record
+        without source content remains to prevent old requests from restoring
+        it.
+      </p>
+    {:else if source && status === 'pending'}<p>
+        The source is hidden from the source list and reader. Cleanup of its
+        original and reader text is pending. You can leave this page; the worker
+        will continue.
+      </p>
+    {:else if status === 'complete'}<p>
         Stored note content and revision history have been cleaned up.
         Connections were removed. A record without the note text remains to
         prevent old requests from restoring it.
@@ -61,5 +75,7 @@
   </div>
   {#if error}<p role="alert">{error}</p>
     <button class="secondary" onclick={check}>Retry status check</button>{/if}
-  <a href="/library" class="quiet-link">Back to library</a>
+  <a href={source ? '/sources' : '/library'} class="quiet-link"
+    >{source ? 'Back to sources' : 'Back to library'}</a
+  >
 </section>

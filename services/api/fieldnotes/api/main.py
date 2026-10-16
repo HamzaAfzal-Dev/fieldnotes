@@ -14,6 +14,7 @@ from fieldnotes.api.connections import connections_router
 from fieldnotes.api.deletions import deletions_router
 from fieldnotes.api.identity import identity_router
 from fieldnotes.api.organization import organization_router
+from fieldnotes.api.sources import sources_router
 from fieldnotes.config import Settings
 from fieldnotes.domain.access import DomainError, authorize
 from fieldnotes.domain.notes import read_note, write_note
@@ -25,6 +26,7 @@ from fieldnotes.persistence.schema import (
     now,
     sessions,
 )
+from fieldnotes.providers.blobs import LocalBlobStore
 
 
 class NoteInput(BaseModel):
@@ -38,6 +40,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     engine = create_engine(config.database_url, pool_pre_ping=True, hide_parameters=True)
     app = FastAPI(title="Fieldnotes", version="0.1.0", docs_url=None, redoc_url=None)
     app.state.engine = engine
+    store = LocalBlobStore(config.blob_root)
+    app.state.blobstore = store
+    app.state.config = config
     app.add_middleware(
         SessionMiddleware,
         secret_key=config.session_secret,
@@ -46,7 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         https_only=config.environment == "production",
         max_age=28800,
     )
-    app.add_middleware(BodyLimitMiddleware)
+    app.add_middleware(BodyLimitMiddleware, upload_limit=config.upload_max_bytes + 65536)
     cursor_signer = URLSafeSerializer(config.session_secret, salt="note-list-cursor")
 
     @app.middleware("http")
@@ -201,6 +206,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     identity, oauth = identity_router(engine, config, actor)
     app.state.oauth = oauth
     app.include_router(identity)
+    app.include_router(sources_router(engine, actor, config, store))
     app.include_router(organization_router(engine, actor, config.session_secret))
     app.include_router(deletions_router(engine, actor))
     app.include_router(connections_router(engine, actor, config.session_secret))

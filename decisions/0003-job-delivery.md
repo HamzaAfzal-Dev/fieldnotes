@@ -1,6 +1,6 @@
 # ADR 0003 — Durable jobs with at-least-once delivery
 
-Status: **Accepted direction for M2 on 2026-10-16; implementation pending**
+Status: **Accepted for M2 on 2026-10-16; leased UTF-8 processing implemented in ADR 0009**
 
 ## Context
 
@@ -23,3 +23,5 @@ Need lease-expiry recovery, cancellation checks, orphan cleanup, and usage recon
 ## Acceptance and revisit
 
 Accept the chosen transport during M0. Test worker crash, expired lease completion, duplicate delivery, and deletion during processing. Revisit for measured throughput/scheduling needs. Option E replaces this with a local durable job implementation while retaining equivalent publication invariants.
+
+The current bounded text/cleanup implementation and its locking, lease and retry limits are recorded in [ADR 0009](0009-text-capture-and-reader.md). PDF, index and model jobs remain future pipelines.

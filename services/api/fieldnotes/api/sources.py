@@ -1,0 +1,206 @@
+from collections.abc import Callable
+from typing import Annotated, Any
+from urllib.parse import quote
+
+from fastapi import APIRouter, Header, Query, Request, Response
+from itsdangerous import BadSignature, URLSafeSerializer
+from sqlalchemy import Engine, select
+from starlette.datastructures import UploadFile
+from starlette.exceptions import HTTPException
+
+from fieldnotes.config import Settings
+from fieldnotes.domain.access import DomainError, authorize
+from fieldnotes.domain.organization import lock_workspace
+from fieldnotes.domain.sources import (
+    admit_source,
+    change_processing,
+    delete_source,
+    job_summary,
+    read_source,
+    read_text,
+    source_query,
+    source_summary,
+)
+from fieldnotes.ingestion.text import digest
+from fieldnotes.persistence.schema import source_revisions, sources
+from fieldnotes.providers.blobs import LocalBlobStore
+
+
+def sources_router(
+    engine: Engine, actor: Callable[[Request], str], config: Settings, store: LocalBlobStore
+) -> APIRouter:
+    router = APIRouter(prefix="/api/v1/workspaces/{workspace_id}")
+    signer = URLSafeSerializer(config.session_secret, salt="source-list-cursor")
+
+    @router.get("/imports/capabilities")
+    def capabilities(request: Request, workspace_id: str) -> Any:
+        with engine.begin() as conn:
+            authorize(conn, actor(request), workspace_id)
+        return {
+            "max_upload_bytes": config.upload_max_bytes,
+            "formats": [".txt", ".md"],
+            "description": "UTF-8 .txt/.md only. PDFs, URLs and search indexing are not available.",
+        }
+
+    @router.post("/imports", status_code=202)
+    async def upload(
+        request: Request,
+        workspace_id: str,
+        idempotency_key: Annotated[str | None, Header(max_length=100)] = None,
+    ) -> Any:
+        user_id = actor(request)
+        with engine.begin() as conn:
+            authorize(conn, user_id, workspace_id)
+        if request.headers.get("content-type", "").split(";")[0] != "multipart/form-data":
+            raise DomainError(415, "multipart_required")
+        try:
+            async with request.form(max_files=1, max_fields=1, max_part_size=2048) as form:
+                if (
+                    set(form) - {"file", "title"}
+                    or len(form.getlist("file")) != 1
+                    or len(form.getlist("title")) > 1
+                ):
+                    raise DomainError(422, "invalid_import")
+                file, title = form.get("file"), form.get("title")
+                if not isinstance(file, UploadFile) or (
+                    title is not None and not isinstance(title, str)
+                ):
+                    raise DomainError(422, "invalid_import")
+                data = bytearray()
+                while chunk := await file.read(65536):
+                    data.extend(chunk)
+                    if len(data) > config.upload_max_bytes:
+                        raise DomainError(413, "upload_too_large")
+                with engine.begin() as conn:
+                    return admit_source(
+                        conn,
+                        store,
+                        config,
+                        user_id,
+                        workspace_id,
+                        title if isinstance(title, str) else (file.filename or "Imported source"),
+                        file.filename or "",
+                        file.content_type or "",
+                        bytes(data),
+                        idempotency_key,
+                    )
+        except HTTPException:
+            raise DomainError(422, "invalid_import") from None
+        except OSError:
+            raise DomainError(503, "storage_unavailable") from None
+
+    @router.get("/sources")
+    def list_sources(
+        request: Request,
+        workspace_id: str,
+        cursor: Annotated[str | None, Query(max_length=2048)] = None,
+    ) -> Any:
+        with engine.begin() as conn:
+            authorize(conn, actor(request), workspace_id)
+            query = source_query(workspace_id).order_by(sources.c.id)
+            if cursor:
+                try:
+                    workspace, last_id = signer.loads(cursor)
+                    if workspace != workspace_id:
+                        raise DomainError(400, "invalid_cursor")
+                    query = query.where(sources.c.id > last_id)
+                except (BadSignature, ValueError, TypeError):
+                    raise DomainError(400, "invalid_cursor") from None
+            rows = conn.execute(query.limit(51)).mappings().all()
+            return {
+                "items": [source_summary(row) for row in rows[:50]],
+                "has_more": len(rows) > 50,
+                "next_cursor": signer.dumps([workspace_id, rows[49]["id"]])
+                if len(rows) > 50
+                else None,
+            }
+
+    @router.get("/sources/{source_id}")
+    def get_source(request: Request, workspace_id: str, source_id: str, response: Response) -> Any:
+        with engine.begin() as conn:
+            authorize(conn, actor(request), workspace_id)
+            result = read_source(conn, workspace_id, source_id)
+        response.headers["ETag"] = '"' + result["current_revision_id"] + '"'
+        return result
+
+    @router.get("/sources/{source_id}/text")
+    def get_text(
+        request: Request,
+        workspace_id: str,
+        source_id: str,
+        generation_id: Annotated[str | None, Query(max_length=100)] = None,
+        start_char: Annotated[int, Query(ge=0)] = 0,
+        limit: Annotated[int, Query(ge=1, le=16000)] = 16000,
+    ) -> Any:
+        with engine.begin() as conn:
+            authorize(conn, actor(request), workspace_id)
+            return read_text(conn, workspace_id, source_id, generation_id, start_char, limit)
+
+    @router.get("/sources/{source_id}/download")
+    def download(request: Request, workspace_id: str, source_id: str) -> Response:
+        with engine.begin() as conn:
+            lock_workspace(conn, actor(request), workspace_id)
+            source = read_source(conn, workspace_id, source_id)
+            row = (
+                conn.execute(
+                    select(source_revisions).where(
+                        source_revisions.c.workspace_id == workspace_id,
+                        source_revisions.c.source_id == source_id,
+                        source_revisions.c.id == source["current_revision_id"],
+                    )
+                )
+                .mappings()
+                .one()
+            )
+            try:
+                data = store.get(workspace_id, row["original_blob_id"], row["byte_count"])
+            except OSError:
+                raise DomainError(503, "original_unavailable") from None
+            if len(data) != row["byte_count"] or digest(data) != row["original_sha256"]:
+                raise DomainError(503, "original_unavailable")
+        return Response(
+            data,
+            media_type="application/octet-stream",
+            headers={
+                "Content-Disposition": "attachment; filename*=UTF-8''"
+                + quote(row["filename"], safe=""),
+                "Content-Security-Policy": "sandbox; default-src 'none'",
+            },
+        )
+
+    @router.get("/jobs/{job_id}")
+    def get_job(request: Request, workspace_id: str, job_id: str) -> Any:
+        with engine.begin() as conn:
+            authorize(conn, actor(request), workspace_id)
+            return job_summary(conn, workspace_id, job_id)
+
+    @router.post("/jobs/{job_id}/cancel", status_code=202)
+    def cancel_job(request: Request, workspace_id: str, job_id: str) -> Any:
+        with engine.begin() as conn:
+            user_id = actor(request)
+            lock_workspace(conn, user_id, workspace_id)
+            job = job_summary(conn, workspace_id, job_id)
+            if job["kind"] != "ingest":
+                raise DomainError(409, "cleanup_cannot_cancel")
+            return change_processing(
+                conn, user_id, workspace_id, job["source_id"], False, config.source_pending_limit
+            )
+
+    @router.post("/sources/{source_id}/retry", status_code=202)
+    def retry(request: Request, workspace_id: str, source_id: str) -> Any:
+        with engine.begin() as conn:
+            return change_processing(
+                conn, actor(request), workspace_id, source_id, True, config.source_pending_limit
+            )
+
+    @router.delete("/sources/{source_id}", status_code=202)
+    def remove(
+        request: Request,
+        workspace_id: str,
+        source_id: str,
+        if_match: Annotated[str | None, Header(max_length=100)] = None,
+    ) -> Any:
+        with engine.begin() as conn:
+            return delete_source(conn, actor(request), workspace_id, source_id, if_match)
+
+    return router

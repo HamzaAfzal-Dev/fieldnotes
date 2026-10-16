@@ -1,0 +1,291 @@
+<script lang="ts">
+  import { getContext, onMount, onDestroy, tick } from 'svelte';
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import {
+    api,
+    ApiError,
+    sourceSchema,
+    sourceTextSchema,
+    deletionSchema,
+    type Source,
+  } from '#lib/api.ts';
+  import { SESSION, type Session } from '#lib/session.ts';
+  const session = getContext<Session>(SESSION);
+  const workspace = $derived($session.workspaces[0]?.id);
+  const id = page.params.id;
+  const base = $derived(`/workspaces/${workspace}/sources/${id}`);
+  let source = $state<Source>();
+  let text = $state<Awaited<ReturnType<typeof fetchText>>>();
+  let error = $state('');
+  let loading = $state(true);
+  let moving = $state(false);
+  let busy = $state(false);
+  let dialog: HTMLDialogElement;
+  let keepButton: HTMLButtonElement;
+  let deleteButton = $state<HTMLButtonElement>();
+  let stopped = false;
+  let timer: ReturnType<typeof setTimeout>;
+  function fetchText(start = 0, generation = source?.active_generation_id) {
+    return api(
+      `${base}/text?generation_id=${encodeURIComponent(generation ?? '')}&start_char=${start}`,
+      sourceTextSchema,
+    );
+  }
+  async function load() {
+    clearTimeout(timer);
+    try {
+      const result = await api(base, sourceSchema);
+      if (stopped) return;
+      source = result;
+      error = '';
+      if (source.active_generation_id && !text) await move(0);
+      if (source.processing) timer = setTimeout(() => void load(), 2000);
+    } catch (e) {
+      if (!stopped)
+        error =
+          e instanceof ApiError && e.status === 404
+            ? 'This source is unavailable or has been deleted.'
+            : 'Could not refresh this source. Check your connection and retry.';
+    } finally {
+      loading = false;
+    }
+  }
+  async function move(start: number) {
+    moving = true;
+    try {
+      const result = await fetchText(
+        start,
+        text?.generation_id ?? source?.active_generation_id,
+      );
+      if (!stopped) {
+        text = result;
+        error = '';
+      }
+    } catch {
+      if (!stopped)
+        error = 'Reader text could not be loaded. Retry when connected.';
+    } finally {
+      moving = false;
+    }
+  }
+  async function processing(retry: boolean) {
+    if (!source || busy) return;
+    busy = true;
+    error = '';
+    clearTimeout(timer);
+    try {
+      source = await api(
+        retry
+          ? `${base}/retry`
+          : `/workspaces/${workspace}/jobs/${source.job_id}/cancel`,
+        sourceSchema,
+        { method: 'POST' },
+      );
+      await load();
+    } catch {
+      error =
+        'This action was not confirmed. Refresh the source before trying again.';
+    } finally {
+      busy = false;
+    }
+  }
+  async function confirmDelete() {
+    dialog.showModal();
+    await tick();
+    keepButton.focus();
+  }
+  function closeDialog() {
+    dialog.close();
+    deleteButton?.focus();
+  }
+  function trap(event: KeyboardEvent) {
+    if (event.key === 'Tab') {
+      const controls = Array.from(
+        dialog.querySelectorAll<HTMLButtonElement>('button:not([disabled])'),
+      );
+      const first = controls[0],
+        last = controls[controls.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first?.focus();
+      }
+    }
+  }
+  async function remove() {
+    if (!source || busy) return;
+    busy = true;
+    error = '';
+    clearTimeout(timer);
+    try {
+      const result = await api(base, deletionSchema, {
+        method: 'DELETE',
+        headers: { 'If-Match': `"${source.current_revision_id}"` },
+      });
+      await goto(`/deletions/${result.id}`);
+    } catch (e) {
+      error =
+        e instanceof ApiError && e.status === 412
+          ? 'This source changed. Refresh before deleting it.'
+          : 'Deletion was not confirmed. Refresh or retry; the same request is safe to repeat.';
+      closeDialog();
+    } finally {
+      busy = false;
+    }
+  }
+  onMount(() => {
+    void load();
+  });
+  onDestroy(() => {
+    stopped = true;
+    clearTimeout(timer);
+  });
+</script>
+
+<svelte:head
+  ><title>{source?.title ?? 'Source'} · Fieldnotes</title></svelte:head
+>
+<div class="source-reader-page">
+  <a class="quiet-link" href="/sources"
+    ><span aria-hidden="true">←</span> Back to sources</a
+  >
+  {#if loading}<p role="status">Opening source…</p>{/if}
+  {#if source}
+    <div class="page-heading">
+      <div>
+        <span class="eyebrow"
+          >IMPORTED SOURCE · {source.kind === 'markdown'
+            ? 'MARKDOWN'
+            : 'TEXT'}</span
+        >
+        <h1>{source.title}</h1>
+        <p>
+          {source.filename} · Captured {new Date(
+            source.captured_at,
+          ).toLocaleDateString()}
+        </p>
+      </div>
+    </div>
+    <section class="source-status" aria-label="Source processing">
+      <p role="status">{source.state_label}</p>
+      {#if source.error_message}<p>{source.error_message}</p>{/if}
+      <div class="source-actions">
+        {#if source.processing}<button
+            class="secondary"
+            disabled={busy}
+            onclick={() => processing(false)}>Cancel processing</button
+          >{/if}
+        {#if source.can_retry}<button
+            class="secondary"
+            disabled={busy}
+            onclick={() => processing(true)}>Retry processing</button
+          >{/if}
+        <a
+          class="quiet-link"
+          href={`/api/v1${base}/download`}
+          download
+          data-sveltekit-reload>Download original ↗</a
+        >
+      </div>
+    </section>
+    {#if text}
+      <section class="canonical-reader" aria-labelledby="reader-heading">
+        <div class="source-section-heading">
+          <h2 id="reader-heading">Reader text</h2>
+          <span class="muted">Imported material</span>
+        </div>
+        <p class="muted">
+          Normalized UTF-8 text. Markdown syntax is shown as written.
+        </p>
+        <pre
+          class="source-text"
+          aria-label="Source text"
+          aria-busy={moving}>{text.text}</pre>
+        <nav class="reader-pagination" aria-label="Reader segments">
+          <button
+            class="secondary"
+            disabled={moving || text.start_char === 0}
+            onclick={() => move(Math.max(0, text!.start_char - 16000))}
+            >Previous segment</button
+          ><span
+            >Characters {new Intl.NumberFormat().format(
+              text.start_char + 1,
+            )}–{new Intl.NumberFormat().format(text.end_char)} of {new Intl.NumberFormat().format(
+              text.total_chars,
+            )}</span
+          ><button
+            class="secondary"
+            disabled={moving || !text.has_more}
+            onclick={() => move(text!.end_char)}>Next segment</button
+          >
+        </nav>
+      </section>
+    {:else if !source.processing && !error}<div class="empty-state">
+        <h2>Reader text is not ready.</h2>
+        <p>
+          {source.can_retry
+            ? 'Retry processing to prepare this source. Your original is kept.'
+            : 'Download the original or refresh the source status.'}
+        </p>
+        <button class="secondary" onclick={load}>Refresh source</button>
+      </div>{/if}
+    <details class="source-provenance">
+      <summary>Source provenance</summary>
+      <dl>
+        <dt>Original SHA-256</dt>
+        <dd>{source.original_sha256}</dd>
+        <dt>Source revision</dt>
+        <dd>{source.current_revision_id}</dd>
+        {#if text}<dt>Reader generation</dt>
+          <dd>{text.generation_id}</dd>
+          <dt>Canonical SHA-256</dt>
+          <dd>{text.canonical_sha256}</dd>
+          <dt>Normalization</dt>
+          <dd>{text.normalization_version}</dd>{/if}
+      </dl>
+      <p class="muted">
+        Search indexing and evidence annotations are not available in this
+        slice.
+      </p>
+    </details>
+    <div class="source-delete">
+      <button
+        bind:this={deleteButton}
+        class="text-button"
+        onclick={confirmDelete}
+        disabled={busy}>Delete source</button
+      >
+    </div>
+  {/if}
+  {#if error}<div class="notice" role="alert">
+      {error}<button class="text-button" onclick={load}>Refresh source</button>
+    </div>{/if}
+  <dialog
+    bind:this={dialog}
+    aria-labelledby="source-delete-heading"
+    onkeydown={trap}
+    oncancel={(event) => {
+      event.preventDefault();
+      closeDialog();
+    }}
+  >
+    <h2 id="source-delete-heading">Delete this source?</h2>
+    <p>
+      It will be hidden immediately. The worker will remove its stored original
+      and reader text. This cannot be undone.
+    </p>
+    <div class="source-actions">
+      <button
+        bind:this={keepButton}
+        class="secondary"
+        disabled={busy}
+        onclick={closeDialog}>Keep source</button
+      ><button class="primary" disabled={busy} onclick={remove}
+        >{busy ? 'Deleting…' : 'Delete permanently'}</button
+      >
+    </div>
+  </dialog>
+</div>

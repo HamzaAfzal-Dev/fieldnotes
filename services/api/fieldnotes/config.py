@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://fieldnotes:local-app-only@127.0.0.1:55432/fieldnotes"
     origin: str = "http://127.0.0.1:5180"
     session_secret: str = "local-only-synthetic-data-secret-change-before-hosting"
+    blob_root: Path = Path(__file__).resolve().parents[3] / ".data" / "source-blobs"
+    upload_max_bytes: int = 2_000_000
+    source_max_chars: int = 2_000_000
+    source_workspace_bytes: int = 100_000_000
+    source_pending_limit: int = 3
     oidc_issuer: str | None = None
     oidc_metadata_url: str | None = None
     oidc_client_id: str | None = None
@@ -25,6 +30,13 @@ class Settings(BaseSettings):
     def production_configuration(self) -> "Settings":
         from urllib.parse import urlparse
 
+        if (
+            not (1 <= self.upload_max_bytes <= 25 * 1024 * 1024)
+            or not (1 <= self.source_max_chars <= 2_000_000)
+            or self.source_workspace_bytes < self.upload_max_bytes
+            or not (1 <= self.source_pending_limit <= 20)
+        ):
+            raise ValueError("Invalid source admission limits")
         origin = urlparse(self.origin)
         if (
             not origin.hostname

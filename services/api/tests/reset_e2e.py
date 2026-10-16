@@ -6,6 +6,7 @@ Development data lives in a different database and is never touched.
 
 import hashlib
 import hmac
+from pathlib import Path
 
 from sqlalchemy import create_engine, delete
 
@@ -18,8 +19,14 @@ from fieldnotes.persistence.schema import (
     notes,
     revisions,
     sessions,
+    source_generations,
+    source_imports,
+    source_jobs,
+    source_revisions,
+    sources,
     tags,
 )
+from fieldnotes.providers.blobs import LocalBlobStore
 
 
 def main() -> None:
@@ -38,8 +45,25 @@ def main() -> None:
                 sessions.c.user_id.in_(["local-researcher", "other-researcher", "oidc-researcher"]),
             )
         )
-        for table in (note_deletions, creates, collections, tags, note_links, revisions, notes):
+        for table in (
+            source_imports,
+            source_jobs,
+            source_generations,
+            source_revisions,
+            sources,
+            note_deletions,
+            creates,
+            collections,
+            tags,
+            note_links,
+            revisions,
+            notes,
+        ):
             conn.execute(delete(table).where(table.c.workspace_id.in_(spaces)))
+    store = LocalBlobStore(Path(__file__).resolve().parents[3] / ".data" / "e2e-source-blobs")
+    for space in spaces:
+        for blob_id, _ in store.objects(space):
+            store.remove(space, blob_id)
     engine.dispose()
     print("Synthetic browser fixture content reset in fieldnotes_test only.")
 

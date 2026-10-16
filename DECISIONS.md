@@ -38,7 +38,7 @@ Accepted ADRs supersede an earlier proposal; update this table and affected docu
 
 ## Implemented bootstrap choices
 
-See [ADR 0004](decisions/0004-bootstrap-and-identity.md) for package managers, locked versions, SQLAlchemy/Alembic, shared-session identity, local storage, and explicitly deferred hosted choices. ADR 0003’s PostgreSQL job transport is accepted for M2; its lease implementation remains pending. See [build status](docs/16-build-status.md) for current gaps.
+See [ADR 0004](decisions/0004-bootstrap-and-identity.md) for package managers, locked versions, SQLAlchemy/Alembic, shared-session identity, local storage, and explicitly deferred hosted choices. ADR 0003’s PostgreSQL job transport now implements leased bounded UTF-8 source work; PDF and index pipelines remain pending. See [build status](docs/16-build-status.md) for current gaps.
 
 ## Note organization
 
@@ -50,8 +50,12 @@ See [ADR 0004](decisions/0004-bootstrap-and-identity.md) for package managers, l
 
 ## Note deletion
 
-[ADR 0007](decisions/0007-note-deletion.md) records revision-preconditioned tombstones, immediate visibility removal, durable database-only cleanup, narrowly privileged revision erasure, and retry protection. Source/account erasure, external-artifact jobs, and backup restore replay remain future work.
+[ADR 0007](decisions/0007-note-deletion.md) records revision-preconditioned tombstones, immediate visibility removal, durable database-only cleanup, narrowly privileged revision erasure, and retry protection. Source artifact cleanup is now implemented in ADR 0009; account erasure and backup restore replay remain future work.
 
 ## M1 identity and acceptance
 
 The user chose to keep hosted sign-in provider-neutral. [ADR 0008](decisions/0008-provider-neutral-identity.md) records validated confidential-client OIDC, PKCE, server-side one-use state, operator provisioning/revocation and local M1 acceptance. Live vendor registration, MFA/recovery and remote deployment verification remain pre-hosting gates. See [the acceptance/runbook](docs/17-m1-acceptance.md).
+
+## M2 text capture and reader
+
+[ADR 0009](decisions/0009-text-capture-and-reader.md) records bounded UTF-8 admission, private original durability, leased processing, immutable canonical reader publication, cancellation/retry, deletion and orphan reclamation. PDFs remain disabled until the restricted parser is implemented. Search/chunks, annotations, source organization/connections and replacement/reprocessing remain outstanding; this does not complete M2.

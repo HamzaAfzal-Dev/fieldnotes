@@ -24,6 +24,8 @@ Build one vertical workflow at a time. Each milestone ends in usable behavior, r
 
 ## M2 — Durable capture, reader, and lexical search
 
+**Status:** in progress. The first text-capture/reader slice implements T05/T06 and the UTF-8 portions of T07/T09/T10: bounded text/Markdown originals, durable leased processing, immutable canonical reader, cancellation/retry, deletion and orphan cleanup. PDF extraction/sandbox, chunks/lexical search, evidence annotations and source integration remain. See [ADR 0009](../decisions/0009-text-capture-and-reader.md).
+
 **Work:** bounded uploads, private blobs, transactional job creation, leases/heartbeat/retries, parser sandbox, canonical text, source generations/chunks, atomic publication, full-text search, reader locators, annotations, deletion tombstones, original export groundwork, and orphan cleanup.
 
 **Exit:** capture → process → search → open evidence → annotate → write note works. Corrupt/scanned/encrypted files have honest states. Duplicate deliveries and late workers cannot publish inconsistent data. A provider outage is irrelevant to this lexical-only path.

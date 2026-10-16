@@ -27,7 +27,9 @@ def deletion_status(conn: Connection, workspace: str, request_id: str) -> dict[s
         .first()
     )
     if row is None:
-        raise DomainError(404, "not_found")
+        from fieldnotes.domain.sources import source_deletion_status
+
+        return source_deletion_status(conn, workspace, request_id)
     return {
         "id": row["id"],
         "note_id": row["note_id"],
