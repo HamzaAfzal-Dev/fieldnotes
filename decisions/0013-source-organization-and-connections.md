@@ -1,0 +1,35 @@
+# ADR 0013 — Source organization and authored source connections
+
+Status: **Accepted and implemented for the fifth M2 slice, 2026-10-17**
+
+## Decision and compatibility
+
+Sources now use the existing workspace collections/tags with independent metadata-revision preconditions. Share organization services and native controls with notes; keep source memberships in explicit scoped tables. No extraction, note body, annotation anchor, or lexical generation changes when organization changes. Assignment accepts up to fifty collections and fifty tags, retaining the existing workspace label limits and normalized uniqueness. Removing a label detaches both note/source memberships and advances affected live parents' metadata revisions in one transaction; it never removes their content.
+
+Migration `0010` adds `source_collections`, `source_tags`, `source_links` and a creation ledger. Memberships have scoped composite source/label FKs and a live-source insertion guard. Source summaries already contain `metadata_revision`; the frontend now consumes it. Existing source content ETags keep their meaning; organization GET/PUT use the separate metadata ETag. Source deletion removes memberships in its visibility transaction.
+
+Source lists filter collection/tag intersection before pagination. Cursors bind workspace and both filters; old unfiltered two-field source cursors are invalidated. Search now applies label intersections to sources as well as notes. Every search page rechecks live source/note memberships, so detaching a source removes it from retained result pages. The retriever identity advances to `simple-fts-title-body-source-labels-v2`; existing search cursors bound to the previous version must restart. Source-ID search scope still excludes notes. The browser retains label selections when changing result types and keeps processing-state polling within the active source-list filter.
+
+## Authored connections
+
+Keep the accepted M1 note-to-note tables/routes unchanged. Add an explicit source-link family for source→source, source→note and note→source relationships. Separate storage avoids rewriting existing connection IDs or replay records. A source link has exactly one typed source/note endpoint on each side and at least one source endpoint. Four nullable ID columns have scoped composite FKs; database checks reject missing/double endpoints, note-only links, source self-links, unsupported relations and non-authored origin. Three partial unique indexes enforce one live directed relation for each typed endpoint pair. These two disjoint families together cover authored note/source relationships; a future unified listing can compose them without migrating provenance.
+
+Use the existing relation catalog (`related`, `supports`, `contrasts`, `extends`) and bounded plain-text explanation (2,000 characters). Labels identify the user's interpretation, not verified semantic support or a citation. Connections follow current content identities; exact quotations remain annotations pinned to immutable generations. Title-only candidates are paginated and exclude self-targets; note-origin source links can only choose source targets. Lists show outgoing/incoming direction and live endpoint titles, with typed reader/editor links. Existing note-only connections retain their own panel and API.
+
+All routes authorize membership and referenced endpoints on the server. Mutations lock membership → workspace → live endpoints, serializing with assignment, label removal and parent deletion. Creates require actor/workspace-scoped idempotency keys bound to the full payload. Identical retries return the existing connection; changed payloads return 409. Concurrent duplicate creates converge; conflicting explanations for an existing relation require review rather than overwriting. Removing a connection clears its explanation and leaves a content-free identity/replay record. An identical late create retry returns 410; adding it again requires an explicit new action. The database guard prevents changing accepted endpoints/explanations or reviving removed rows.
+
+Deleting either endpoint clears every incident source-link explanation and tombstones links in the same visibility transaction. New lists/candidates omit deleted endpoints; queued work or old keys cannot restore the relationship. Removing the connection leaves source originals, generations, annotations and authored note revisions intact. Account erasure and physical backup/restore replay remain later lifecycle work.
+
+## API and interface
+
+`GET/PUT W/sources/{id}/organization` mirror note organization, including 428/412 precondition responses and 404 for missing/foreign labels. `GET W/sources?collection_id=…&tag_id=…` uses scoped signed pages of fifty. Empty/invalid label IDs never broaden scope.
+
+`GET W/source-links?kind=source|note&id=…` returns incident live source links. `GET W/source-links/candidates` additionally requires `target_kind`; it returns only IDs/titles. `GET W/source-links/relations` returns the authored catalog. POST accepts `from_kind`, `from_id`, `to_kind`, `to_id`, `relation_type` and optional `explanation`, with `Idempotency-Key`. DELETE by link ID returns 204, including repeated removal. List/candidate cursors bind purpose, workspace, origin kind/ID and candidate kind where relevant; unknown/inaccessible endpoints return the same 404. All mutations retain the shared exact-Origin policy.
+
+Native source-reader controls protect assignment drafts, offer explicit saved/conflict/reload states, and support the shared collection/tag manager. The source directory provides server filters with clear/retry/empty/loading states. Sources and notes expose a labeled Source connections section with direction, explanation, paginated candidate filtering, retry after lost responses, explicit new-action recovery after removal, and confirmation/focus restoration for removal. Unsaved drafts remain in memory, with navigation protection. The installed minimalist UI skill preserves the warm editorial interface and native accessible controls.
+
+## Verification and remaining work
+
+Nine PostgreSQL tests cover scoped assignment/list/search, metadata versus content revisions, label-removal invalidation, filtered search cursor rechecks, cross-workspace/Origin/revocation denial, raw FK/check/tombstone rejection, assignment rollback and removal races, concurrent create/delete, duplicate retries, source/note deletion cleanup, scoped source/link/candidate pagination and title-only candidate privacy. Three browser workflows cover assignment, list/search filters, label removal, backlinks/navigation, escaped explanations, stale drafts, lost-response source→source retry, axe and 320 px reflow. Default tests use real persistence and deterministic local processing without providers. Fresh migration and schema-drift checks cover `0010`.
+
+The next M2 slice is source replacement/reprocessing with preserved old evidence and correct original downloads. M2 remains in progress. Semantic/hybrid retrieval, generated answers/citations, export archives and hosted release acceptance remain later milestones.

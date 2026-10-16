@@ -76,7 +76,9 @@ test('capture, worker publication, pinned segments, safe reader and original dow
     path: testInfo.outputPath('source-capture-desktop.png'),
   });
   await submit(page);
-  await expect(page.getByRole('status')).toContainText('Waiting to process');
+  await expect(
+    page.getByRole('region', { name: 'Source processing' }).getByRole('status'),
+  ).toContainText('Waiting to process');
   worker();
   await expect(page.getByLabel('Source text')).toContainText('Café 🌿 学習', {
     timeout: 10000,
@@ -86,9 +88,9 @@ test('capture, worker publication, pinned segments, safe reader and original dow
   );
   expect(await page.locator('.source-text script').count()).toBe(0);
   expect(await page.evaluate(() => 'injected' in window)).toBe(false);
-  await expect(page.getByRole('status')).toContainText(
-    'Ready · keyword search',
-  );
+  await expect(
+    page.getByRole('region', { name: 'Source processing' }).getByRole('status'),
+  ).toContainText('Ready · keyword search');
   await axe(page);
   await page.screenshot({
     path: testInfo.outputPath('source-reader-desktop.png'),
@@ -142,7 +144,9 @@ test('lost upload response preserves selection and retries the same durable capt
   expect(keys).toHaveLength(2);
   expect(keys[0]).toBe(keys[1]);
   await page.getByRole('button', { name: 'Cancel processing' }).click();
-  await expect(page.getByRole('status')).toContainText('Processing cancelled');
+  await expect(
+    page.getByRole('region', { name: 'Source processing' }).getByRole('status'),
+  ).toContainText('Processing cancelled');
   await page.getByRole('button', { name: 'Retry processing' }).click();
   worker();
   await expect(page.getByLabel('Source text')).toContainText(

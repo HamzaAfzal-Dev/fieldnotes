@@ -595,3 +595,94 @@ annotation_creates = Table(
         ["workspace_id", "annotation_id"], ["annotations.workspace_id", "annotations.id"]
     ),
 )
+
+source_collections = Table(
+    "source_collections",
+    metadata,
+    Column("workspace_id", String, primary_key=True),
+    Column("source_id", String, primary_key=True),
+    Column("collection_id", String, primary_key=True),
+    ForeignKeyConstraint(
+        ["workspace_id", "source_id"], ["sources.workspace_id", "sources.id"], ondelete="CASCADE"
+    ),
+    ForeignKeyConstraint(
+        ["workspace_id", "collection_id"],
+        ["collections.workspace_id", "collections.id"],
+        ondelete="CASCADE",
+    ),
+)
+source_tags = Table(
+    "source_tags",
+    metadata,
+    Column("workspace_id", String, primary_key=True),
+    Column("source_id", String, primary_key=True),
+    Column("tag_id", String, primary_key=True),
+    ForeignKeyConstraint(
+        ["workspace_id", "source_id"], ["sources.workspace_id", "sources.id"], ondelete="CASCADE"
+    ),
+    ForeignKeyConstraint(
+        ["workspace_id", "tag_id"], ["tags.workspace_id", "tags.id"], ondelete="CASCADE"
+    ),
+)
+source_links = Table(
+    "source_links",
+    metadata,
+    Column("workspace_id", ForeignKey("workspaces.id"), primary_key=True),
+    Column("id", String, primary_key=True),
+    Column("from_source_id", String),
+    Column("from_note_id", String),
+    Column("to_source_id", String),
+    Column("to_note_id", String),
+    Column("relation_type", String, nullable=False),
+    Column("explanation", String(2000), nullable=False),
+    Column("origin", String, nullable=False, server_default="authored"),
+    Column("created_by", ForeignKey("users.id"), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("deleted_at", DateTime(timezone=True)),
+    *[
+        ForeignKeyConstraint(
+            ["workspace_id", f"{side}_{kind}_id"], [f"{parent}.workspace_id", f"{parent}.id"]
+        )
+        for side in ["from", "to"]
+        for kind, parent in [("source", "sources"), ("note", "notes")]
+    ],
+    CheckConstraint(
+        "num_nonnulls(from_source_id, from_note_id) = 1 "
+        "AND num_nonnulls(to_source_id, to_note_id) = 1 "
+        "AND (from_source_id IS NOT NULL OR to_source_id IS NOT NULL)",
+        name="ck_source_link_endpoints",
+    ),
+    CheckConstraint(
+        "from_source_id IS NULL OR to_source_id IS NULL OR from_source_id <> to_source_id",
+        name="ck_source_link_distinct",
+    ),
+    CheckConstraint(
+        "relation_type IN ('supports', 'contrasts', 'extends', 'related')",
+        name="ck_source_link_relation",
+    ),
+    CheckConstraint("origin = 'authored'", name="ck_source_link_origin"),
+    CheckConstraint("deleted_at IS NULL OR explanation = ''", name="ck_source_link_removed"),
+)
+for combination in [("source", "source"), ("source", "note"), ("note", "source")]:
+    left, right = combination
+    Index(
+        f"uq_source_link_{left}_{right}",
+        source_links.c.workspace_id,
+        source_links.c[f"from_{left}_id"],
+        source_links.c[f"to_{right}_id"],
+        source_links.c.relation_type,
+        unique=True,
+        postgresql_where=source_links.c.deleted_at.is_(None),
+    )
+source_link_creates = Table(
+    "source_link_creates",
+    metadata,
+    Column("workspace_id", String, primary_key=True),
+    Column("actor_id", ForeignKey("users.id"), primary_key=True),
+    Column("key", String(100), primary_key=True),
+    Column("payload_hash", String(64), nullable=False),
+    Column("link_id", String, nullable=False),
+    ForeignKeyConstraint(
+        ["workspace_id", "link_id"], ["source_links.workspace_id", "source_links.id"]
+    ),
+)

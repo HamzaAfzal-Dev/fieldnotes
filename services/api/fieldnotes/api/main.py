@@ -16,6 +16,7 @@ from fieldnotes.api.deletions import deletions_router
 from fieldnotes.api.identity import identity_router
 from fieldnotes.api.organization import organization_router
 from fieldnotes.api.search import search_router
+from fieldnotes.api.source_links import source_links_router
 from fieldnotes.api.sources import sources_router
 from fieldnotes.config import Settings
 from fieldnotes.domain.access import DomainError, authorize
@@ -208,6 +209,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     identity, oauth = identity_router(engine, config, actor)
     app.state.oauth = oauth
     app.include_router(identity)
+    app.include_router(source_links_router(engine, actor, config.session_secret))
     app.include_router(sources_router(engine, actor, config, store))
     app.include_router(annotations_router(engine, actor, config.session_secret))
     app.include_router(search_router(engine, actor, config.session_secret))

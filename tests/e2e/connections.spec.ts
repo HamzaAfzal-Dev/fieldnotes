@@ -272,7 +272,7 @@ test('connection form has mobile reflow, accessible controls, and keyboard opera
     .analyze();
   expect(result.violations).toEqual([]);
   await page
-    .locator('.note-connections')
+    .getByRole('region', { name: 'Note connections', exact: true })
     .screenshot({ path: test.info().outputPath('connections-mobile.png') });
   await page
     .getByRole('button', { name: 'Discard connection draft', exact: true })

@@ -23,10 +23,14 @@ from fieldnotes.persistence.schema import (
     revisions,
     search_snapshots,
     sessions,
+    source_collections,
     source_generations,
     source_imports,
     source_jobs,
+    source_link_creates,
+    source_links,
     source_revisions,
+    source_tags,
     sources,
     tags,
     uid,
@@ -87,7 +91,14 @@ def tenant(tmp_path: Path) -> Iterator[dict[str, Any]]:
     app.state.engine.dispose()
     with admin.begin() as conn:
         spaces = [workspace_id, other_workspace]
-        for table in (annotation_creates, annotations):
+        for table in (
+            source_link_creates,
+            source_links,
+            source_collections,
+            source_tags,
+            annotation_creates,
+            annotations,
+        ):
             conn.execute(delete(table).where(table.c.workspace_id.in_(spaces)))
         conn.execute(delete(search_snapshots).where(search_snapshots.c.workspace_id.in_(spaces)))
         for table in (source_imports, source_jobs, source_generations, source_revisions, sources):

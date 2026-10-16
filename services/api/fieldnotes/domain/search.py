@@ -29,7 +29,7 @@ from fieldnotes.persistence.schema import (
 from fieldnotes.retrieval.chunks import VERSION
 from fieldnotes.retrieval.indexing import Kind, indexed
 
-RETRIEVER = "simple-fts-title-body-v1"
+RETRIEVER = "simple-fts-title-body-source-labels-v2"
 MAX_RESULTS = 200
 
 
@@ -120,11 +120,7 @@ def validate_filters(conn: Connection, workspace: str, filters: dict[str, Any]) 
 def candidates(
     conn: Connection, workspace: str, query: str, filters: dict[str, Any], kind: str
 ) -> list[dict[str, Any]]:
-    if (
-        kind not in filters["types"]
-        or (kind == "source" and (filters["collection_ids"] or filters["tag_ids"]))
-        or (kind == "note" and filters["source_ids"])
-    ):
+    if kind not in filters["types"] or (kind == "note" and filters["source_ids"]):
         return []
     table, parent, parent_key, version_key, pointer = (
         ("source_chunks", "sources", "source_id", "generation_id", "active_generation_id")
@@ -137,14 +133,14 @@ def candidates(
         extra += " AND p.id = ANY(:source_ids)"
         parameters["source_ids"] = filters["source_ids"]
     for key, membership, label in [
-        ("collection_ids", "note_collections", "collection_id"),
-        ("tag_ids", "note_tags", "tag_id"),
+        ("collection_ids", kind + "_collections", "collection_id"),
+        ("tag_ids", kind + "_tags", "tag_id"),
     ]:
         for index, value in enumerate(filters[key]):
             name = f"{key}_{index}"
             extra += (
                 f" AND EXISTS (SELECT 1 FROM {membership} m "
-                f"WHERE m.workspace_id=p.workspace_id AND m.note_id=p.id "
+                f"WHERE m.workspace_id=p.workspace_id AND m.{kind}_id=p.id "
                 f"AND m.{label}=:{name})"
             )
             parameters[name] = value
@@ -351,16 +347,17 @@ def search(
             item = evidence(conn, workspace, entry["target_type"], entry["id"], active_only=True)
             # Organization changes also remove an item from an existing query page.
             parent = item["target_id"]
-            if item["target_type"] == "note":
+            kind = item["target_type"]
+            if kind in {"source", "note"}:
                 for key, table, label in [
-                    ("collection_ids", "note_collections", "collection_id"),
-                    ("tag_ids", "note_tags", "tag_id"),
+                    ("collection_ids", kind + "_collections", "collection_id"),
+                    ("tag_ids", kind + "_tags", "tag_id"),
                 ]:
                     ids = filters[key]
                     if ids and conn.scalar(
                         text(
                             f"SELECT count(*) FROM {table} WHERE workspace_id=:space "
-                            f"AND note_id=:note AND {label}=ANY(:ids)"
+                            f"AND {kind}_id=:note AND {label}=ANY(:ids)"
                         ),
                         {"space": workspace, "note": parent, "ids": ids},
                     ) != len(ids):

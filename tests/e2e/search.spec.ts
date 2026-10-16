@@ -186,7 +186,7 @@ test('source search opens the pinned canonical generation and reader passage', a
     .selectOption('source');
   await expect(
     page.getByRole('combobox', { name: 'Collection', exact: true }),
-  ).toBeDisabled();
+  ).toBeEnabled();
   await search(page, word);
   await expect(page.locator('.search-result')).toContainText('IMPORTED SOURCE');
   await page

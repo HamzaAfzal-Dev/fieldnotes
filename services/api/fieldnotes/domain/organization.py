@@ -9,6 +9,9 @@ from fieldnotes.persistence.schema import (
     note_collections,
     note_tags,
     notes,
+    source_collections,
+    source_tags,
+    sources,
     tags,
     uid,
     workspaces,
@@ -17,13 +20,17 @@ from fieldnotes.persistence.schema import (
 Kind = Literal["collections", "tags"]
 
 
-def tables(kind: Kind) -> tuple[Table, Table, str]:
+def tables(kind: Kind, entity: str = "note") -> tuple[Table, Table, str]:
     return (
-        (collections, note_collections, "collection_id")
+        (
+            collections,
+            source_collections if entity == "source" else note_collections,
+            "collection_id",
+        )
         if kind == "collections"
         else (
             tags,
-            note_tags,
+            source_tags if entity == "source" else note_tags,
             "tag_id",
         )
     )
@@ -120,25 +127,33 @@ def remove_label(
     current = get_label(conn, workspace, kind, label_id)
     check_revision(current["revision_id"], expected)
     table, associations, key = tables(kind)
-    affected = select(associations.c.note_id).where(
-        associations.c.workspace_id == workspace,
-        associations.c[key] == label_id,
-    )
-    conn.execute(
-        update(notes)
-        .where(notes.c.workspace_id == workspace, notes.c.id.in_(affected))
-        .values(metadata_revision=func.gen_random_uuid().cast(notes.c.metadata_revision.type))
-    )
+    for entity, parent in [("note", notes), ("source", sources)]:
+        _, membership, column = tables(kind, entity)
+        affected = select(membership.c[entity + "_id"]).where(
+            membership.c.workspace_id == workspace, membership.c[column] == label_id
+        )
+        conn.execute(
+            update(parent)
+            .where(
+                parent.c.workspace_id == workspace,
+                parent.c.id.in_(affected),
+                parent.c.deleted_at.is_(None),
+            )
+            .values(metadata_revision=func.gen_random_uuid().cast(parent.c.metadata_revision.type))
+        )
     # FK cascade removes memberships only. Accepted note bodies and revisions are untouched.
     conn.execute(delete(table).where(table.c.workspace_id == workspace, table.c.id == label_id))
 
 
-def read_organization(conn: Connection, workspace: str, note_id: str) -> dict[str, Any]:
+def read_organization(
+    conn: Connection, workspace: str, note_id: str, entity: str = "note"
+) -> dict[str, Any]:
+    parent = sources if entity == "source" else notes
     revision = conn.execute(
-        select(notes.c.metadata_revision).where(
-            notes.c.workspace_id == workspace,
-            notes.c.id == note_id,
-            notes.c.deleted_at.is_(None),
+        select(parent.c.metadata_revision).where(
+            parent.c.workspace_id == workspace,
+            parent.c.id == note_id,
+            parent.c.deleted_at.is_(None),
         )
     ).scalar_one_or_none()
     if revision is None:
@@ -146,13 +161,13 @@ def read_organization(conn: Connection, workspace: str, note_id: str) -> dict[st
     result: dict[str, Any] = {"metadata_revision": revision}
     for kind in ("collections", "tags"):
         field = "collection_ids" if kind == "collections" else "tag_ids"
-        _, associations, key = tables(kind)
+        _, associations, key = tables(kind, entity)
         result[field] = list(
             conn.scalars(
                 select(associations.c[key])
                 .where(
                     associations.c.workspace_id == workspace,
-                    associations.c.note_id == note_id,
+                    associations.c[entity + "_id"] == note_id,
                 )
                 .order_by(associations.c[key])
             )
@@ -168,14 +183,16 @@ def replace_organization(
     collection_ids: list[str],
     tag_ids: list[str],
     expected: str | None,
+    entity: str = "note",
 ) -> dict[str, Any]:
     lock_workspace(conn, actor, workspace)
+    parent = sources if entity == "source" else notes
     row = conn.execute(
-        select(notes.c.metadata_revision)
+        select(parent.c.metadata_revision)
         .where(
-            notes.c.workspace_id == workspace,
-            notes.c.id == note_id,
-            notes.c.deleted_at.is_(None),
+            parent.c.workspace_id == workspace,
+            parent.c.id == note_id,
+            parent.c.deleted_at.is_(None),
         )
         .with_for_update()
     ).scalar_one_or_none()
@@ -187,7 +204,7 @@ def replace_organization(
         ("tags", tag_ids),
     )
     for kind, ids in selections:
-        table, associations, key = tables(kind)
+        table, associations, key = tables(kind, entity)
         if len(ids) != len(set(ids)):
             raise DomainError(422, "duplicate_ids")
         count = conn.scalar(
@@ -202,20 +219,20 @@ def replace_organization(
             raise DomainError(404, "not_found")
         conn.execute(
             delete(associations).where(
-                associations.c.workspace_id == workspace, associations.c.note_id == note_id
+                associations.c.workspace_id == workspace, associations.c[entity + "_id"] == note_id
             )
         )
         if ids:
             conn.execute(
                 insert(associations),
                 [
-                    {"workspace_id": workspace, "note_id": note_id, key: label_id}
+                    {"workspace_id": workspace, entity + "_id": note_id, key: label_id}
                     for label_id in ids
                 ],
             )
     conn.execute(
-        update(notes)
-        .where(notes.c.workspace_id == workspace, notes.c.id == note_id)
+        update(parent)
+        .where(parent.c.workspace_id == workspace, parent.c.id == note_id)
         .values(metadata_revision=uid())
     )
-    return read_organization(conn, workspace, note_id)
+    return read_organization(conn, workspace, note_id, entity)

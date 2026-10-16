@@ -42,11 +42,11 @@ See [ADR 0004](decisions/0004-bootstrap-and-identity.md) for package managers, l
 
 ## Note organization
 
-[ADR 0005](decisions/0005-note-organization.md) records the implemented M1 collections/tags slice, independent metadata revisions, safe removal behavior, naming limits and server-side filters. Source organization remains pending. Note deletion is recorded below.
+[ADR 0005](decisions/0005-note-organization.md) records the implemented M1 collections/tags slice, independent metadata revisions, safe removal behavior, naming limits and server-side filters. Source organization is implemented by ADR 0013. Note deletion is recorded below.
 
 ## Authored note connections
 
-[ADR 0006](decisions/0006-note-connections.md) records note-only directed connections, authored provenance, scoped references, paginated backlinks and candidates, and idempotent create/removal behavior. Source connections remain pending in M2.
+[ADR 0006](decisions/0006-note-connections.md) records note-only directed connections, authored provenance, scoped references, paginated backlinks and candidates, and idempotent create/removal behavior. Source connections are implemented by ADR 0013.
 
 ## Note deletion
 
@@ -58,7 +58,7 @@ The user chose to keep hosted sign-in provider-neutral. [ADR 0008](decisions/000
 
 ## M2 text capture and reader
 
-[ADR 0009](decisions/0009-text-capture-and-reader.md) records bounded UTF-8 admission, private original durability, leased processing, immutable canonical reader publication, cancellation/retry, deletion and orphan reclamation. Restricted PDF capture and page reading are implemented in ADR 0010. Source organization/connections and replacement/reprocessing remain outstanding; this does not complete M2.
+[ADR 0009](decisions/0009-text-capture-and-reader.md) records bounded UTF-8 admission, private original durability, leased processing, immutable canonical reader publication, cancellation/retry, deletion and orphan reclamation. Restricted PDF capture and page reading are implemented in ADR 0010. Source replacement/reprocessing remains outstanding; this does not complete M2.
 
 ## M2 restricted PDF capture
 
@@ -66,8 +66,12 @@ The user chose to keep hosted sign-in provider-neutral. [ADR 0008](decisions/000
 
 ## Lexical search and exact evidence
 
-[ADR 0011](decisions/0011-lexical-search-and-evidence.md) records independent atomic chunk publication, PostgreSQL simple full-text search over sources/authored notes, scoped snapshot pagination, immutable passage provenance, deletion/revision checks, and memory-only search drafts. This completes T08 locally; source organization/connections and replacement/reprocessing remain in M2.
+[ADR 0011](decisions/0011-lexical-search-and-evidence.md) records independent atomic chunk publication, PostgreSQL simple full-text search over sources/authored notes, scoped snapshot pagination, immutable passage provenance, deletion/revision checks, and memory-only search drafts. This completes T08 locally; replacement/reprocessing remains in M2.
 
 ## Source annotations and note evidence
 
-[ADR 0012](decisions/0012-source-annotations-and-note-evidence.md) records exact immutable source quotes, revision-protected authored commentary, optional structured note attachments, code-point selection/highlighting, retry guards and deletion redaction. Annotation references stay separate from note-body history. Source organization/connections and replacement/reprocessing remain in M2.
+[ADR 0012](decisions/0012-source-annotations-and-note-evidence.md) records exact immutable source quotes, revision-protected authored commentary, optional structured note attachments, code-point selection/highlighting, retry guards and deletion redaction. Annotation references stay separate from note-body history. Replacement/reprocessing remains in M2.
+
+## Source organization and authored source connections
+
+[ADR 0013](decisions/0013-source-organization-and-connections.md) records source memberships with metadata revisions, shared label/search filters, source→source/source→note/note→source connections, scoped candidate pages, authored provenance, retry protection and deletion redaction. Existing note-only connection IDs/routes remain compatible. M2 still requires replacement/reprocessing.

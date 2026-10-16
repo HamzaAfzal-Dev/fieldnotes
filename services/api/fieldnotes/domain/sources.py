@@ -1,19 +1,22 @@
 import json
 from typing import Any
 
-from sqlalchemy import Connection, and_, func, insert, select, update
+from sqlalchemy import Connection, and_, delete, func, insert, select, update
 
 from fieldnotes.config import Settings
 from fieldnotes.domain.access import DomainError
 from fieldnotes.domain.annotations import hide_source
 from fieldnotes.domain.organization import check_revision, lock_workspace
+from fieldnotes.domain.source_links import hide_endpoint
 from fieldnotes.ingestion.text import canonicalize, digest
 from fieldnotes.persistence.schema import (
     now,
+    source_collections,
     source_generations,
     source_imports,
     source_jobs,
     source_revisions,
+    source_tags,
     sources,
     uid,
 )
@@ -349,6 +352,11 @@ def delete_source(
         return source_deletion_status(conn, workspace, previous["id"])
     timestamp, job_id = now(), uid()
     hide_source(conn, workspace, source_id)
+    hide_endpoint(conn, workspace, "source", source_id)
+    for table in (source_collections, source_tags):
+        conn.execute(
+            delete(table).where(table.c.workspace_id == workspace, table.c.source_id == source_id)
+        )
     conn.execute(
         update(sources)
         .where(sources.c.workspace_id == workspace, sources.c.id == source_id)

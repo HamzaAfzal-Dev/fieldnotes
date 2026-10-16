@@ -1786,33 +1786,33 @@ main:focus {
   min-height: 44px;
   flex-shrink: 0;
 }
-.connection-form {
+:is(.connection-form, .source-link-form) {
   border-top: 1px solid var(--line);
   padding-top: 17px;
   margin-top: 24px;
 }
-.connection-form > summary {
+:is(.connection-form, .source-link-form) > summary {
   cursor: pointer;
   min-height: 44px;
   color: var(--green);
   font-size: 13px;
 }
-.connection-form > summary svg {
+:is(.connection-form, .source-link-form) > summary svg {
   vertical-align: middle;
   margin-right: 7px;
 }
-.connection-form > summary > span {
+:is(.connection-form, .source-link-form) > summary > span {
   font-size: 11px;
   color: var(--muted);
   margin-left: 12px;
 }
-.connection-form fieldset {
+:is(.connection-form, .source-link-form) fieldset {
   border: 0;
   padding: 0;
   margin: 15px 0;
   min-width: 0;
 }
-.connection-form label {
+:is(.connection-form, .source-link-form) label {
   display: flex;
   flex-direction: column;
   gap: 7px;
@@ -1821,9 +1821,9 @@ main:focus {
   min-width: 0;
   margin-bottom: 17px;
 }
-.connection-form input,
-.connection-form select,
-.connection-form textarea {
+:is(.connection-form, .source-link-form) input,
+:is(.connection-form, .source-link-form) select,
+:is(.connection-form, .source-link-form) textarea {
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -1835,13 +1835,13 @@ main:focus {
   font-size: 14px;
   min-height: 44px;
 }
-.connection-form textarea {
+:is(.connection-form, .source-link-form) textarea {
   resize: vertical;
   line-height: 1.7;
   min-height: 110px;
 }
-.connection-form textarea::placeholder,
-.connection-form input::placeholder {
+:is(.connection-form, .source-link-form) textarea::placeholder,
+:is(.connection-form, .source-link-form) input::placeholder {
   color: var(--muted);
 }
 .connection-targets {
@@ -1890,7 +1890,7 @@ main:focus {
   .connection-title {
     font-size: 21px;
   }
-  .connection-form > summary > span {
+  :is(.connection-form, .source-link-form) > summary > span {
     display: block;
     margin-left: 17px;
   }
@@ -2348,4 +2348,11 @@ main:focus {
 .annotation-panel .eyebrow {
   color: var(--muted);
   font-size: 10px;
+}
+
+.source-list > .keyword-filters {
+  margin-bottom: 20px;
+}
+.source-list > .keyword-filters > button {
+  min-height: 44px;
 }

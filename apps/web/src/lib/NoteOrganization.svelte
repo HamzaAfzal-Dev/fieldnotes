@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount, untrack } from 'svelte';
+  import { onMount, onDestroy, untrack } from 'svelte';
   import {
     api,
     ApiError,
@@ -11,11 +11,13 @@
   let {
     workspace,
     noteId,
+    entityKind = 'note',
     metadataRevision,
     onDraftChange,
   }: {
     workspace: string;
     noteId: string;
+    entityKind?: 'note' | 'source';
     metadataRevision: string;
     onDraftChange: (dirty: boolean) => void;
   } = $props();
@@ -47,7 +49,7 @@
         loadLabels(workspace, 'collections'),
         loadLabels(workspace, 'tags'),
         api(
-          `/workspaces/${workspace}/notes/${noteId}/organization`,
+          `/workspaces/${workspace}/${entityKind === 'source' ? 'sources' : 'notes'}/${noteId}/organization`,
           organizationSchema,
         ),
       ]);
@@ -60,7 +62,7 @@
       status = '';
     } catch {
       error =
-        'Could not load organization. Your note editor is still available.';
+        'Could not load organization. Reading and editing are still available.';
     } finally {
       loading = false;
     }
@@ -75,6 +77,7 @@
       });
     }
   });
+  onDestroy(() => onDraftChange(false));
   onMount(() => {
     void load();
   });
@@ -88,7 +91,7 @@
       tag_ids = [...selectedTags];
     try {
       current = await api(
-        `/workspaces/${workspace}/notes/${noteId}/organization`,
+        `/workspaces/${workspace}/${entityKind === 'source' ? 'sources' : 'notes'}/${noteId}/organization`,
         organizationSchema,
         {
           method: 'PUT',
@@ -157,7 +160,7 @@
       {#if selectedCollections.length > 50 || selectedTags.length > 50}<p
           role="alert"
         >
-          Choose up to 50 collections and 50 tags per note.
+          Choose up to 50 collections and 50 tags per item.
         </p>{/if}
     </form>{/if}
   {#if error}<div class="notice error" role="alert">
@@ -171,7 +174,7 @@
           onclick={load}>Retry organization</button
         >{/if}
     </div>{/if}
-  <p class="organization-status" role="status">
-    {dirty ? 'Organization not saved.' : status}
-  </p>
+  {#if dirty || status}<p class="organization-status" role="status">
+      {dirty ? 'Organization not saved.' : status}
+    </p>{/if}
 </details>

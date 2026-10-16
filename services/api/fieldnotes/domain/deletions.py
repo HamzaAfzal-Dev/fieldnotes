@@ -5,6 +5,7 @@ from sqlalchemy import Connection, Engine, delete, insert, or_, select, text, up
 from fieldnotes.domain.access import DomainError
 from fieldnotes.domain.annotations import detach_note
 from fieldnotes.domain.organization import check_revision, lock_workspace
+from fieldnotes.domain.source_links import hide_endpoint
 from fieldnotes.persistence.schema import (
     note_collections,
     note_deletions,
@@ -70,6 +71,7 @@ def delete_note(
     check_revision(row["current_revision_id"], expected)
     request_id, timestamp = uid(), now()
     detach_note(conn, workspace, note_id)
+    hide_endpoint(conn, workspace, "note", note_id)
     conn.execute(
         insert(note_deletions).values(
             workspace_id=workspace,

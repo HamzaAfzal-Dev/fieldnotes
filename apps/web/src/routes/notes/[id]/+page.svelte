@@ -14,6 +14,7 @@
   import NoteEvidence from '#lib/NoteEvidence.svelte';
   import NoteOrganization from '#lib/NoteOrganization.svelte';
   import NoteDeletion from '#lib/NoteDeletion.svelte';
+  import SourceConnections from '#lib/SourceConnections.svelte';
   import NoteConnections from '#lib/NoteConnections.svelte';
   import { marked } from 'marked';
   import DOMPurify from 'isomorphic-dompurify';
@@ -43,6 +44,7 @@
   let leaving = $state<string | null>(null);
   let allowLeave = false;
   let organizationDirty = $state(false);
+  let sourceConnectionDirty = $state(false);
   let connectionDirty = $state(false);
   let timer: ReturnType<typeof setTimeout>;
   const dirty = $derived(
@@ -172,7 +174,12 @@
   beforeNavigate((navigation) => {
     if (
       !allowLeave &&
-      (dirty || saving || organizationDirty || connectionDirty || deleteOpen)
+      (dirty ||
+        saving ||
+        organizationDirty ||
+        connectionDirty ||
+        sourceConnectionDirty ||
+        deleteOpen)
     ) {
       navigation.cancel();
       if (navigation.to)
@@ -228,6 +235,7 @@
     latest = null;
     organizationDirty = false;
     connectionDirty = false;
+    sourceConnectionDirty = false;
     allowLeave = true;
     try {
       await goto('/deletions/' + id);
@@ -265,7 +273,10 @@
           noteId={saved.id}
           revision={saved.revision_id}
           disabled={saving || conflict}
-          hasDraft={dirty || organizationDirty || connectionDirty}
+          hasDraft={dirty ||
+            organizationDirty ||
+            connectionDirty ||
+            sourceConnectionDirty}
           onOpenChange={deletionOpened}
           onDeleted={deleted}
           onConflict={deletionConflict}
@@ -366,6 +377,12 @@
         >
       </footer>
       <NoteEvidence {workspace} noteId={saved.id} />
+      <SourceConnections
+        {workspace}
+        contentKind="note"
+        contentId={saved.id}
+        onDraftChange={(dirty) => (sourceConnectionDirty = dirty)}
+      />
       <NoteConnections
         {workspace}
         noteId={saved.id}

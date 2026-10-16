@@ -146,6 +146,7 @@ export const deletionSchema = z.object({
 });
 
 export const sourceSchema = z.object({
+  metadata_revision: z.string(),
   id: z.string(),
   title: z.string(),
   kind: z.enum(['text', 'markdown', 'pdf']),
@@ -270,4 +271,24 @@ export const annotationCandidatesSchema = z.object({
   items: z.array(z.object({ id: z.string(), title: z.string() })),
   next_cursor: z.string().nullable(),
   has_more: z.boolean(),
+});
+
+export const sourceLinkSchema = z.object({
+  id: z.string(),
+  from_kind: z.enum(['source', 'note']),
+  from_id: z.string(),
+  to_kind: z.enum(['source', 'note']),
+  to_id: z.string(),
+  from_title: z.string(),
+  to_title: z.string(),
+  relation_type: z.string(),
+  explanation: z.string(),
+  origin: z.literal('authored'),
+  created_at: z.string(),
+});
+export type SourceLink = z.infer<typeof sourceLinkSchema>;
+export const sourceLinksPageSchema = z.object({
+  items: z.array(sourceLinkSchema),
+  has_more: z.boolean(),
+  next_cursor: z.string().nullable(),
 });

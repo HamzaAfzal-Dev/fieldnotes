@@ -129,7 +129,7 @@ test('create, assign, filter, rename and remove organization without losing a no
     page
       .getByRole('region', { name: 'Collections', exact: true })
       .getByRole('status'),
-  ).toHaveText('Collection removed. Your notes are unchanged.');
+  ).toHaveText('Collection removed. Your notes and sources are unchanged.');
   await page.goto(noteUrl);
   await expect(page.getByLabel('Note body in Markdown')).toHaveValue(
     'My authored words stay intact.',

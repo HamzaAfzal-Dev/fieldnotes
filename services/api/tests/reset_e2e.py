@@ -22,10 +22,14 @@ from fieldnotes.persistence.schema import (
     revisions,
     search_snapshots,
     sessions,
+    source_collections,
     source_generations,
     source_imports,
     source_jobs,
+    source_link_creates,
+    source_links,
     source_revisions,
+    source_tags,
     sources,
     tags,
 )
@@ -49,6 +53,10 @@ def main() -> None:
             )
         )
         for table in (
+            source_link_creates,
+            source_links,
+            source_collections,
+            source_tags,
             annotation_creates,
             annotations,
             search_snapshots,

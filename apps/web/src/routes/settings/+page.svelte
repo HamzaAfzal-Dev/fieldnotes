@@ -70,7 +70,7 @@
   <section class="settings-section">
     <h2>What comes next</h2>
     <p>
-      Source organization/connections, exports, and account erasure are planned
+      Source replacement/reprocessing, exports, and account erasure are planned
       and are not available in this slice. Hosting, data region, backups,
       retention, and an identity provider must be configured before accepting
       private data.

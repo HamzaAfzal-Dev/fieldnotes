@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from typing import Annotated, Any
+from typing import Annotated, Any, cast
 from urllib.parse import quote
 
 from fastapi import APIRouter, Header, Query, Request, Response
@@ -8,9 +8,16 @@ from sqlalchemy import Engine, select
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 
+from fieldnotes.api.organization import OrganizationInput
 from fieldnotes.config import Settings
 from fieldnotes.domain.access import DomainError, authorize
-from fieldnotes.domain.organization import lock_workspace
+from fieldnotes.domain.organization import (
+    Kind,
+    get_label,
+    lock_workspace,
+    read_organization,
+    replace_organization,
+)
 from fieldnotes.domain.sources import (
     admit_source,
     change_processing,
@@ -22,7 +29,7 @@ from fieldnotes.domain.sources import (
     source_summary,
 )
 from fieldnotes.ingestion.text import digest
-from fieldnotes.persistence.schema import source_revisions, sources
+from fieldnotes.persistence.schema import source_collections, source_revisions, source_tags, sources
 from fieldnotes.providers.blobs import LocalBlobStore
 
 
@@ -97,14 +104,29 @@ def sources_router(
         request: Request,
         workspace_id: str,
         cursor: Annotated[str | None, Query(max_length=2048)] = None,
+        collection_id: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
+        tag_id: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
     ) -> Any:
         with engine.begin() as conn:
             authorize(conn, actor(request), workspace_id)
             query = source_query(workspace_id).order_by(sources.c.id)
+            for kind, value, table, key in [
+                ("collections", collection_id, source_collections, "collection_id"),
+                ("tags", tag_id, source_tags, "tag_id"),
+            ]:
+                if value:
+                    get_label(conn, workspace_id, cast(Kind, kind), value)
+                    query = query.where(
+                        sources.c.id.in_(
+                            select(table.c.source_id).where(
+                                table.c.workspace_id == workspace_id, table.c[key] == value
+                            )
+                        )
+                    )
             if cursor:
                 try:
-                    workspace, last_id = signer.loads(cursor)
-                    if workspace != workspace_id:
+                    workspace, collection, tag, last_id = signer.loads(cursor)
+                    if [workspace, collection, tag] != [workspace_id, collection_id, tag_id]:
                         raise DomainError(400, "invalid_cursor")
                     query = query.where(sources.c.id > last_id)
                 except (BadSignature, ValueError, TypeError):
@@ -113,7 +135,7 @@ def sources_router(
             return {
                 "items": [source_summary(row) for row in rows[:50]],
                 "has_more": len(rows) > 50,
-                "next_cursor": signer.dumps([workspace_id, rows[49]["id"]])
+                "next_cursor": signer.dumps([workspace_id, collection_id, tag_id, rows[49]["id"]])
                 if len(rows) > 50
                 else None,
             }
@@ -124,6 +146,39 @@ def sources_router(
             authorize(conn, actor(request), workspace_id)
             result = read_source(conn, workspace_id, source_id)
         response.headers["ETag"] = '"' + result["current_revision_id"] + '"'
+        return result
+
+    @router.get("/sources/{source_id}/organization")
+    def organization(
+        request: Request, response: Response, workspace_id: str, source_id: str
+    ) -> Any:
+        with engine.begin() as conn:
+            authorize(conn, actor(request), workspace_id)
+            result = read_organization(conn, workspace_id, source_id, "source")
+        response.headers["ETag"] = '"' + result["metadata_revision"] + '"'
+        return result
+
+    @router.put("/sources/{source_id}/organization")
+    def save_organization(
+        request: Request,
+        response: Response,
+        workspace_id: str,
+        source_id: str,
+        payload: OrganizationInput,
+        if_match: Annotated[str | None, Header()] = None,
+    ) -> Any:
+        with engine.begin() as conn:
+            result = replace_organization(
+                conn,
+                actor(request),
+                workspace_id,
+                source_id,
+                payload.collection_ids,
+                payload.tag_ids,
+                if_match,
+                "source",
+            )
+        response.headers["ETag"] = '"' + result["metadata_revision"] + '"'
         return result
 
     @router.get("/sources/{source_id}/text")

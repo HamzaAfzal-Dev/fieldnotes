@@ -178,7 +178,7 @@ Note reads/lists include `metadata_revision`, `collection_ids`, and `tag_ids`. `
 
 `GET W/notes?collection_id=…&tag_id=…` filters in PostgreSQL before pagination. Supplying both filters means intersection. Its signed cursor is bound to workspace and both filter values; changing filters with an old cursor returns 400 `invalid_cursor`. The browser loads paginated label choices, exposes clear-filter controls, and carries collection/tag IDs back from the editor. The title filter and sorting still apply only to loaded notes; this is not full-text search. Earlier two-field note cursors are invalidated by this schema change.
 
-These additive routes keep the foundation's implemented error envelope (`{ "error": { "code": "…" } }`); a general move to the proposed problem+json shape remains separate work. Source organization endpoints remain unimplemented.
+These additive routes keep the foundation's implemented error envelope (`{ "error": { "code": "…" } }`); a general move to the proposed problem+json shape remains separate work. Source organization is extended by ADR 0013 below.
 
 ## Implemented note connection slice
 
@@ -190,7 +190,7 @@ These additive routes keep the foundation's implemented error envelope (`{ "erro
 
 All relations are directed, including `related` and `contrasts`; reverse assertions are distinct. A duplicate active ordered pair/relation with the same explanation returns the existing resource. A different explanation returns 409 `connection_exists`; there is no implicit edit. Reusing a creation key with a different payload returns 409 `idempotency_conflict`. Replaying a key for a removed connection returns 410 `connection_removed`; a new explicit create key can add a new connection. Keys are actor/workspace scoped and retained with the connection lifecycle, not expired after the proposed 24-hour dedup window.
 
-These routes currently support notes only. Source endpoints, AI suggestions and generation citations remain unimplemented. Note-content deletion is described below.
+These legacy link routes support notes only. Source links are extended below; AI suggestions and generation citations remain unimplemented. Note-content deletion is described below.
 
 
 ## Implemented note deletion slice
@@ -233,7 +233,7 @@ Default admission limits are 2,000,000 original bytes, 2,000,000 canonical code 
 
 Source deletion status extends `GET W/deletions/{id}` with `{ "id": "cleanup-job-id", "source_id": "source-id", "target_type": "source", "status": "pending|complete", "requested_at": "ISO timestamp", "completed_at": null }`. The original and canonical text disappear through leased cleanup; completion includes its timestamp. Repeating DELETE with the same cutoff revision returns the same status resource. The source list, reader, original download and ingest job read are immediately unavailable after accepted deletion. Note-deletion responses retain their existing note shape. See [ADR 0009](../decisions/0009-text-capture-and-reader.md) for storage, lease, erasure and replay-record limits.
 
-PDF capture is extended below. URL inputs, source organization/connections, replacement/reprocessing and export archives remain unimplemented. Annotations are extended below.
+PDF capture is extended below. URL inputs, replacement/reprocessing and export archives remain unimplemented. Annotations are extended below.
 
 ## Implemented restricted PDF extension
 
@@ -247,7 +247,7 @@ Fixed job/source errors include `encrypted_pdf`, `ocr_required`, `corrupt_pdf`, 
 
 ## Implemented M2 lexical search and evidence slice
 
-`POST W/search` requires Origin and accepts `{ "query": "\"durable lease\"", "mode": "keyword", "filters": { "types": ["source", "note"], "collection_ids": [], "tag_ids": [], "source_ids": [] }, "limit": 20, "cursor": null }`. Query length is 1–1,000, limit 1–50. Only keyword mode is implemented; hybrid/semantic input returns 422. Blank/control-character queries and unknown fields are rejected. Collection/tag limits are ten each, source scope twenty; duplicates and foreign/missing scope IDs are rejected. Multiple labels intersect and currently exclude sources because source organization is not implemented. Explicit source scope excludes notes.
+`POST W/search` requires Origin and accepts `{ "query": "\"durable lease\"", "mode": "keyword", "filters": { "types": ["source", "note"], "collection_ids": [], "tag_ids": [], "source_ids": [] }, "limit": 20, "cursor": null }`. Query length is 1–1,000, limit 1–50. Only keyword mode is implemented; hybrid/semantic input returns 422. Blank/control-character queries and unknown fields are rejected. Collection/tag limits are ten each, source scope twenty; duplicates and foreign/missing scope IDs are rejected. Multiple labels intersect for both sources and notes. Explicit source scope excludes notes.
 
 Responses return `items`, `has_more`, nullable `next_cursor`, `query_snapshot_id`, `effective_mode=keyword`, `degraded_reason=null`, `retriever_version`, `truncated`, `pending_sources` and `pending_notes`. Pending counts cover readable live active generations/current revisions without the chosen lexical index, not still-extracting sources. Results contain `evidence_id`, `target_type=source|note`, `target_id`, `title`, `origin=imported|authored`, nullable `generation_id`, `revision_id`, `chunker_version`, `text_sha256`, `start_char`, `end_char`, nullable original `page_number`/heading hint, `is_current`, `reader_url`, `evidence_url`, `excerpt`, exact `excerpt_start_char`/`excerpt_end_char`, and `excerpt_has_more`. No score or generated summary is implied.
 
@@ -268,3 +268,13 @@ Live annotation fields are `id`, `state=active`, `source_id`, `source_title`, `g
 `GET W/annotations?source_id=…` lists live source annotations across its generations. `GET W/annotations?note_id=…` lists references attached to a live note. Exactly one scope is required. Both return the common page envelope with at most 50 items and signed workspace/scope-bound ID cursors; malformed/mismatched cursors return 400. Refresh is needed to discover new IDs before an existing cursor. `GET W/annotations/note-candidates` returns only `{id,title}` for live authorized notes, also with 50-item pages. Every route reauthorizes membership.
 
 Source deletion immediately clears quote/context/commentary/ranges/generation in its visibility transaction and leaves only `{id,state:source_deleted}` in attached-note lists. It never exposes the removed quote/title through the marker. GET/edit/delete of that annotation return 404. Note deletion detaches evidence attachments, preserves the source annotation and advances its revision. Authored note body/history is unaffected by attaching, editing or removing evidence. See [ADR 0012](../decisions/0012-source-annotations-and-note-evidence.md).
+
+## Implemented M2 source organization and source links
+
+`GET/PUT W/sources/{id}/organization` share the note assignment shape (`collection_ids`, `tag_ids`, `metadata_revision`) and metadata ETag contract. PUT requires `If-Match` and replaces up to fifty unique IDs of each kind. Foreign/missing IDs return 404, missing preconditions 428, stale revisions 412. Label removal detaches source and note assignments and changes affected metadata revisions; content revisions/generations/annotations remain untouched. `GET W/sources` accepts optional `collection_id` and `tag_id` intersection filters before its fifty-item pages. Its cursor now binds workspace and both filters; old two-field cursors return 400. Keyword search applies the same live membership constraints to both content types and rechecks them on every page. Retriever version `simple-fts-title-body-source-labels-v2` invalidates earlier search cursor fingerprints.
+
+`GET W/source-links?kind=source|note&id=…` returns incoming/outgoing connections involving at least one source. `GET W/source-links/candidates?kind=…&id=…&target_kind=source|note` returns live `{id,title}` choices; note→note candidates belong to the existing links API. Both use fifty-item pages with signed purpose/workspace/typed-origin/target-bound cursors. Foreign/missing origins return 404 and incompatible/tampered cursors 400. `GET W/source-links/relations` returns the existing authored relation catalog with generic item labels.
+
+`POST W/source-links` requires Origin and `Idempotency-Key`, accepting `{from_kind,from_id,to_kind,to_id,relation_type,explanation}`. Kinds are `source|note`, IDs 1–100 characters, explanation defaults empty and is bounded to 2,000; relation is `supports|contrasts|extends|related`. At least one source is required and self-links are rejected (422). Unknown writable fields and invalid enum values are rejected. Identical retries return the accepted current connection (201); payload mismatch or conflicting explanation returns 409; a matching retry of a removed connection returns 410. `DELETE W/source-links/{id}` removes and clears explanation (204), safely repeating. New creation after removal requires a fresh explicit action/key.
+
+Connection responses contain `id`, `from_kind`, `from_id`, `to_kind`, `to_id`, `from_title`, `to_title`, `relation_type`, `explanation`, `origin=authored`, and `created_at`. These are current-identity relationships, not immutable evidence citations or support validation. Removing a link changes neither endpoint content nor its revisions. Deleting either endpoint hides incident links and clears explanations atomically, and source deletion removes memberships. Existing note-only `/links` routes/IDs are unchanged. See [ADR 0013](../decisions/0013-source-organization-and-connections.md). Replacement/reprocessing remains in M2.

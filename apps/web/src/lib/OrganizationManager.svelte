@@ -156,7 +156,7 @@
       items = items.filter((item) => item.id !== removing?.id);
       if (editing?.id === removing.id) editing = null;
       removing = null;
-      status = `${singular === 'collection' ? 'Collection' : 'Tag'} removed. Your notes are unchanged.`;
+      status = `${singular === 'collection' ? 'Collection' : 'Tag'} removed. Your notes and sources are unchanged.`;
     } catch (e) {
       error = failure(e);
     } finally {
@@ -195,7 +195,7 @@
       <h2>{kind === 'collections' ? 'Collections' : 'Tags'}</h2>
       <p>
         {kind === 'collections'
-          ? 'Keep notes together around a question or project.'
+          ? 'Keep notes and sources together around a question or project.'
           : 'Give ideas a thread you can follow across collections.'}
       </p>
     </div>
@@ -227,7 +227,8 @@
   {#if loading}<p class="organization-empty" role="status">
       Loading {kind}…
     </p>{:else if !items.length && !error}<p class="organization-empty">
-      No {kind} yet. Create one above, then add notes from the editor.
+      No {kind} yet. Create one above, then assign notes or sources from their reader
+      or editor.
     </p>{:else}<ul class="label-list">
       {#each items as item (item.id)}<li>
           {#if editing?.id === item.id}<form
@@ -274,7 +275,8 @@
       aria-label={'Remove ' + singular}
     >
       <p>
-        Remove “{removing.name}”? Notes will stay in your library; only this {singular}
+        Remove “{removing.name}”? Notes and sources will stay available; only
+        this {singular}
         and its assignments will be removed.
       </p>
       <div class="notice-actions">

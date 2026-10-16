@@ -8,10 +8,44 @@
     sourcesPageSchema,
     capabilitiesSchema,
     type Source,
+    loadLabels,
+    type Label,
   } from '#lib/api.ts';
   import { SESSION, type Session } from '#lib/session.ts';
   const session = getContext<Session>(SESSION);
   const workspace = $derived($session.workspaces[0]?.id);
+  let collection = $state(''),
+    tag = $state('');
+  let collections = $state<Label[]>([]),
+    tags = $state<Label[]>([]);
+  let labelsError = $state('');
+  let requestVersion = 0;
+  async function labels() {
+    try {
+      [collections, tags] = await Promise.all([
+        loadLabels(workspace, 'collections'),
+        loadLabels(workspace, 'tags'),
+      ]);
+      labelsError = '';
+    } catch {
+      labelsError = 'Filter choices could not be loaded.';
+    }
+  }
+  function listUrl(cursor: string | null = null) {
+    const params = new URLSearchParams();
+    if (collection) params.set('collection_id', collection);
+    if (tag) params.set('tag_id', tag);
+    if (cursor) params.set('cursor', cursor);
+    return `/workspaces/${workspace}/sources?${params}`;
+  }
+  async function filterChanged() {
+    requestVersion++;
+    sources = [];
+    next = null;
+    refreshing = false;
+    loading = true;
+    await load();
+  }
   let sources = $state<Source[]>([]);
   let capabilities = $state<Awaited<ReturnType<typeof loadCapabilities>>>();
   let loading = $state(true);
@@ -36,25 +70,20 @@
   async function load(more = false) {
     if (refreshing) return;
     refreshing = true;
+    const version = requestVersion;
     clearTimeout(timer);
     listError = '';
     try {
-      const result = await api(
-        `/workspaces/${workspace}/sources${more && next ? '?cursor=' + encodeURIComponent(next) : ''}`,
-        sourcesPageSchema,
-      );
-      if (stopped) return;
+      const result = await api(listUrl(more ? next : null), sourcesPageSchema);
+      if (stopped || version !== requestVersion) return;
       // Refresh each loaded page so polling never removes a previously loaded source.
       if (more) sources = [...sources, ...result.items];
       else {
         const refreshed = [...result.items];
         let cursor = result.next_cursor;
         while (cursor && refreshed.length < sources.length) {
-          const page = await api(
-            `/workspaces/${workspace}/sources?cursor=${encodeURIComponent(cursor)}`,
-            sourcesPageSchema,
-          );
-          if (stopped) return;
+          const page = await api(listUrl(cursor), sourcesPageSchema);
+          if (stopped || version !== requestVersion) return;
           refreshed.push(...page.items);
           cursor = page.next_cursor;
         }
@@ -65,12 +94,14 @@
       if (sources.some((source) => source.processing))
         timer = setTimeout(() => void load(), 3000);
     } catch {
-      if (!stopped)
+      if (!stopped && version === requestVersion)
         listError =
           'Sources could not be loaded. Check your connection and retry.';
     } finally {
-      loading = false;
-      refreshing = false;
+      if (version === requestVersion) {
+        loading = false;
+        refreshing = false;
+      }
     }
   }
   async function initialize() {
@@ -83,6 +114,7 @@
   }
   onMount(() => {
     void initialize();
+    void labels();
   });
   onDestroy(() => {
     stopped = true;
@@ -230,6 +262,34 @@
       <h2 id="sources-heading">Imported sources</h2>
       <a class="quiet-link" href="/library">Your authored notes ↗</a>
     </div>
+    <section aria-label="Filter source organization" class="keyword-filters">
+      <label
+        >Collection<select bind:value={collection} onchange={filterChanged}
+          ><option value="">All collections</option
+          >{#each collections as label}<option value={label.id}
+              >{label.name}</option
+            >{/each}</select
+        ></label
+      ><label
+        >Tag<select bind:value={tag} onchange={filterChanged}
+          ><option value="">All tags</option>{#each tags as label}<option
+              value={label.id}>{label.name}</option
+            >{/each}</select
+        ></label
+      ><button
+        class="text-button"
+        onclick={() => {
+          collection = '';
+          tag = '';
+          void filterChanged();
+        }}>Clear source filters</button
+      >
+    </section>
+    {#if labelsError}<p role="alert">
+        {labelsError}<button class="text-button" onclick={labels}
+          >Refresh filter choices</button
+        >
+      </p>{/if}
     {#if listError}<div class="notice" role="alert">
         {listError}<button class="text-button" onclick={() => load()}
           >Retry sources</button
@@ -238,7 +298,11 @@
     {#if loading}<p role="status">
         Loading sources…
       </p>{:else if sources.length === 0 && !listError}<div class="empty-state">
-        <h3>A place for your reading.</h3>
+        <h3>
+          {collection || tag
+            ? 'No sources match these filters.'
+            : 'A place for your reading.'}
+        </h3>
         <p>
           Import a text above to keep its original and prepare a private reader.
         </p>

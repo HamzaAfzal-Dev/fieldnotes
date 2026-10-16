@@ -1,7 +1,7 @@
 <script lang="ts">
   import { getContext, onMount, onDestroy, tick } from 'svelte';
   import { page } from '$app/state';
-  import { goto } from '$app/navigation';
+  import { beforeNavigate, goto } from '$app/navigation';
   import {
     api,
     ApiError,
@@ -10,12 +10,25 @@
     deletionSchema,
     type Source,
   } from '#lib/api.ts';
+  import NoteOrganization from '#lib/NoteOrganization.svelte';
+  import SourceConnections from '#lib/SourceConnections.svelte';
   import AnnotationPanel from '#lib/AnnotationPanel.svelte';
   import { SESSION, type Session } from '#lib/session.ts';
   const session = getContext<Session>(SESSION);
   const workspace = $derived($session.workspaces[0]?.id);
   const id = page.params.id;
   let reader = $state<HTMLElement>();
+  let organizationDirty = $state(false);
+  let linkDirty = $state(false);
+  beforeNavigate((event) => {
+    if (
+      (organizationDirty || linkDirty) &&
+      !window.confirm(
+        'Discard unsaved source organization or connection changes?',
+      )
+    )
+      event.cancel();
+  });
   let annotationDirty = $state(false);
   const quotedEnd = Number(page.url.searchParams.get('end_char')) || 0;
   const pinnedGeneration = page.url.searchParams.get('generation_id');
@@ -153,6 +166,8 @@
       });
       text = undefined;
       source = undefined;
+      organizationDirty = false;
+      linkDirty = false;
       await tick();
       await goto(`/deletions/${result.id}`);
     } catch (e) {
@@ -333,6 +348,19 @@
         </p>
         <button class="secondary" onclick={load}>Refresh source</button>
       </div>{/if}
+    <NoteOrganization
+      {workspace}
+      noteId={source.id}
+      entityKind="source"
+      metadataRevision={source.metadata_revision}
+      onDraftChange={(dirty) => (organizationDirty = dirty)}
+    />
+    <SourceConnections
+      {workspace}
+      contentKind="source"
+      contentId={source.id}
+      onDraftChange={(dirty) => (linkDirty = dirty)}
+    />
     <details class="source-provenance">
       <summary>Source provenance</summary>
       <dl>

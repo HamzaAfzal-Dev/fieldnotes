@@ -39,10 +39,6 @@
     Object.assign(remembered, { query, type, collection, tag });
   }
   function changeType() {
-    if (type === 'source') {
-      collection = '';
-      tag = '';
-    }
     remember();
   }
   async function labels() {
@@ -168,7 +164,6 @@
           id="search-collection"
           bind:value={collection}
           onchange={remember}
-          disabled={type === 'source'}
           ><option value="">All collections</option
           >{#each collections as label}<option value={label.id}
               >{label.name}</option
@@ -176,11 +171,7 @@
         ></label
       >
       <label for="search-tag"
-        >Tag<select
-          id="search-tag"
-          bind:value={tag}
-          onchange={remember}
-          disabled={type === 'source'}
+        >Tag<select id="search-tag" bind:value={tag} onchange={remember}
           ><option value="">All tags</option>{#each tags as label}<option
               value={label.id}>{label.name}</option
             >{/each}</select
@@ -189,7 +180,7 @@
     </div>
     <p class="muted search-help">
       Keyword matching · quote a phrase to keep its words together. Collection
-      and tag filters currently apply to notes.
+      and tag filters apply to sources and notes.
     </p>
     {#if labelError}<p role="alert">
         {labelError}
