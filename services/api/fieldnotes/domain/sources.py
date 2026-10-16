@@ -17,9 +17,11 @@ from fieldnotes.persistence.schema import (
     uid,
 )
 from fieldnotes.providers.blobs import LocalBlobStore
+from fieldnotes.retrieval.indexing import indexed
 
 ACTIVE_JOBS = ["queued", "running", "retry_wait"]
 STATE_LABELS = {
+    "ready": "Ready · keyword search",
     "queued": "Waiting to process",
     "extracting": "Preparing reader text",
     "readable_pending_index": "Readable · search indexing pending",
@@ -74,6 +76,9 @@ def source_query(workspace: str) -> Any:
     return (
         select(
             sources,
+            indexed(
+                sources.c.workspace_id, sources.c.id, sources.c.active_generation_id, "source"
+            ).label("lexical_ready"),
             source_revisions.c.filename,
             source_revisions.c.byte_count,
             source_revisions.c.original_sha256,
@@ -112,7 +117,7 @@ def source_summary(row: Any) -> dict[str, Any]:
         and result["error_code"] not in TERMINAL_ERRORS
     )
     result["error_message"] = ERRORS.get(result["error_code"])
-    result["lexical_ready"] = False
+    result["lexical_ready"] = bool(result["lexical_ready"])
     result["semantic_ready"] = False
     return result
 

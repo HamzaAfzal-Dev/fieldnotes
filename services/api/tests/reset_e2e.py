@@ -18,6 +18,7 @@ from fieldnotes.persistence.schema import (
     note_links,
     notes,
     revisions,
+    search_snapshots,
     sessions,
     source_generations,
     source_imports,
@@ -46,8 +47,10 @@ def main() -> None:
             )
         )
         for table in (
+            search_snapshots,
             source_imports,
             source_jobs,
+            search_snapshots,
             source_generations,
             source_revisions,
             sources,

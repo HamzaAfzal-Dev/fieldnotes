@@ -14,6 +14,12 @@
   const session = getContext<Session>(SESSION);
   const workspace = $derived($session.workspaces[0]?.id);
   const id = page.params.id;
+  const pinnedGeneration = page.url.searchParams.get('generation_id');
+  const initialStart = Math.max(
+    0,
+    Number(page.url.searchParams.get('start_char')) || 0,
+  );
+  const initialPage = Number(page.url.searchParams.get('page_number')) || null;
   const base = $derived(`/workspaces/${workspace}/sources/${id}`);
   let source = $state<Source>();
   let text = $state<Awaited<ReturnType<typeof fetchText>>>();
@@ -43,7 +49,8 @@
       if (stopped) return;
       source = result;
       error = '';
-      if (source.active_generation_id && !text) await move(0);
+      if ((source.active_generation_id || pinnedGeneration) && !text)
+        await move(initialStart, initialPage);
       if (source.processing) timer = setTimeout(() => void load(), 2000);
     } catch (e) {
       if (!stopped)
@@ -61,7 +68,7 @@
     try {
       const result = await fetchText(
         start,
-        text?.generation_id ?? source?.active_generation_id,
+        text?.generation_id ?? pinnedGeneration ?? source?.active_generation_id,
         pageNumber,
       );
       if (!stopped) {
@@ -302,8 +309,8 @@
           <dd>{text.normalization_version}</dd>{/if}
       </dl>
       <p class="muted">
-        Search indexing and evidence annotations are not available in this
-        slice.
+        Keyword search becomes available after background indexing. Evidence
+        annotations are still being built.
       </p>
     </details>
     <div class="source-delete">

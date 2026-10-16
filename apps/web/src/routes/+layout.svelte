@@ -5,6 +5,7 @@
   import { goto } from '$app/navigation';
   import {
     BookOpen,
+    MagnifyingGlass,
     NotePencil,
     ArrowUpRight,
     GearSix,
@@ -16,6 +17,7 @@
   } from 'phosphor-svelte';
   import { z } from 'zod';
   import { api, ApiError, userSchema, type User } from '#lib/api.ts';
+  import { SEARCH, emptySearch } from '#lib/search-session.ts';
   import { SESSION } from '#lib/session.ts';
   import '../app.css';
   let { children } = $props();
@@ -26,6 +28,8 @@
     workspaces: [],
   });
   setContext(SESSION, session);
+  const searchDraft = emptySearch();
+  setContext(SEARCH, searchDraft);
   let authenticated = $state(false);
   let loading = $state(true);
   let error = $state('');
@@ -155,6 +159,7 @@
       });
       // Unmount private editors before navigation, including browser history restores.
       authenticated = false;
+      Object.assign(searchDraft, emptySearch());
       session.set({ id: '', display_name: '', local: false, workspaces: [] });
       menu = false;
       error = '';
@@ -210,6 +215,14 @@
       </div>
       <nav aria-label="Workspace">
         <span class="nav-caption">WORKSPACE</span>
+        <a
+          href="/search"
+          aria-current={page.url.pathname === '/search' ? 'page' : undefined}
+          class:active={page.url.pathname === '/search'}
+          onclick={() => setMenu(false)}
+        >
+          <MagnifyingGlass aria-hidden="true" size={19} />Search</a
+        >
         <a
           href="/library"
           aria-current={page.url.pathname === '/library' ? 'page' : undefined}
@@ -278,13 +291,16 @@
           <strong
             >{page.url.pathname.startsWith('/notes')
               ? 'Your note'
-              : page.url.pathname.startsWith('/sources')
-                ? 'Sources'
-                : page.url.pathname === '/settings'
-                  ? 'Settings & privacy'
-                  : page.url.pathname === '/organization'
-                    ? 'Collections & tags'
-                    : 'Library'}</strong
+              : page.url.pathname.startsWith('/search') ||
+                  page.url.pathname.startsWith('/evidence')
+                ? 'Search & evidence'
+                : page.url.pathname.startsWith('/sources')
+                  ? 'Sources'
+                  : page.url.pathname === '/settings'
+                    ? 'Settings & privacy'
+                    : page.url.pathname === '/organization'
+                      ? 'Collections & tags'
+                      : 'Library'}</strong
           ></span
         ><span class="topbar-private"
           ><LockSimple aria-hidden="true" size={13} />Only you</span

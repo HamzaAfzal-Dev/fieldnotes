@@ -38,7 +38,7 @@ Accepted ADRs supersede an earlier proposal; update this table and affected docu
 
 ## Implemented bootstrap choices
 
-See [ADR 0004](decisions/0004-bootstrap-and-identity.md) for package managers, locked versions, SQLAlchemy/Alembic, shared-session identity, local storage, and explicitly deferred hosted choices. ADR 0003’s PostgreSQL job transport now implements leased bounded UTF-8 source work. Restricted PDF extraction is implemented in ADR 0010; index pipelines remain pending. See [build status](docs/16-build-status.md) for current gaps.
+See [ADR 0004](decisions/0004-bootstrap-and-identity.md) for package managers, locked versions, SQLAlchemy/Alembic, shared-session identity, local storage, and explicitly deferred hosted choices. ADR 0003’s PostgreSQL job transport now implements leased bounded UTF-8 source work. Restricted PDF extraction is implemented in ADR 0010; lexical index reconciliation is implemented in ADR 0011. See [build status](docs/16-build-status.md) for current gaps.
 
 ## Note organization
 
@@ -58,8 +58,12 @@ The user chose to keep hosted sign-in provider-neutral. [ADR 0008](decisions/000
 
 ## M2 text capture and reader
 
-[ADR 0009](decisions/0009-text-capture-and-reader.md) records bounded UTF-8 admission, private original durability, leased processing, immutable canonical reader publication, cancellation/retry, deletion and orphan reclamation. Restricted PDF capture and page reading are implemented in ADR 0010. Search/chunks, annotations, source organization/connections and replacement/reprocessing remain outstanding; this does not complete M2.
+[ADR 0009](decisions/0009-text-capture-and-reader.md) records bounded UTF-8 admission, private original durability, leased processing, immutable canonical reader publication, cancellation/retry, deletion and orphan reclamation. Restricted PDF capture and page reading are implemented in ADR 0010. Annotations, source organization/connections and replacement/reprocessing remain outstanding; this does not complete M2.
 
 ## M2 restricted PDF capture
 
-[ADR 0010](decisions/0010-restricted-pdf-reader.md) records the isolated local parser image, runtime/resource limits, heartbeat/cancellation and abandoned-container recovery, immutable page maps, safe reader and persistent extraction diagnostics. Default uploads remain 2,000,000 bytes; 200 pages is a hard parser maximum. No OCR, visual layout accuracy, hosted sandbox, search or annotation completion is claimed.
+[ADR 0010](decisions/0010-restricted-pdf-reader.md) records the isolated local parser image, runtime/resource limits, heartbeat/cancellation and abandoned-container recovery, immutable page maps, safe reader and persistent extraction diagnostics. Default uploads remain 2,000,000 bytes; 200 pages is a hard parser maximum. No OCR, visual layout accuracy, hosted sandbox or annotation completion is claimed.
+
+## Lexical search and exact evidence
+
+[ADR 0011](decisions/0011-lexical-search-and-evidence.md) records independent atomic chunk publication, PostgreSQL simple full-text search over sources/authored notes, scoped snapshot pagination, immutable passage provenance, deletion/revision checks, and memory-only search drafts. This completes T08 locally; annotations, source organization/connections and replacement/reprocessing remain in M2.

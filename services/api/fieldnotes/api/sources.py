@@ -40,8 +40,8 @@ def sources_router(
             "max_upload_bytes": config.upload_max_bytes,
             "formats": [".txt", ".md", ".pdf"],
             "description": (
-                "UTF-8 .txt/.md and text-based PDFs (up to 200 pages). OCR, URLs "
-                "and search indexing are not available."
+                "UTF-8 .txt/.md and text-based PDFs (up to 200 pages). "
+                "Keyword indexing follows processing. OCR and URLs are not available."
             ),
         }
 

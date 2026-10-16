@@ -87,7 +87,7 @@ test('capture, worker publication, pinned segments, safe reader and original dow
   expect(await page.locator('.source-text script').count()).toBe(0);
   expect(await page.evaluate(() => 'injected' in window)).toBe(false);
   await expect(page.getByRole('status')).toContainText(
-    'search indexing pending',
+    'Ready · keyword search',
   );
   await axe(page);
   await page.screenshot({

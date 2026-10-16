@@ -59,16 +59,16 @@
       worker's configured local disk. The reader preserves an immutable,
       normalized text generation in PostgreSQL. PDF extraction runs in a
       restricted local container and may change reading order; OCR is
-      unavailable. Sources are separate from your authored notes. They are not
-      indexed for search in this slice. Deleting a source hides it immediately,
-      then the worker removes its original and reader text. A content-free retry
-      record remains.
+      unavailable. Sources are separate from your authored notes. Keyword search
+      indexes sources and saved note revisions in the background. Deleting a
+      source hides it immediately, then the worker removes its original and
+      reader text. A content-free retry record remains.
     </p>
   </section>
   <section class="settings-section">
     <h2>What comes next</h2>
     <p>
-      Source connections, evidence search, exports, and account erasure are
+      Source connections, evidence annotations, exports, and account erasure are
       planned and are not available in this slice. Hosting, data region,
       backups, retention, and an identity provider must be configured before
       accepting private data.

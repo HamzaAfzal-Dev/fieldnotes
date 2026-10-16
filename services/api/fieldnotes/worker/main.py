@@ -12,6 +12,7 @@ from fieldnotes.ingestion.jobs import process_one, reap_parsers, sweep_orphans
 from fieldnotes.ingestion.pdf import check_runtime
 from fieldnotes.ingestion.pdf_contract import ParserFailure
 from fieldnotes.providers.blobs import LocalBlobStore
+from fieldnotes.retrieval.indexing import expire_snapshots, index_one
 
 
 def main() -> None:
@@ -19,7 +20,9 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true")
     mode.add_argument(
-        "--once", action="store_true", help="Attempt one note cleanup and one source job, then exit"
+        "--once",
+        action="store_true",
+        help="Attempt one cleanup, source job, source index and note index, then exit",
     )
     mode.add_argument("--sweep", action="store_true")
     args = parser.parse_args()
@@ -27,6 +30,7 @@ def main() -> None:
     store = LocalBlobStore(settings.blob_root)
     last_sweep = time.monotonic()
     last_reap = 0.0
+    last_search_sweep = 0.0
     engine = create_engine(settings.database_url, hide_parameters=True, pool_pre_ping=True)
     try:
         if args.check:
@@ -44,12 +48,17 @@ def main() -> None:
             return
         while True:
             try:
+                if time.monotonic() - last_search_sweep >= 300:
+                    expire_snapshots(engine)
+                    last_search_sweep = time.monotonic()
                 if time.monotonic() - last_reap >= 10:
                     reap_parsers(engine)
                     last_reap = time.monotonic()
                 note_work = cleanup_one(engine)
                 source_work = process_one(engine, store, settings)
-                worked = note_work or source_work
+                source_index = index_one(engine, "source")
+                note_index = index_one(engine, "note")
+                worked = note_work or source_work or source_index or note_index
                 if not args.once and time.monotonic() - last_sweep >= 300:
                     sweep_orphans(engine, store)
                     last_sweep = time.monotonic()

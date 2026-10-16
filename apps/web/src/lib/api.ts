@@ -194,3 +194,43 @@ export const sourceTextSchema = z.object({
   ),
   warnings: z.array(z.string()),
 });
+
+export const evidenceSchema = z.object({
+  evidence_id: z.string(),
+  target_type: z.enum(['source', 'note']),
+  target_id: z.string(),
+  title: z.string(),
+  origin: z.enum(['imported', 'authored']),
+  generation_id: z.string().nullable(),
+  revision_id: z.string(),
+  chunker_version: z.string(),
+  text: z.string(),
+  text_sha256: z.string(),
+  start_char: z.number(),
+  end_char: z.number(),
+  page_number: z.number().nullable(),
+  heading: z.string().nullable(),
+  is_current: z.boolean(),
+  reader_url: z.string(),
+  evidence_url: z.string(),
+});
+export const searchHitSchema = evidenceSchema.omit({ text: true }).extend({
+  excerpt: z.string(),
+  excerpt_start_char: z.number(),
+  excerpt_end_char: z.number(),
+  excerpt_has_more: z.boolean(),
+});
+export const searchPageSchema = z.object({
+  items: z.array(searchHitSchema),
+  has_more: z.boolean(),
+  next_cursor: z.string().nullable(),
+  query_snapshot_id: z.string(),
+  effective_mode: z.literal('keyword'),
+  degraded_reason: z.null(),
+  retriever_version: z.string(),
+  truncated: z.boolean(),
+  pending_sources: z.number(),
+  pending_notes: z.number(),
+});
+export type SearchHit = z.infer<typeof searchHitSchema>;
+export type Evidence = z.infer<typeof evidenceSchema>;

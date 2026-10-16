@@ -2,8 +2,10 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Column,
+    Computed,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -14,9 +16,11 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    func,
+    literal_column,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 
 metadata = MetaData()
 
@@ -266,7 +270,7 @@ sources = Table(
     CheckConstraint("kind IN ('text', 'markdown', 'pdf')", name="ck_source_kind"),
     CheckConstraint(
         "processing_state IN ('queued', 'extracting', "
-        "'readable_pending_index', 'failed', 'retry_wait', 'cancelled', "
+        "'readable_pending_index', 'ready', 'failed', 'retry_wait', 'cancelled', "
         "'deleted')",
         name="ck_source_state",
     ),
@@ -400,4 +404,133 @@ source_imports = Table(
     Column("payload_hash", String(64), nullable=False),
     Column("source_id", String, nullable=False),
     ForeignKeyConstraint(["workspace_id", "source_id"], ["sources.workspace_id", "sources.id"]),
+)
+
+
+# Readiness manifests and exact ranges are immutable; revision/generation erasure
+# cascades through this derived content under the existing narrow cleanup authority.
+source_indexes = Table(
+    "source_lexical_indexes",
+    metadata,
+    Column("workspace_id", String, primary_key=True),
+    Column("source_id", String, primary_key=True),
+    Column("generation_id", String, primary_key=True),
+    Column("chunker_version", String, primary_key=True),
+    Column("chunk_count", Integer, nullable=False),
+    Column("published_at", DateTime(timezone=True), nullable=False),
+    ForeignKeyConstraint(
+        ["workspace_id", "source_id", "generation_id"],
+        [
+            "source_generations.workspace_id",
+            "source_generations.source_id",
+            "source_generations.id",
+        ],
+        ondelete="CASCADE",
+    ),
+    CheckConstraint("chunk_count >= 0", name="ck_source_index_count"),
+)
+note_indexes = Table(
+    "note_lexical_indexes",
+    metadata,
+    Column("workspace_id", String, primary_key=True),
+    Column("note_id", String, primary_key=True),
+    Column("revision_id", String, primary_key=True),
+    Column("chunker_version", String, primary_key=True),
+    Column("chunk_count", Integer, nullable=False),
+    Column("published_at", DateTime(timezone=True), nullable=False),
+    ForeignKeyConstraint(
+        ["workspace_id", "note_id", "revision_id"],
+        ["note_revisions.workspace_id", "note_revisions.note_id", "note_revisions.id"],
+        ondelete="CASCADE",
+    ),
+    CheckConstraint("chunk_count >= 0", name="ck_note_index_count"),
+)
+
+
+def lexical_chunks(kind: str) -> Table:
+    parent_key = "source_id" if kind == "source" else "note_id"
+    version_key = "generation_id" if kind == "source" else "revision_id"
+    manifest = "source_lexical_indexes" if kind == "source" else "note_lexical_indexes"
+    table = Table(
+        kind + "_chunks",
+        metadata,
+        Column("workspace_id", String, primary_key=True),
+        Column("id", String, primary_key=True),
+        Column(parent_key, String, nullable=False),
+        Column(version_key, String, nullable=False),
+        Column("chunker_version", String, nullable=False),
+        Column("ordinal", Integer, nullable=False),
+        Column("start_char", Integer, nullable=False),
+        Column("end_char", Integer, nullable=False),
+        Column("text", Text, nullable=False),
+        Column("text_sha256", String(64), nullable=False),
+        Column("page_number", Integer),
+        Column("heading", String(200)),
+        Column("token_count_estimate", Integer, nullable=False),
+        Column(
+            "lexical_vector",
+            TSVECTOR,
+            Computed("to_tsvector('simple'::regconfig, text)", persisted=True),
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", parent_key, version_key, "chunker_version"],
+            [
+                manifest + "." + col
+                for col in ["workspace_id", parent_key, version_key, "chunker_version"]
+            ],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint(
+            "workspace_id",
+            parent_key,
+            version_key,
+            "chunker_version",
+            "ordinal",
+            name="uq_" + kind + "_chunk_ordinal",
+        ),
+        CheckConstraint(
+            "start_char >= 0 AND end_char >= start_char AND "
+            "end_char - start_char = char_length(text) AND char_length(text) <= 4000",
+            name="ck_" + kind + "_chunk_range",
+        ),
+        CheckConstraint(
+            "page_number IS NULL OR page_number BETWEEN 1 AND 200",
+            name="ck_" + kind + "_chunk_page",
+        ),
+    )
+    Index("ix_" + kind + "_chunk_lexical", table.c.lexical_vector, postgresql_using="gin")
+    return table
+
+
+source_chunks = lexical_chunks("source")
+note_chunks = lexical_chunks("note")
+search_snapshots = Table(
+    "search_snapshots",
+    metadata,
+    Column("workspace_id", ForeignKey("workspaces.id"), primary_key=True),
+    Column("id", String, primary_key=True),
+    Column("actor_id", ForeignKey("users.id"), nullable=False),
+    Column("fingerprint", String(64), nullable=False),
+    Column("entries", JSONB, nullable=False),
+    Column("truncated", Boolean, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+    CheckConstraint(
+        "jsonb_typeof(entries) = 'array' AND jsonb_array_length(entries) <= 200",
+        name="ck_search_snapshot_entries",
+    ),
+)
+Index("ix_search_snapshot_expiry", search_snapshots.c.expires_at)
+
+Index(
+    "ix_source_title_lexical",
+    func.to_tsvector(literal_column("'simple'::regconfig"), sources.c.title),
+    _table=sources,
+    postgresql_using="gin",
+)
+Index(
+    "ix_note_title_lexical",
+    func.to_tsvector(literal_column("'simple'::regconfig"), notes.c.title),
+    _table=notes,
+    postgresql_using="gin",
 )

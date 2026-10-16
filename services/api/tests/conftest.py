@@ -19,6 +19,7 @@ from fieldnotes.persistence.schema import (
     notes,
     now,
     revisions,
+    search_snapshots,
     sessions,
     source_generations,
     source_imports,
@@ -84,6 +85,7 @@ def tenant(tmp_path: Path) -> Iterator[dict[str, Any]]:
     app.state.engine.dispose()
     with admin.begin() as conn:
         spaces = [workspace_id, other_workspace]
+        conn.execute(delete(search_snapshots).where(search_snapshots.c.workspace_id.in_(spaces)))
         for table in (source_imports, source_jobs, source_generations, source_revisions, sources):
             conn.execute(delete(table).where(table.c.workspace_id.in_(spaces)))
         conn.execute(delete(note_deletions).where(note_deletions.c.workspace_id.in_(spaces)))
