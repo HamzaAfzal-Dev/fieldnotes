@@ -16,6 +16,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 
 metadata = MetaData()
 
@@ -262,7 +263,7 @@ sources = Table(
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
     Column("deleted_at", DateTime(timezone=True)),
-    CheckConstraint("kind IN ('text', 'markdown')", name="ck_source_kind"),
+    CheckConstraint("kind IN ('text', 'markdown', 'pdf')", name="ck_source_kind"),
     CheckConstraint(
         "processing_state IN ('queued', 'extracting', "
         "'readable_pending_index', 'failed', 'retry_wait', 'cancelled', "
@@ -326,6 +327,15 @@ source_generations = Table(
     Column("canonical_text", Text, nullable=False),
     Column("canonical_sha256", String(64), nullable=False),
     Column("canonical_length", Integer, nullable=False),
+    Column("page_map", JSONB, nullable=False, server_default=text("'[]'::jsonb")),
+    Column("extraction_warnings", JSONB, nullable=False, server_default=text("'[]'::jsonb")),
+    CheckConstraint(
+        "jsonb_typeof(page_map) = 'array' AND jsonb_array_length(page_map) <= 200",
+        name="ck_source_page_map",
+    ),
+    CheckConstraint(
+        "jsonb_typeof(extraction_warnings) = 'array'", name="ck_source_extraction_warnings"
+    ),
     Column("published_at", DateTime(timezone=True), nullable=False),
     ForeignKeyConstraint(
         ["workspace_id", "source_id", "revision_id"],

@@ -38,8 +38,11 @@ def sources_router(
             authorize(conn, actor(request), workspace_id)
         return {
             "max_upload_bytes": config.upload_max_bytes,
-            "formats": [".txt", ".md"],
-            "description": "UTF-8 .txt/.md only. PDFs, URLs and search indexing are not available.",
+            "formats": [".txt", ".md", ".pdf"],
+            "description": (
+                "UTF-8 .txt/.md and text-based PDFs (up to 200 pages). OCR, URLs "
+                "and search indexing are not available."
+            ),
         }
 
     @router.post("/imports", status_code=202)
@@ -131,10 +134,13 @@ def sources_router(
         generation_id: Annotated[str | None, Query(max_length=100)] = None,
         start_char: Annotated[int, Query(ge=0)] = 0,
         limit: Annotated[int, Query(ge=1, le=16000)] = 16000,
+        page_number: Annotated[int | None, Query(ge=1, le=200)] = None,
     ) -> Any:
         with engine.begin() as conn:
             authorize(conn, actor(request), workspace_id)
-            return read_text(conn, workspace_id, source_id, generation_id, start_char, limit)
+            return read_text(
+                conn, workspace_id, source_id, generation_id, start_char, limit, page_number
+            )
 
     @router.get("/sources/{source_id}/download")
     def download(request: Request, workspace_id: str, source_id: str) -> Response:

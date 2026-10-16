@@ -1,6 +1,6 @@
 # ADR 0009 — Private UTF-8 capture and a leased reader pipeline
 
-Status: **Accepted and implemented for the first M2 slice, 2026-10-16**
+Status: **Accepted and implemented for the first M2 slice, 2026-10-16; PDF extension in ADR 0010**
 
 ## Context
 
@@ -39,3 +39,5 @@ Local disk is appropriate for synthetic development, not a hosted object-storage
 Real PostgreSQL tests cover admission bounds/content checks, every route's workspace denial, scoped generation lookup, leases/reclaim/renewal, duplicate and stale publication, rollback, cancel/retry, revocation, deletion during work, immutable permissions/FKs and orphan grace. Browser checks cover upload, lost acceptance response, processing recovery, generation-pinned Unicode segments, safe text/original download, mobile accessibility and deletion.
 
 M2 is still in progress. Remaining work includes restricted PDF extraction with corrupt/encrypted/scanned states, chunks and lexical search, evidence locators/annotations integrated with notes, source organization/connections, source replacement/reprocessing with prior-generation stability, and broader lifecycle/restore gates. Revisit the schema and pipeline identity before introducing replacement or concurrent pipeline versions; the current unique source/kind job is intentionally a single-revision slice.
+
+[ADR 0010](0010-restricted-pdf-reader.md) supersedes this slice’s PDF-unavailable restriction with isolated extraction and immutable page metadata. Its parser image/runtime is now built by `make setup`; search and other remaining M2 work stay open.

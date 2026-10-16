@@ -131,7 +131,7 @@
     } catch (e) {
       const messages: Record<string, string> = {
         unsupported_type:
-          'Choose a UTF-8 .txt or .md file. PDF capture is not available yet.',
+          'Choose a UTF-8 .txt/.md file or a PDF with a valid PDF header.',
         invalid_utf8:
           'This file must contain non-empty UTF-8 text without binary controls.',
         empty_text: 'This file contains no readable text.',
@@ -164,7 +164,7 @@
   </div>
   <section class="capture-section" aria-labelledby="capture-heading">
     <div>
-      <h2 id="capture-heading">Bring in a text</h2>
+      <h2 id="capture-heading">Bring in a source</h2>
       <p class="muted">
         Imported material stays separate from your authored notes.
       </p>
@@ -175,11 +175,11 @@
         </p>{/if}
     </div>
     <form onsubmit={upload} aria-label="Import source">
-      <label for="source-file">Text or Markdown file</label>
+      <label for="source-file">Text, Markdown or PDF file</label>
       <input
         id="source-file"
         type="file"
-        accept={capabilities?.formats.join(',') ?? '.txt,.md'}
+        accept={capabilities?.formats.join(',') ?? '.txt,.md,.pdf'}
         aria-describedby="upload-limits"
         disabled={uploading || !capabilities}
         required

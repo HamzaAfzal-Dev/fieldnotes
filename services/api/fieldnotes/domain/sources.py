@@ -27,7 +27,39 @@ STATE_LABELS = {
     "retry_wait": "Waiting to retry",
     "cancelled": "Processing cancelled",
 }
+TERMINAL_ERRORS = {
+    "original_mismatch",
+    "encrypted_pdf",
+    "ocr_required",
+    "corrupt_pdf",
+    "pdf_page_limit",
+    "pdf_text_limit",
+    "parser_output_invalid",
+}
+WARNING_LABELS = {
+    "unmapped_text": "Some PDF characters could not be mapped. Check them in the original.",
+    "layout_review": (
+        "PDF text may change reading order, spacing or table "
+        "relationships. Check the original when interpreting a passage."
+    ),
+    "partial_text": (
+        "Some pages have no extracted text. They may be blank or need OCR; OCR is not available."
+    ),
+}
 ERRORS = {
+    "encrypted_pdf": "This PDF is encrypted. Upload an unencrypted, accessible copy.",
+    "ocr_required": (
+        "Too little readable text was found. This PDF may need OCR, which is not available."
+    ),
+    "corrupt_pdf": "This PDF could not be read safely. Try exporting a new text-based PDF.",
+    "pdf_page_limit": "This PDF exceeds the 200-page limit. Split it into smaller files.",
+    "pdf_text_limit": "Extracted PDF text exceeds the reader limit. Upload a shorter document.",
+    "pdf_resource_limit": "PDF processing reached a resource limit. Try a simpler or smaller PDF.",
+    "parser_unavailable": (
+        "The restricted PDF parser is unavailable. The worker will retry within its attempt limit."
+    ),
+    "extraction_timeout": "PDF processing exceeded its time limit. Try a simpler or smaller PDF.",
+    "parser_output_invalid": "PDF extraction could not be validated. Try a new text-based copy.",
     "original_unavailable": "Original unavailable. The worker will retry within its attempt limit.",
     "original_mismatch": "Original integrity check failed. Delete this source and upload it again.",
     "attempts_exhausted": "Automatic attempts exhausted. Check local storage before retrying.",
@@ -77,7 +109,7 @@ def source_summary(row: Any) -> dict[str, Any]:
     result["processing"] = result["job_status"] in ACTIVE_JOBS
     result["can_retry"] = (
         result["job_status"] in {"failed", "cancelled"}
-        and result["error_code"] != "original_mismatch"
+        and result["error_code"] not in TERMINAL_ERRORS
     )
     result["error_message"] = ERRORS.get(result["error_code"])
     result["lexical_ready"] = False
@@ -117,17 +149,22 @@ def admit_source(
     ):
         raise DomainError(422, "invalid_source_metadata")
     extension = filename.lower().rsplit(".", 1)[-1]
-    if extension not in {"txt", "md"} or media_type not in {
-        "",
-        "text/plain",
-        "text/markdown",
-        "text/x-markdown",
-        "application/octet-stream",
-    }:
+    media_type = media_type.split(";")[0].strip().lower()
+    is_pdf = extension == "pdf"
+    compatible = (
+        {"", "application/octet-stream", "application/pdf"}
+        if is_pdf
+        else {"", "text/plain", "text/markdown", "text/x-markdown", "application/octet-stream"}
+    )
+    if extension not in {"txt", "md", "pdf"} or media_type not in compatible:
         raise DomainError(415, "unsupported_type")
     if len(data) > settings.upload_max_bytes:
         raise DomainError(413, "upload_too_large")
-    canonicalize(data, settings.source_max_chars)
+    if is_pdf:
+        if not data.startswith(b"%PDF-"):
+            raise DomainError(415, "unsupported_type")
+    else:
+        canonicalize(data, settings.source_max_chars)
     fingerprint = digest(json.dumps([title, filename, digest(data)], ensure_ascii=False).encode())
     previous = (
         conn.execute(
@@ -177,7 +214,7 @@ def admit_source(
             workspace_id=workspace,
             id=source_id,
             title=title,
-            kind="markdown" if extension == "md" else "text",
+            kind="pdf" if is_pdf else "markdown" if extension == "md" else "text",
             metadata_revision=uid(),
             current_revision_id=revision_id,
             processing_state="queued",
@@ -194,7 +231,11 @@ def admit_source(
             original_sha256=digest(data),
             byte_count=len(data),
             filename=filename,
-            media_type="text/markdown" if extension == "md" else "text/plain",
+            media_type="application/pdf"
+            if is_pdf
+            else "text/markdown"
+            if extension == "md"
+            else "text/plain",
             created_by=actor,
             captured_at=timestamp,
         )
@@ -392,6 +433,7 @@ def read_text(
     generation_id: str | None,
     start: int,
     limit: int,
+    page_number: int | None = None,
 ) -> dict[str, Any]:
     source = read_source(conn, workspace, source_id)
     generation_id = generation_id or source["active_generation_id"]
@@ -408,9 +450,20 @@ def read_text(
     )
     if row is None:
         raise DomainError(404, "not_found")
-    if start > row["canonical_length"]:
+    pages = row["page_map"]
+    page = None
+    if pages:
+        number = page_number or 1
+        if number > len(pages):
+            raise DomainError(416, "range_unavailable")
+        page = pages[number - 1]
+        start = max(start, page["start_char"])
+    elif page_number is not None:
         raise DomainError(416, "range_unavailable")
-    end = min(start + limit, row["canonical_length"])
+    range_end = page["end_char"] if page else row["canonical_length"]
+    if start > range_end:
+        raise DomainError(416, "range_unavailable")
+    end = min(start + limit, range_end)
     return {
         "generation_id": row["id"],
         "revision_id": row["revision_id"],
@@ -420,5 +473,9 @@ def read_text(
         "start_char": start,
         "end_char": end,
         "total_chars": row["canonical_length"],
-        "has_more": end < row["canonical_length"],
+        "has_more": end < range_end,
+        "pages": pages,
+        "page_number": page["page"] if page else None,
+        "page_start_char": page["start_char"] if page else 0,
+        "warnings": [WARNING_LABELS[code] for code in row["extraction_warnings"]],
     }

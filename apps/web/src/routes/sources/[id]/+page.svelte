@@ -26,9 +26,13 @@
   let deleteButton = $state<HTMLButtonElement>();
   let stopped = false;
   let timer: ReturnType<typeof setTimeout>;
-  function fetchText(start = 0, generation = source?.active_generation_id) {
+  function fetchText(
+    start = 0,
+    generation = source?.active_generation_id,
+    pageNumber: number | null = null,
+  ) {
     return api(
-      `${base}/text?generation_id=${encodeURIComponent(generation ?? '')}&start_char=${start}`,
+      `${base}/text?generation_id=${encodeURIComponent(generation ?? '')}&start_char=${start}${pageNumber ? '&page_number=' + pageNumber : ''}`,
       sourceTextSchema,
     );
   }
@@ -51,12 +55,14 @@
       loading = false;
     }
   }
-  async function move(start: number) {
+  async function move(start: number, pageNumber = text?.page_number ?? null) {
+    if (moving) return;
     moving = true;
     try {
       const result = await fetchText(
         start,
         text?.generation_id ?? source?.active_generation_id,
+        pageNumber,
       );
       if (!stopped) {
         text = result;
@@ -157,9 +163,11 @@
     <div class="page-heading">
       <div>
         <span class="eyebrow"
-          >IMPORTED SOURCE · {source.kind === 'markdown'
-            ? 'MARKDOWN'
-            : 'TEXT'}</span
+          >IMPORTED SOURCE · {source.kind === 'pdf'
+            ? 'PDF'
+            : source.kind === 'markdown'
+              ? 'MARKDOWN'
+              : 'TEXT'}</span
         >
         <h1>{source.title}</h1>
         <p>
@@ -198,8 +206,54 @@
           <span class="muted">Imported material</span>
         </div>
         <p class="muted">
-          Normalized UTF-8 text. Markdown syntax is shown as written.
+          {source.kind === 'pdf'
+            ? 'Extracted text, separated by original PDF page. Page numbers refer to positions in the original, not printed labels.'
+            : 'Normalized UTF-8 text. Markdown syntax is shown as written.'}
         </p>
+        {#each text.warnings as warning}<p class="source-extraction-warning">
+            {warning}
+          </p>{/each}
+        {#if text.page_number !== null}
+          <nav class="pdf-pages" aria-label="PDF pages">
+            <button
+              class="secondary"
+              disabled={moving || text.page_number === 1}
+              onclick={() => move(0, text!.page_number! - 1)}
+              >Previous page</button
+            >
+            <div class="pdf-page-picker">
+              <label for="pdf-page">PDF page</label>
+              <select
+                id="pdf-page"
+                value={text.page_number}
+                disabled={moving}
+                onchange={(event) => {
+                  const requestedPage = Number(event.currentTarget.value);
+                  event.currentTarget.value = String(text!.page_number);
+                  void move(0, requestedPage);
+                }}
+              >
+                {#each text.pages as pdfPage}<option value={pdfPage.page}
+                    >{pdfPage.page} of {text.pages.length}{pdfPage.empty
+                      ? ' · no text'
+                      : ''}</option
+                  >{/each}
+              </select>
+            </div>
+            <button
+              class="secondary"
+              disabled={moving || text.page_number === text.pages.length}
+              onclick={() => move(0, text!.page_number! + 1)}>Next page</button
+            >
+          </nav>
+        {/if}
+        {#if text.page_number !== null && !text.text}<p
+            class="notice"
+            role="status"
+          >
+            No text was extracted on this page. It may be blank or need OCR.
+            Download the original to inspect it.
+          </p>{/if}
         <pre
           class="source-text"
           aria-label="Source text"
@@ -207,12 +261,13 @@
         <nav class="reader-pagination" aria-label="Reader segments">
           <button
             class="secondary"
-            disabled={moving || text.start_char === 0}
-            onclick={() => move(Math.max(0, text!.start_char - 16000))}
+            disabled={moving || text.start_char === text.page_start_char}
+            onclick={() =>
+              move(Math.max(text!.page_start_char, text!.start_char - 16000))}
             >Previous segment</button
           ><span
             >Characters {new Intl.NumberFormat().format(
-              text.start_char + 1,
+              text.text ? text.start_char + 1 : text.start_char,
             )}–{new Intl.NumberFormat().format(text.end_char)} of {new Intl.NumberFormat().format(
               text.total_chars,
             )}</span

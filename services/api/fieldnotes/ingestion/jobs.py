@@ -8,6 +8,8 @@ from sqlalchemy import Connection, Engine, insert, or_, select, text, update
 from fieldnotes.config import Settings
 from fieldnotes.domain.access import DomainError, authorize
 from fieldnotes.domain.sources import ACTIVE_JOBS
+from fieldnotes.ingestion.pdf import database_scope, discard_container, extract_pdf
+from fieldnotes.ingestion.pdf_contract import Extraction, ParserFailure
 from fieldnotes.ingestion.text import NORMALIZATION, PIPELINE, canonicalize, digest
 from fieldnotes.persistence.schema import (
     now,
@@ -185,6 +187,7 @@ def claim(engine: Engine, workspace: str | None = None) -> dict[str, Any] | None
                 "original_blob_id": revision["original_blob_id"],
                 "byte_count": revision["byte_count"],
                 "original_sha256": revision["original_sha256"],
+                "kind_source": source["kind"],
             }
     return None
 
@@ -197,7 +200,12 @@ def owns(job: Any, lease: Any) -> bool:
     )
 
 
-def publish(conn: Connection, lease: dict[str, Any], canonical: str) -> bool:
+def publish(conn: Connection, lease: dict[str, Any], canonical: str | Extraction) -> bool:
+    result = (
+        canonical
+        if isinstance(canonical, Extraction)
+        else Extraction(canonical, PIPELINE, NORMALIZATION)
+    )
     source, job = lock_context(conn, lease)
     if not owns(job, lease):
         return False
@@ -216,11 +224,13 @@ def publish(conn: Connection, lease: dict[str, Any], canonical: str) -> bool:
             source_id=job["source_id"],
             id=generation_id,
             revision_id=job["revision_id"],
-            pipeline_version=PIPELINE,
-            normalization_version=NORMALIZATION,
-            canonical_text=canonical,
-            canonical_sha256=digest(canonical.encode()),
-            canonical_length=len(canonical),
+            pipeline_version=result.pipeline,
+            normalization_version=result.normalization,
+            canonical_text=result.text,
+            canonical_sha256=digest(result.text.encode()),
+            canonical_length=len(result.text),
+            page_map=result.pages,
+            extraction_warnings=result.warnings,
             published_at=now(),
         )
     )
@@ -292,18 +302,33 @@ def process_one(
                     },
                 )
         else:
-            # Bounded UTF-8 work does not execute an uploaded format or network
-            # request. PDFs require a separate restricted parser and remain off.
             data = store.get(lease["workspace_id"], lease["original_blob_id"], lease["byte_count"])
             if len(data) != lease["byte_count"] or digest(data) != lease["original_sha256"]:
                 fail(engine, lease, "original_mismatch", False)
                 return True
-            canonical = canonicalize(data, settings.source_max_chars)
+
+            def heartbeat() -> bool:
+                with engine.begin() as conn:
+                    return renew(conn, lease)
+
+            canonical: str | Extraction
+            if lease["kind_source"] == "pdf":
+                canonical = extract_pdf(
+                    data,
+                    heartbeat,
+                    settings.source_max_chars,
+                    lease["lease_token"],
+                    database_scope(engine.url.render_as_string(hide_password=True)),
+                )
+            else:
+                canonical = canonicalize(data, settings.source_max_chars)
             with engine.begin() as conn:
                 if not renew(conn, lease):
                     return True
             with engine.begin() as conn:
                 publish(conn, lease, canonical)
+    except ParserFailure as exc:
+        fail(engine, lease, exc.code, exc.retryable)
     except OSError:
         fail(engine, lease, "original_unavailable", True)
     except DomainError:
@@ -334,4 +359,47 @@ def sweep_orphans(engine: Engine, store: LocalBlobStore, grace_seconds: int = 86
                     removed += 1
                     if removed >= 100:
                         return removed
+    return removed
+
+
+def reap_parsers(engine: Engine) -> int:
+    """Remove abandoned parser containers only for this database, after ownership expires."""
+    import subprocess
+
+    scope = database_scope(engine.url.render_as_string(hide_password=True))
+    try:
+        result = subprocess.run(
+            [
+                "docker",
+                "ps",
+                "-a",
+                "--filter",
+                "label=fieldnotes.parser=pdf-v1",
+                "--filter",
+                "label=fieldnotes.parser_scope=" + scope,
+                "--format",
+                "{{.Names}}",
+            ],
+            capture_output=True,
+            timeout=5,
+            check=True,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return 0
+    with engine.connect() as conn:
+        live = {
+            "fieldnotes-pdf-" + token.replace("-", "")
+            for token in conn.scalars(
+                select(source_jobs.c.lease_token).where(
+                    source_jobs.c.status == "running",
+                    source_jobs.c.lease_expires_at > now(),
+                    source_jobs.c.lease_token.is_not(None),
+                )
+            )
+        }
+    removed = 0
+    for name in result.stdout.decode().splitlines():
+        if name.startswith("fieldnotes-pdf-") and name not in live:
+            discard_container(name)
+            removed += 1
     return removed

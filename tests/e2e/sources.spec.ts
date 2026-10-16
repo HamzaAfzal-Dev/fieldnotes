@@ -35,10 +35,10 @@ async function openSources(page: Page) {
   await expect(
     page.getByRole('heading', { name: 'Your sources.' }),
   ).toBeVisible();
-  await expect(page.getByLabel('Text or Markdown file')).toBeEnabled();
+  await expect(page.getByLabel('Text, Markdown or PDF file')).toBeEnabled();
 }
 async function select(page: Page, title: string, body: string) {
-  await page.getByLabel('Text or Markdown file').setInputFiles({
+  await page.getByLabel('Text, Markdown or PDF file').setInputFiles({
     name: 'synthetic-reading.md',
     mimeType: 'text/markdown',
     buffer: Buffer.from(body),
@@ -162,17 +162,17 @@ test('unsupported files stay unsaved, import drafts require explicit discard, an
 }, testInfo) => {
   await openSources(page);
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.getByLabel('Text or Markdown file').setInputFiles({
+  await page.getByLabel('Text, Markdown or PDF file').setInputFiles({
     name: 'not-a-text.pdf',
     mimeType: 'application/pdf',
-    buffer: Buffer.from('%PDF-1.7 synthetic'),
+    buffer: Buffer.from('invalid synthetic PDF header'),
   });
   await page.getByLabel('Source title').fill('Rejected synthetic PDF');
   await page
     .getByRole('button', { name: 'Import source', exact: true })
     .click();
   await expect(page.getByRole('alert')).toContainText(
-    'PDF capture is not available',
+    'PDF with a valid PDF header',
   );
   await axe(page);
   expect(
@@ -255,4 +255,170 @@ test('mobile reader and delete confirmation restore focus and finish durable era
   await expect(page.getByRole('alert')).toContainText(
     'unavailable or has been deleted',
   );
+});
+
+function pdfFixture(kind: 'reader' | 'encrypted' | 'scanned'): Buffer {
+  const expression =
+    kind === 'reader'
+      ? 'research_pdf(blank_middle=True)'
+      : `unsupported_pdf('${kind}')`;
+  return execFileSync(
+    'uv',
+    [
+      'run',
+      '--project',
+      'services/api',
+      'python',
+      '-c',
+      `import sys; from tests.pdf_fixtures import research_pdf, unsupported_pdf; sys.stdout.buffer.write(${expression})`,
+    ],
+    { stdio: ['ignore', 'pipe', 'pipe'] },
+  );
+}
+
+test('PDF capture reads original pages with pinned provenance, safe text and accessible mobile controls', async ({
+  page,
+}, testInfo) => {
+  await openSources(page);
+  await page.getByLabel('Text, Markdown or PDF file').setInputFiles({
+    name: 'synthetic-paper.pdf',
+    mimeType: 'application/pdf',
+    buffer: pdfFixture('reader'),
+  });
+  await page
+    .getByLabel('Source title')
+    .fill('Synthetic evidence across PDF pages');
+  await submit(page);
+  worker();
+  await expect(
+    page.getByRole('combobox', { name: 'PDF page', exact: true }),
+  ).toHaveValue('1', {
+    timeout: 10000,
+  });
+  await expect(page.getByLabel('Source text')).toContainText('Café');
+  await expect(
+    page.getByText('IMPORTED SOURCE · PDF', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/PDF text may change reading order/),
+  ).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath('pdf-reader-desktop.png'),
+  });
+  await page.route('**/api/v1/workspaces/*/sources/*/text?**', (route) =>
+    route.abort('internetdisconnected'),
+  );
+  await page
+    .getByRole('combobox', { name: 'PDF page', exact: true })
+    .selectOption('3');
+  await expect(page.getByRole('alert')).toContainText(
+    'Reader text could not be loaded',
+  );
+  await expect(
+    page.getByRole('combobox', { name: 'PDF page', exact: true }),
+  ).toHaveValue('1');
+  await expect(page.getByLabel('Source text')).toContainText('Café');
+  await page.unroute('**/api/v1/workspaces/*/sources/*/text?**');
+  await page.getByRole('button', { name: 'Next page', exact: true }).click();
+  await expect(
+    page.getByRole('combobox', { name: 'PDF page', exact: true }),
+  ).toHaveValue('2');
+  await expect(
+    page.getByText(/No text was extracted on this page/),
+  ).toBeVisible();
+  const textRequests: URL[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/text?'))
+      textRequests.push(new URL(request.url()));
+  });
+  await page
+    .getByRole('combobox', { name: 'PDF page', exact: true })
+    .selectOption('3');
+  await expect(page.getByLabel('Source text')).toContainText('Second reading');
+  await expect(page.getByLabel('Source text')).toContainText(
+    '<script>window.injected = true</script>',
+  );
+  expect(await page.locator('.source-text script').count()).toBe(0);
+  await page
+    .getByRole('button', { name: 'Previous page', exact: true })
+    .click();
+  await expect(
+    page.getByRole('combobox', { name: 'PDF page', exact: true }),
+  ).toHaveValue('2');
+  expect(textRequests.length).toBeGreaterThanOrEqual(2);
+  expect(
+    new Set(textRequests.map((url) => url.searchParams.get('generation_id')))
+      .size,
+  ).toBe(1);
+  expect(textRequests[0].searchParams.get('generation_id')).toBeTruthy();
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page
+    .getByRole('combobox', { name: 'PDF page', exact: true })
+    .selectOption('3');
+  await axe(page);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('pdf-reader-mobile.png') });
+  await page.reload();
+  await expect(
+    page.getByRole('combobox', { name: 'PDF page', exact: true }),
+  ).toHaveValue('1');
+  await page
+    .getByRole('button', { name: 'Delete source', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Delete permanently' }).click();
+  worker();
+  await expect(page.getByRole('status')).toContainText(
+    'The stored original and reader text have been cleaned up',
+    { timeout: 10000 },
+  );
+});
+
+test('encrypted, scanned and corrupt PDFs show durable actionable failure states', async ({
+  page,
+}) => {
+  await openSources(page);
+  const cases = [
+    {
+      name: 'encrypted',
+      body: pdfFixture('encrypted'),
+      message: 'This PDF is encrypted.',
+    },
+    {
+      name: 'scanned',
+      body: pdfFixture('scanned'),
+      message: 'This PDF may need OCR',
+    },
+    {
+      name: 'corrupt',
+      body: Buffer.from('%PDF-1.7\ninvalid synthetic body'),
+      message: 'This PDF could not be read safely.',
+    },
+  ];
+  for (const fixture of cases) {
+    await page.getByLabel('Text, Markdown or PDF file').setInputFiles({
+      name: `${fixture.name}.pdf`,
+      mimeType: 'application/pdf',
+      buffer: fixture.body,
+    });
+    await submit(page);
+    worker();
+    await expect(page.getByText(fixture.message, { exact: false })).toBeVisible(
+      { timeout: 10000 },
+    );
+    await expect(
+      page.getByRole('button', { name: 'Retry processing' }),
+    ).toHaveCount(0);
+    await expect(page.getByLabel('Source text')).toHaveCount(0);
+    await page.reload();
+    await expect(
+      page.getByText(fixture.message, { exact: false }),
+    ).toBeVisible();
+    await page
+      .getByRole('link', { name: 'Back to sources', exact: true })
+      .click();
+  }
 });

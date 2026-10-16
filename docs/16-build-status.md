@@ -2,7 +2,7 @@
 
 ## Delivered slice
 
-M0 bootstrap and completed M1 implementation/local acceptance: note save/conflict, organization, connections, deletion, and provider-neutral identity, plus the first M2 UTF-8 capture/reader slice. This is a runnable local application, not an MVP completion claim.
+M0 bootstrap and completed M1 implementation/local acceptance: note save/conflict, organization, connections, deletion, and provider-neutral identity, plus M2 text/PDF capture and immutable readers. This is a runnable local application, not an MVP completion claim.
 
 | Area | Implemented behavior | Remaining gate |
 | --- | --- | --- |
@@ -14,10 +14,10 @@ M0 bootstrap and completed M1 implementation/local acceptance: note save/conflic
 | Connections | Authored directed note-to-note links, optional explanations, incoming/outgoing lists, title-only candidates, scoped cursors, duplicate/retry guards and removal tombstones | Source connections after source capture exists; no generated suggestions or semantic support claims |
 | Library/editor | Responsive library, loaded-title filter, sorting, paging, Markdown textarea/preview, 750 ms autosave, server-confirmed status, offline retry, conflict comparison/copy/reload, navigation guard | Full screen-reader review, dark theme, opted-in local recovery if desired |
 | Providers | Deterministic test fakes; external AI off | Real provider choices, budgets and live evaluation in M3/M4 |
-| Storage | Bounded UTF-8 text/Markdown admission, create-only private originals, durable file/directory writes, integrity-checked original download, source cleanup and orphan grace/sweep | Hosted private object storage/region, account erasure and backup/restore retention |
-| Spikes | Two-page synthetic text PDF extraction with code-point page ranges; actual pgvector distance query with workspace filter; browser two-tab conflict test | PDF paragraph/table/layout quality on representative corpus and sandbox limits; no production parser claim |
-| Worker | Shared note cleanup and leased source ingest/erasure, expiry/renewal/retry/cancel, current-revision/lease-fenced atomic reader publication, periodic orphan sweep | Restricted PDF extraction, chunk/index pipelines and replacement/reprocessing |
-| Sources/reader | Separate imported-source list/capture, honest processing/error states, immutable NFC/LF text generations, generation-pinned code-point segments, safe escaped reader, original download and deletion status | PDF parser/sandbox, lexical search, evidence annotations, source organization/connections |
+| Storage | Bounded text/Markdown/PDF admission, create-only private originals, durable file/directory writes, integrity-checked original download, source cleanup and orphan grace/sweep | Hosted private object storage/region, account erasure and backup/restore retention |
+| Spikes | Two-page synthetic text PDF extraction with code-point page ranges; actual pgvector distance query with workspace filter; browser two-tab conflict test | PDF paragraph/table/layout quality on a representative corpus and hosted execution validation |
+| Worker | Shared note cleanup and leased source ingest/erasure, expiry/renewal/retry/cancel, current-revision/lease-fenced atomic reader publication, periodic orphan sweep | Chunk/index pipelines and replacement/reprocessing |
+| Sources/reader | Separate imported-source list/capture, isolated PDF extraction, honest diagnostics, immutable normalized text/page maps, generation-pinned code-point segments, safe escaped reader, original download and deletion status | Lexical search, evidence annotations, source organization/connections |
 | Delivery | Loopback local app and isolated PostgreSQL test database | Hosting, region, backup/restore, monitoring, retention and private-beta security gates |
 
 ## Check coverage
@@ -34,12 +34,12 @@ Note create retries serialize per actor/workspace. Membership rows also serializ
 
 Browser validation complements server checks; it does not authorize writes. Markdown is escaped/sanitized for preview, raw HTML and arbitrary embedded resources are removed, and quotations/generated writing are not invented. Library title filtering operates only on loaded notes and is labeled accordingly; FN-06 search remains unimplemented.
 
-No FN-01 through FN-13 requirement is marked complete solely from this slice. Full hosted account security, PDF ingestion, annotations/citations, generation, search, export archives, account deletion and restore gates remain outstanding. Initial text-source integrity and deletion are now tested, without claiming those complete product requirements. Citation/deletion-race tests are required when those domains exist, rather than represented by mocks now.
+No FN-01 through FN-13 requirement is marked complete solely from this slice. Full hosted account security, representative PDF extraction quality, annotations/citations, generation, search, export archives, account deletion and restore gates remain outstanding. Initial text-source integrity and deletion are now tested, without claiming those complete product requirements. Citation/deletion-race tests are required when those domains exist, rather than represented by mocks now.
 
 ## Verification recorded for this slice
 
-- `make check`: formatting, Ruff, Svelte/TypeScript, mypy, 86 PostgreSQL/provider/spike/configuration tests, portable documentation/fixtures, Alembic schema drift check, and production build pass.
-- `make e2e`: 24 Chromium workflows pass, including automated axe scans of the library and editor, 320 px reflow, mobile drawer focus trap/restore, offline recovery, and two-tab revision conflicts, organization lifecycle/filtering, stale organization drafts, offline assignment retry, and accessible organization forms. Automated accessibility scans are not a full screen-reader or WCAG conformance assessment.
+- `make check`: formatting, Ruff, Svelte/TypeScript, mypy, 99 PostgreSQL/provider/spike/configuration tests, portable documentation/fixtures, Alembic schema drift check, and production build pass.
+- `make e2e`: 26 Chromium workflows pass, including automated axe scans of the library and editor, 320 px reflow, mobile drawer focus trap/restore, offline recovery, and two-tab revision conflicts, organization lifecycle/filtering, stale organization drafts, offline assignment retry, and accessible organization forms. Automated accessibility scans are not a full screen-reader or WCAG conformance assessment.
 - `make worker-check`: database connectivity passes. Note cleanup and leased source ingest/erasure execute through the shared worker and are covered by integration/browser tests.
 - Built Node server smoke test: HTTP 200, expected nonce-based CSP, and no browser runtime errors. A production reverse proxy and hosted identity remain unverified.
 - Resolved database runtime: PostgreSQL 17.10 with pgvector 0.8.2. Local checks ran on Node 26.12.0 and Python 3.13.16. CI is configured for Node 24, but has not run on a remote repository.
@@ -81,4 +81,14 @@ The shared worker uses fresh 30-second leases, rechecks active membership/curren
 
 Twenty-one new backend tests cover admission/content/size/quota, each route's authorization, cross-generation denial, lease expiry/reclaim/renewal, simultaneous claims, cancellation/retry, rollback, integrity failures, immutable permissions/FKs, membership revocation, deletion during processing and orphan recovery. Four new browser workflows cover capture/reader/original download, lost-response idempotency, cancellation/retry, segment pagination, escaped script text, unsupported-file recovery, unsent selection protection, 320 px reflow, axe scans, deletion focus/restore and durable cleanup. Screenshots use synthetic material and remain ignored local artifacts.
 
-M2 remains open: restricted PDF extraction and useful corrupt/encrypted/scanned states, chunk publication/lexical search, stable evidence annotations integrated with notes, source organization/connections and replacement/reprocessing. The current one-original/one-ingest-job shape is deliberately bounded and must evolve before replacement or multiple pipelines. API and worker must share the same private blob root. No hosted storage vendor or retention policy has been selected. See [ADR 0009](../decisions/0009-text-capture-and-reader.md).
+Restricted PDF extraction and useful corrupt/encrypted/scanned states are now implemented below. M2 remains open: chunk publication/lexical search, stable evidence annotations integrated with notes, source organization/connections and replacement/reprocessing. The current one-original/one-ingest-job shape is deliberately bounded and must evolve before replacement or multiple pipelines. API and worker must share the same private blob root. No hosted storage vendor or retention policy has been selected. See [ADR 0009](../decisions/0009-text-capture-and-reader.md).
+
+## Second M2 slice: restricted PDF extraction and page reading
+
+PDF admission now checks the file header and records the original/job without parsing in the API. The shared worker streams one original into a separate read-only, non-root container with no network, application mounts or secrets. Memory/CPU/process/temp/output/deadline limits are enforced and tested against real containers. Runtime/image absence fails safely with durable retry state. Heartbeats stop cancelled/revoked/deleted work, and the normal publication fence stays authoritative. Separate create/start handling and a database-scoped lease reaper cover never-started orphan containers after worker failure.
+
+The reader navigates immutable one-based original pages with exact post-normalization code-point ranges, warns about layout/reading-order/table limitations, and identifies empty or unmapped text. Encrypted, scanned/effectively empty, corrupt and oversized documents have actionable durable failures without partial publication. Existing attachment download and source cleanup cover PDF originals and page metadata. There is no inline active PDF view or OCR.
+
+Thirteen additional backend tests cover the container boundary, real resource/time limits, synthetic multicolumn/table/code/ligature/footer content, Unicode offsets, failures, running deletion and orphan recovery. Two browser workflows add page controls, blank-page notices, pinned generations, escaped scripts, mobile axe/reflow, PDF erasure and persistent encrypted/scanned/corrupt states. The original 86 backend and 24 browser workflows remain in the suite. See [ADR 0010](../decisions/0010-restricted-pdf-reader.md) for exact budgets, compatibility and limits.
+
+M2 still needs chunk publication/lexical search, evidence annotations integrated with notes, source organization/connections and replacement/reprocessing. Synthetic extraction checks do not establish representative scientific-layout quality. Hosted storage, execution host, region and retention remain open before private data.

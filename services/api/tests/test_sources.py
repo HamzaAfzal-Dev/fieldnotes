@@ -108,7 +108,7 @@ def test_capture_process_read_ranges_and_original_provenance(tenant: dict[str, A
 @pytest.mark.parametrize(
     "filename,data,media,status",
     [
-        ("reading.pdf", b"%PDF-1.7", "application/pdf", 415),
+        ("reading.pdf", b"not a PDF", "application/pdf", 415),
         ("reading.txt", b"%PDF-1.7", "text/plain", 415),
         ("reading.txt", b"\x89PNG\x00", "text/plain", 415),
         ("reading.txt", b"\xff\xfe", "text/plain", 415),

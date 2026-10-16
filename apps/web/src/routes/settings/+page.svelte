@@ -55,21 +55,23 @@
   <section class="settings-section">
     <h2>Imported sources</h2>
     <p>
-      UTF-8 text and Markdown originals are stored privately on the API and
+      Text, Markdown and PDF originals are stored privately on the API and
       worker's configured local disk. The reader preserves an immutable,
-      normalized text generation in PostgreSQL. Sources are separate from your
-      authored notes. They are not indexed for search in this slice. Deleting a
-      source hides it immediately, then the worker removes its original and
-      reader text. A content-free retry record remains.
+      normalized text generation in PostgreSQL. PDF extraction runs in a
+      restricted local container and may change reading order; OCR is
+      unavailable. Sources are separate from your authored notes. They are not
+      indexed for search in this slice. Deleting a source hides it immediately,
+      then the worker removes its original and reader text. A content-free retry
+      record remains.
     </p>
   </section>
   <section class="settings-section">
     <h2>What comes next</h2>
     <p>
-      PDF capture, source connections, evidence search, exports, and account
-      erasure are planned and are not available in this slice. Hosting, data
-      region, backups, retention, and an identity provider must be configured
-      before accepting private data.
+      Source connections, evidence search, exports, and account erasure are
+      planned and are not available in this slice. Hosting, data region,
+      backups, retention, and an identity provider must be configured before
+      accepting private data.
     </p>
     <a href="/library" class="text-button"
       >Return to your notes <ArrowUpRight aria-hidden="true" size={16} /></a

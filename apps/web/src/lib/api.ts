@@ -148,7 +148,7 @@ export const deletionSchema = z.object({
 export const sourceSchema = z.object({
   id: z.string(),
   title: z.string(),
-  kind: z.enum(['text', 'markdown']),
+  kind: z.enum(['text', 'markdown', 'pdf']),
   current_revision_id: z.string(),
   active_generation_id: z.string().nullable(),
   filename: z.string(),
@@ -182,4 +182,15 @@ export const sourceTextSchema = z.object({
   end_char: z.number(),
   total_chars: z.number(),
   has_more: z.boolean(),
+  page_number: z.number().nullable(),
+  page_start_char: z.number(),
+  pages: z.array(
+    z.object({
+      page: z.number(),
+      start_char: z.number(),
+      end_char: z.number(),
+      empty: z.boolean(),
+    }),
+  ),
+  warnings: z.array(z.string()),
 });

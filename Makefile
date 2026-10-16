@@ -1,10 +1,12 @@
-.PHONY: setup infra migrate seed dev api web check format format-check lint typecheck test test-db e2e build worker worker-once worker-check sweep-blobs docs-check migration-check
+.PHONY: setup infra migrate seed dev api web check format format-check lint typecheck test test-db e2e build worker worker-once worker-check sweep-blobs parser-build docs-check migration-check
 setup:
 	bun install --frozen-lockfile
 	uv sync --project services/api --locked
-	$(MAKE) infra migrate seed
+	$(MAKE) infra parser-build migrate seed
 infra:
 	docker compose -f infra/compose.yml up -d --wait
+parser-build:
+	uv run --project services/api python -m fieldnotes.ingestion.build_parser
 migrate:
 	cd services/api && uv run alembic upgrade head
 seed:

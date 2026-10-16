@@ -2088,3 +2088,29 @@ main:focus {
   gap: 6px;
   min-height: 32px;
 }
+
+.pdf-pages {
+  flex-direction: row;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-top: 24px;
+}
+.pdf-page-picker {
+  font-size: 13px;
+  display: grid;
+  gap: 6px;
+}
+.pdf-pages select {
+  background: var(--paper);
+  color: inherit;
+  border: 1px solid #c5c9bf;
+  padding: 10px;
+  border-radius: 3px;
+}
+.source-extraction-warning {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 12px;
+  max-width: 75ch;
+}
