@@ -21,6 +21,7 @@ from fieldnotes.persistence.schema import (
     workspaces,
 )
 from fieldnotes.providers.blobs import LocalBlobStore
+from fieldnotes.retrieval.indexing import publish_index
 
 LEASE_SECONDS = 30
 MAX_ATTEMPTS = 3
@@ -92,6 +93,7 @@ def settle(conn: Connection, job: Any, status: str, code: str | None = None) -> 
                 sources.c.workspace_id == job["workspace_id"],
                 sources.c.id == job["source_id"],
                 sources.c.deleted_at.is_(None),
+                sources.c.current_job_id == job["id"],
             )
             .values(
                 processing_state=status if status != "succeeded" else "readable_pending_index",
@@ -105,6 +107,7 @@ def current(source: Any, job: Any) -> bool:
         not job["access_denied"]
         and source["deleted_at"] is None
         and source["current_revision_id"] == job["revision_id"]
+        and source["current_job_id"] == job["id"]
     )
 
 
@@ -187,7 +190,17 @@ def claim(engine: Engine, workspace: str | None = None) -> dict[str, Any] | None
                 "original_blob_id": revision["original_blob_id"],
                 "byte_count": revision["byte_count"],
                 "original_sha256": revision["original_sha256"],
-                "kind_source": source["kind"],
+                "kind_source": "pdf" if revision["media_type"] == "application/pdf" else "text",
+                "originals": list(
+                    conn.scalars(
+                        select(source_revisions.c.original_blob_id).where(
+                            source_revisions.c.workspace_id == job["workspace_id"],
+                            source_revisions.c.source_id == job["source_id"],
+                        )
+                    )
+                )
+                if job["kind"] == "cleanup"
+                else [],
             }
     return None
 
@@ -217,30 +230,53 @@ def publish(conn: Connection, lease: dict[str, Any], canonical: str | Extraction
             "access_revoked" if job["access_denied"] else "source_superseded",
         )
         return False
-    generation_id = uid()
-    conn.execute(
-        insert(source_generations).values(
-            workspace_id=job["workspace_id"],
-            source_id=job["source_id"],
-            id=generation_id,
-            revision_id=job["revision_id"],
-            pipeline_version=result.pipeline,
-            normalization_version=result.normalization,
-            canonical_text=result.text,
-            canonical_sha256=digest(result.text.encode()),
-            canonical_length=len(result.text),
-            page_map=result.pages,
-            extraction_warnings=result.warnings,
-            published_at=now(),
+    with conn.begin_nested() as publication:
+        generation_id = uid()
+        conn.execute(
+            insert(source_generations).values(
+                workspace_id=job["workspace_id"],
+                source_id=job["source_id"],
+                id=generation_id,
+                revision_id=job["revision_id"],
+                pipeline_version=result.pipeline,
+                normalization_version=result.normalization,
+                canonical_text=result.text,
+                canonical_sha256=digest(result.text.encode()),
+                canonical_length=len(result.text),
+                page_map=result.pages,
+                extraction_warnings=result.warnings,
+                published_at=now(),
+            )
         )
-    )
-    conn.execute(
-        update(sources)
-        .where(sources.c.workspace_id == job["workspace_id"], sources.c.id == job["source_id"])
-        .values(active_generation_id=generation_id)
-    )
-    settle(conn, job, "succeeded")
-    return True
+        if source["active_generation_id"]:
+            publish_index(
+                conn,
+                "source",
+                job["workspace_id"],
+                job["source_id"],
+                generation_id,
+                result.text,
+                result.pages,
+            )
+        conn.execute(
+            update(sources)
+            .where(sources.c.workspace_id == job["workspace_id"], sources.c.id == job["source_id"])
+            .values(active_generation_id=generation_id)
+        )
+        settle(conn, job, "succeeded")
+        if source["active_generation_id"]:
+            conn.execute(
+                update(sources)
+                .where(
+                    sources.c.workspace_id == job["workspace_id"], sources.c.id == job["source_id"]
+                )
+                .values(processing_state="ready")
+            )
+        # Index building is bounded, but may still outlive a lease on a slow database.
+        if not owns(job, lease):
+            publication.rollback()
+            return False
+        return True
 
 
 def renew(conn: Connection, lease: dict[str, Any]) -> bool:
@@ -291,7 +327,8 @@ def process_one(
         return False
     try:
         if lease["kind"] == "cleanup":
-            store.remove(lease["workspace_id"], lease["original_blob_id"])
+            for blob_id in lease["originals"]:
+                store.remove(lease["workspace_id"], blob_id)
             with engine.begin() as conn:
                 conn.execute(
                     text("SELECT public.finish_source_cleanup(:space, :job, :token)"),

@@ -172,7 +172,7 @@ def index_one(engine: Engine, kind: Kind, workspace: str | None = None) -> bool:
             data["canonical_text" if kind == "source" else "markdown_body"],
             data["page_map"] if kind == "source" else None,
         )
-        if kind == "source":
+        if kind == "source" and row["processing_state"] == "readable_pending_index":
             conn.execute(
                 update(sources)
                 .where(sources.c.workspace_id == candidate.workspace_id, sources.c.id == row["id"])

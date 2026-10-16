@@ -2,7 +2,7 @@
 
 ## Delivered slice
 
-M0 bootstrap and completed M1 implementation/local acceptance: note save/conflict, organization, connections, deletion, and provider-neutral identity, plus M2 text/PDF capture, immutable readers, lexical search, source annotations and source organization/connections. This is a runnable local application, not an MVP completion claim.
+M0 bootstrap and completed M1 implementation/local acceptance: note save/conflict, organization, connections, deletion, and provider-neutral identity, plus completed M2 local capture-to-evidence workflows, immutable source replacement/reprocessing and pinned original history. This is a runnable local application, not an MVP completion claim.
 
 | Area | Implemented behavior | Remaining gate |
 | --- | --- | --- |
@@ -16,8 +16,8 @@ M0 bootstrap and completed M1 implementation/local acceptance: note save/conflic
 | Providers | Deterministic test fakes; external AI off | Real provider choices, budgets and live evaluation in M3/M4 |
 | Storage | Bounded text/Markdown/PDF admission, create-only private originals, durable file/directory writes, integrity-checked original download, source cleanup and orphan grace/sweep | Hosted private object storage/region, account erasure and backup/restore retention |
 | Spikes | Two-page synthetic text PDF extraction with code-point page ranges; actual pgvector distance query with workspace filter; browser two-tab conflict test | PDF paragraph/table/layout quality on a representative corpus and hosted execution validation |
-| Worker | Shared note cleanup and leased source ingest/erasure, expiry/renewal/retry/cancel, current-revision/lease-fenced atomic reader publication, periodic orphan sweep, atomic source/note index reconciliation and expired search snapshot cleanup | Semantic pipelines and replacement/reprocessing |
-| Sources/reader | Separate imported-source list/capture, isolated PDF extraction, honest diagnostics, immutable normalized text/page maps, generation-pinned code-point segments, safe escaped reader, original download and deletion status | Replacement/reprocessing |
+| Worker | Shared note cleanup and leased source ingest/erasure, expiry/renewal/retry/cancel, current-revision/lease-fenced atomic reader publication, periodic orphan sweep, atomic source/note index reconciliation and expired search snapshot cleanup | Semantic pipelines |
+| Sources/reader | Separate imported-source list/capture, isolated PDF extraction, honest diagnostics, immutable normalized text/page maps, generation-pinned code-point segments, safe escaped reader, original history/downloads, replacement/reprocessing and deletion status | Hosted acceptance and portable export |
 | Search/evidence | PostgreSQL keyword search over active sources/current authored notes, scoped type/label/source filters, stable bounded cursor pages, exact immutable passage views and old-version labels | Semantic/hybrid retrieval, generated citations and representative quality evaluation |
 | Delivery | Loopback local app and isolated PostgreSQL test database | Hosting, region, backup/restore, monitoring, retention and private-beta security gates |
 
@@ -39,8 +39,8 @@ No FN-01 through FN-13 requirement is marked complete solely from this slice. Fu
 
 ## Verification recorded for this slice
 
-- `make check`: formatting, Ruff, Svelte/TypeScript, mypy, 131 PostgreSQL/provider/spike/configuration tests, portable documentation/fixtures, Alembic schema drift check, and production build pass.
-- `make e2e`: 35 Chromium workflows pass, including automated axe scans of the library and editor, 320 px reflow, mobile drawer focus trap/restore, offline recovery, and two-tab revision conflicts, organization lifecycle/filtering, stale organization drafts, offline assignment retry, and accessible organization forms. Automated accessibility scans are not a full screen-reader or WCAG conformance assessment.
+- `make check`: formatting, Ruff, Svelte/TypeScript, mypy, 143 PostgreSQL/provider/spike/configuration tests, portable documentation/fixtures, Alembic schema drift check, and production build pass.
+- `make e2e`: 39 Chromium workflows pass, including automated axe scans of the library and editor, 320 px reflow, mobile drawer focus trap/restore, offline recovery, and two-tab revision conflicts, organization lifecycle/filtering, stale organization drafts, offline assignment retry, and accessible organization forms. Automated accessibility scans are not a full screen-reader or WCAG conformance assessment.
 - `make worker-check`: database connectivity passes. Note cleanup and leased source ingest/erasure execute through the shared worker and are covered by integration/browser tests.
 - Built Node server smoke test: HTTP 200, expected nonce-based CSP, and no browser runtime errors. A production reverse proxy and hosted identity remain unverified.
 - Resolved database runtime: PostgreSQL 17.10 with pgvector 0.8.2. Local checks ran on Node 26.12.0 and Python 3.13.16. CI is configured for Node 24, but has not run on a remote repository.
@@ -82,7 +82,7 @@ The shared worker uses fresh 30-second leases, rechecks active membership/curren
 
 Twenty-one new backend tests cover admission/content/size/quota, each route's authorization, cross-generation denial, lease expiry/reclaim/renewal, simultaneous claims, cancellation/retry, rollback, integrity failures, immutable permissions/FKs, membership revocation, deletion during processing and orphan recovery. Four new browser workflows cover capture/reader/original download, lost-response idempotency, cancellation/retry, segment pagination, escaped script text, unsupported-file recovery, unsent selection protection, 320 px reflow, axe scans, deletion focus/restore and durable cleanup. Screenshots use synthetic material and remain ignored local artifacts.
 
-Restricted PDF extraction and useful corrupt/encrypted/scanned states are now implemented below. M2 remains open: replacement/reprocessing. The current one-original/one-ingest-job shape is deliberately bounded and must evolve before replacement or multiple pipelines. API and worker must share the same private blob root. No hosted storage vendor or retention policy has been selected. See [ADR 0009](../decisions/0009-text-capture-and-reader.md).
+Restricted PDF extraction and useful corrupt/encrypted/scanned states are now implemented below. The sixth slice below extends the initial one-original/one-ingest-job shape to retained revisions and separate extraction runs. API and worker must share the same private blob root. No hosted storage vendor or retention policy has been selected. See [ADR 0009](../decisions/0009-text-capture-and-reader.md).
 
 ## Second M2 slice: restricted PDF extraction and page reading
 
@@ -92,7 +92,7 @@ The reader navigates immutable one-based original pages with exact post-normaliz
 
 Thirteen additional backend tests cover the container boundary, real resource/time limits, synthetic multicolumn/table/code/ligature/footer content, Unicode offsets, failures, running deletion and orphan recovery. Two browser workflows add page controls, blank-page notices, pinned generations, escaped scripts, mobile axe/reflow, PDF erasure and persistent encrypted/scanned/corrupt states. The original 86 backend and 24 browser workflows remain in the suite. See [ADR 0010](../decisions/0010-restricted-pdf-reader.md) for exact budgets, compatibility and limits.
 
-M2 still needs replacement/reprocessing. Synthetic extraction checks do not establish representative scientific-layout quality. Hosted storage, execution host, region and retention remain open before private data.
+Replacement/reprocessing is implemented in the sixth slice below. Synthetic extraction checks do not establish representative scientific-layout quality. Hosted storage, execution host, region and retention remain open before private data.
 
 ## Third M2 slice: lexical search and immutable passages
 
@@ -102,7 +102,7 @@ T08 is implemented locally. The shared worker reconciles current readable source
 
 Thirteen new backend tests cover exact Unicode/page provenance, phrase/title/body/operator matching, empty notes, filters, cross-workspace denial, revocation, concurrent indexers, rollback/failure independence, delete versus publication, derived erasure, current-version rechecks and cursor scope/stability/expiry/caps. Three browser workflows cover exact escaped evidence, old revision labels, source generation links, filters/pagination, offline recovery, sign-out clearing, axe and 320 px reflow. A fresh temporary database migrated from zero through `0008` and passed schema drift checks, then was removed. See [ADR 0011](../decisions/0011-lexical-search-and-evidence.md) for query language, chunking and bounded-result limitations.
 
-Source annotations are added below. Replacement/reprocessing remain in M2; M2 is not complete. Semantic/hybrid retrieval and measured retrieval quality remain M3.
+Source annotations are added below. Replacement/reprocessing is implemented in the sixth slice below. Semantic/hybrid retrieval and measured retrieval quality remain M3.
 
 ## Fourth M2 slice: source annotations and note evidence
 
@@ -110,7 +110,7 @@ Exact quotations can now be selected or entered from a readable source or import
 
 Idempotency and explicit retry/discard protect lost-response creates; commentary conflicts preserve local drafts. Source deletion clears quote/context/commentary in the visibility transaction and leaves only unavailable markers in note evidence. Note deletion detaches references while preserving source annotations. Removed content cannot return through old creation keys. Ten new PostgreSQL tests cover these contracts, Unicode/page/range identity, raw FK/anchor guards, scoped pagination/candidate privacy, rollback, authorization/revocation and deletion/edit races. Three browser workflows cover keyboard/selection entry, Unicode occurrence selection, note integration, highlighted pinned reading, lost-response recovery, stale commentary, deletion redaction, axe and 320 px reflow. Fresh migration and drift checks cover `0009`. See [ADR 0012](../decisions/0012-source-annotations-and-note-evidence.md).
 
-T09’s local annotation and note-reference behavior is implemented. M2 still needs replacement/reprocessing; M2 is not complete. Semantic retrieval and generated claims/citations remain later milestones.
+T09’s local annotation and note-reference behavior is implemented. The sixth slice below completes local replacement/reprocessing acceptance. Semantic retrieval and generated claims/citations remain later milestones.
 
 ## Fifth M2 slice: source organization and connections
 
@@ -120,4 +120,10 @@ A separate Source connections panel adds authored source→source, source→note
 
 Nine additional PostgreSQL tests cover scope/Origin/revocation, metadata conflicts, assignment rollback, label removal and deletion races, source and search filters, cursor rechecks, typed FK/check/tombstone boundaries, concurrent duplicate creation, title-only candidates and scoped source/link pagination. Three browser workflows cover source assignment/list/search, stale selections, source/note backlinks/navigation, source→source lost-response retry, escaped text, axe and 320 px reflow. Fresh migration/drift checks cover `0010`. See [ADR 0013](../decisions/0013-source-organization-and-connections.md).
 
-Next: source replacement/reprocessing with immutable old evidence and correctly pinned original downloads. M2 remains in progress.
+The sixth slice below adds source replacement/reprocessing with immutable old evidence and correctly pinned original downloads.
+
+## Sixth M2 slice: source replacement and reprocessing
+
+Source identity, labels, authored links and note-attached quotations survive original replacement and repeat extraction. New jobs have distinct identities and stale worker/cancel fences. Current source revision and active reader are separate: old reader/search remains usable until complete replacement reader/index publication; failure preserves prior capabilities. Reader/history links download the original pinned to each revision, including earlier PDF pages after a text replacement. Deletion removes all retained originals, generations and indexes through resumable cleanup.
+
+Twelve added PostgreSQL tests and four browser workflows exercise evidence/original continuity, atomic search switch, repeat extraction/replay, stale publication, conflict/draft recovery, revision/PDF provenance, pagination, quota/rollback, all-original cleanup and authorization/deletion races. M2 implementation and local acceptance are complete for the bounded synthetic scope; see [M2 acceptance](18-m2-acceptance.md) and [ADR 0014](../decisions/0014-source-replacement-and-reprocessing.md). M3 begins with versioned embedding profiles and retrieval evaluation; no external provider is selected.

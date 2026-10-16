@@ -11,6 +11,7 @@ from fieldnotes.domain.source_links import hide_endpoint
 from fieldnotes.ingestion.text import canonicalize, digest
 from fieldnotes.persistence.schema import (
     now,
+    source_changes,
     source_collections,
     source_generations,
     source_imports,
@@ -104,7 +105,7 @@ def source_query(workspace: str) -> Any:
             and_(
                 sources.c.workspace_id == source_jobs.c.workspace_id,
                 sources.c.id == source_jobs.c.source_id,
-                source_jobs.c.kind == "ingest",
+                source_jobs.c.id == sources.c.current_job_id,
             ),
         )
         .where(sources.c.workspace_id == workspace, sources.c.deleted_at.is_(None))
@@ -116,6 +117,8 @@ def source_summary(row: Any) -> dict[str, Any]:
     result.pop("deleted_at", None)
     result["state_label"] = STATE_LABELS[result["processing_state"]]
     result["processing"] = result["job_status"] in ACTIVE_JOBS
+    if result["active_generation_id"] and result["processing"]:
+        result["state_label"] = "Updating · " + result["state_label"]
     result["can_retry"] = (
         result["job_status"] in {"failed", "cancelled"}
         and result["error_code"] not in TERMINAL_ERRORS
@@ -133,21 +136,9 @@ def read_source(conn: Connection, workspace: str, source_id: str) -> dict[str, A
     return source_summary(row)
 
 
-def admit_source(
-    conn: Connection,
-    store: LocalBlobStore,
-    settings: Settings,
-    actor: str,
-    workspace: str,
-    title: str,
-    filename: str,
-    media_type: str,
-    data: bytes,
-    key: str | None,
-) -> dict[str, Any]:
-    lock_workspace(conn, actor, workspace)
-    if not key:
-        raise DomainError(400, "idempotency_key_required")
+def validate_upload(
+    settings: Settings, title: str, filename: str, media_type: str, data: bytes
+) -> tuple[str, bool]:
     if (
         not title.strip()
         or len(title) > 300
@@ -174,6 +165,55 @@ def admit_source(
             raise DomainError(415, "unsupported_type")
     else:
         canonicalize(data, settings.source_max_chars)
+    return extension, is_pdf
+
+
+def check_capacity(
+    conn: Connection, settings: Settings, workspace: str, byte_count: int, excluding_job: str = ""
+) -> None:
+    pending = (
+        conn.scalar(
+            select(func.count())
+            .select_from(source_jobs)
+            .where(
+                source_jobs.c.workspace_id == workspace,
+                source_jobs.c.kind == "ingest",
+                source_jobs.c.status.in_(ACTIVE_JOBS),
+                source_jobs.c.id != excluding_job,
+            )
+        )
+        or 0
+    )
+    used = (
+        conn.scalar(
+            select(func.coalesce(func.sum(source_revisions.c.byte_count), 0)).where(
+                source_revisions.c.workspace_id == workspace
+            )
+        )
+        or 0
+    )
+    if pending >= settings.source_pending_limit:
+        raise DomainError(429, "import_queue_full")
+    if used + byte_count > settings.source_workspace_bytes:
+        raise DomainError(409, "source_storage_limit")
+
+
+def admit_source(
+    conn: Connection,
+    store: LocalBlobStore,
+    settings: Settings,
+    actor: str,
+    workspace: str,
+    title: str,
+    filename: str,
+    media_type: str,
+    data: bytes,
+    key: str | None,
+) -> dict[str, Any]:
+    lock_workspace(conn, actor, workspace)
+    if not key:
+        raise DomainError(400, "idempotency_key_required")
+    extension, is_pdf = validate_upload(settings, title, filename, media_type, data)
     fingerprint = digest(json.dumps([title, filename, digest(data)], ensure_ascii=False).encode())
     previous = (
         conn.execute(
@@ -190,30 +230,7 @@ def admit_source(
         if previous["payload_hash"] != fingerprint:
             raise DomainError(409, "idempotency_conflict")
         return read_source(conn, workspace, previous["source_id"])
-    pending = (
-        conn.scalar(
-            select(func.count())
-            .select_from(source_jobs)
-            .where(
-                source_jobs.c.workspace_id == workspace,
-                source_jobs.c.kind == "ingest",
-                source_jobs.c.status.in_(ACTIVE_JOBS),
-            )
-        )
-        or 0
-    )
-    used = (
-        conn.scalar(
-            select(func.coalesce(func.sum(source_revisions.c.byte_count), 0)).where(
-                source_revisions.c.workspace_id == workspace
-            )
-        )
-        or 0
-    )
-    if pending >= settings.source_pending_limit:
-        raise DomainError(429, "import_queue_full")
-    if used + len(data) > settings.source_workspace_bytes:
-        raise DomainError(409, "source_storage_limit")
+    check_capacity(conn, settings, workspace, len(data))
     source_id, revision_id, blob_id, job_id, timestamp = uid(), uid(), uid(), uid(), now()
     # The bounded local write and commit share the workspace lock with orphan
     # sweeping. An uploaded object with a rolled-back transaction is reclaimed later.
@@ -226,6 +243,7 @@ def admit_source(
             kind="pdf" if is_pdf else "markdown" if extension == "md" else "text",
             metadata_revision=uid(),
             current_revision_id=revision_id,
+            current_job_id=job_id,
             processing_state="queued",
             created_at=timestamp,
             updated_at=timestamp,
@@ -364,6 +382,7 @@ def delete_source(
             title="",
             current_revision_id=None,
             active_generation_id=None,
+            current_job_id=None,
             processing_state="deleted",
             deleted_at=timestamp,
         )
@@ -454,7 +473,19 @@ def read_text(
     generation_id = generation_id or source["active_generation_id"]
     row = (
         conn.execute(
-            select(source_generations).where(
+            select(
+                source_generations,
+                source_revisions.c.filename,
+                source_revisions.c.media_type,
+                source_revisions.c.original_sha256,
+            )
+            .join(
+                source_revisions,
+                (source_revisions.c.workspace_id == source_generations.c.workspace_id)
+                & (source_revisions.c.source_id == source_generations.c.source_id)
+                & (source_revisions.c.id == source_generations.c.revision_id),
+            )
+            .where(
                 source_generations.c.workspace_id == workspace,
                 source_generations.c.source_id == source_id,
                 source_generations.c.id == generation_id,
@@ -480,6 +511,9 @@ def read_text(
         raise DomainError(416, "range_unavailable")
     end = min(start + limit, range_end)
     return {
+        "filename": row["filename"],
+        "media_type": row["media_type"],
+        "original_sha256": row["original_sha256"],
         "generation_id": row["id"],
         "revision_id": row["revision_id"],
         "canonical_sha256": row["canonical_sha256"],
@@ -494,3 +528,127 @@ def read_text(
         "page_start_char": page["start_char"] if page else 0,
         "warnings": [WARNING_LABELS[code] for code in row["extraction_warnings"]],
     }
+
+
+def change_source(
+    conn: Connection,
+    store: LocalBlobStore,
+    settings: Settings,
+    actor: str,
+    workspace: str,
+    source_id: str,
+    expected: str | None,
+    key: str | None,
+    replacement: tuple[str, str, bytes] | None = None,
+) -> dict[str, Any]:
+    lock_workspace(conn, actor, workspace)
+    source = read_source(conn, workspace, source_id)
+    if not key:
+        raise DomainError(400, "idempotency_key_required")
+    fingerprint = digest(
+        json.dumps(
+            [
+                source_id,
+                expected,
+                "replace" if replacement else "reprocess",
+                [replacement[0], replacement[1], digest(replacement[2])] if replacement else None,
+            ]
+        ).encode()
+    )
+    previous = (
+        conn.execute(
+            select(source_changes).where(
+                source_changes.c.workspace_id == workspace,
+                source_changes.c.actor_id == actor,
+                source_changes.c.key == key,
+            )
+        )
+        .mappings()
+        .first()
+    )
+    if previous:
+        if previous["payload_hash"] != fingerprint:
+            raise DomainError(409, "idempotency_conflict")
+        return source
+    check_revision(source["current_revision_id"], expected)
+    if not replacement and source["processing"]:
+        raise DomainError(409, "source_processing")
+    revision_id, job_id, timestamp = source["current_revision_id"], uid(), now()
+    kind = source["kind"]
+    if replacement:
+        filename, media_type, data = replacement
+        extension, is_pdf = validate_upload(settings, source["title"], filename, media_type, data)
+        check_capacity(conn, settings, workspace, len(data), source["job_id"])
+        revision_id, blob_id = uid(), uid()
+        store.put(workspace, blob_id, data)
+        kind = "pdf" if is_pdf else "markdown" if extension == "md" else "text"
+        conn.execute(
+            insert(source_revisions).values(
+                workspace_id=workspace,
+                source_id=source_id,
+                id=revision_id,
+                original_blob_id=blob_id,
+                original_sha256=digest(data),
+                byte_count=len(data),
+                filename=filename,
+                media_type="application/pdf"
+                if is_pdf
+                else "text/markdown"
+                if extension == "md"
+                else "text/plain",
+                created_by=actor,
+                captured_at=timestamp,
+            )
+        )
+    else:
+        check_capacity(conn, settings, workspace, 0)
+    conn.execute(
+        update(source_jobs)
+        .where(
+            source_jobs.c.workspace_id == workspace,
+            source_jobs.c.id == source["job_id"],
+            source_jobs.c.status.in_(ACTIVE_JOBS),
+        )
+        .values(
+            status="cancelled",
+            lease_token=None,
+            lease_expires_at=None,
+            error_code="source_superseded",
+            completed_at=timestamp,
+        )
+    )
+    conn.execute(
+        insert(source_jobs).values(
+            workspace_id=workspace,
+            id=job_id,
+            source_id=source_id,
+            revision_id=revision_id,
+            cutoff_revision_id=revision_id,
+            actor_id=actor,
+            kind="ingest",
+            status="queued",
+            next_attempt_at=timestamp,
+            created_at=timestamp,
+        )
+    )
+    conn.execute(
+        update(sources)
+        .where(sources.c.workspace_id == workspace, sources.c.id == source_id)
+        .values(
+            current_revision_id=revision_id,
+            current_job_id=job_id,
+            kind=kind,
+            processing_state="queued",
+            updated_at=timestamp,
+        )
+    )
+    conn.execute(
+        insert(source_changes).values(
+            workspace_id=workspace,
+            actor_id=actor,
+            key=key,
+            payload_hash=fingerprint,
+            source_id=source_id,
+        )
+    )
+    return read_source(conn, workspace, source_id)

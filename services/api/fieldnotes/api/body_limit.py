@@ -18,7 +18,9 @@ class BodyLimitMiddleware:
         limit = (
             self.upload_limit
             if scope["method"] == "POST"
-            and re.fullmatch(r"/api/v1/workspaces/[^/]+/imports", scope["path"])
+            and re.fullmatch(
+                r"/api/v1/workspaces/[^/]+/(imports|sources/[^/]+/revisions)", scope["path"]
+            )
             else self.limit
         )
         with SpooledTemporaryFile(max_size=65536, mode="w+b") as buffer:

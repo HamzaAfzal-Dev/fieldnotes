@@ -1,10 +1,11 @@
 from collections.abc import Callable
+from datetime import datetime
 from typing import Annotated, Any, cast
 from urllib.parse import quote
 
 from fastapi import APIRouter, Header, Query, Request, Response
 from itsdangerous import BadSignature, URLSafeSerializer
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, literal, select, tuple_
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 
@@ -21,6 +22,7 @@ from fieldnotes.domain.organization import (
 from fieldnotes.domain.sources import (
     admit_source,
     change_processing,
+    change_source,
     delete_source,
     job_summary,
     read_source,
@@ -29,7 +31,13 @@ from fieldnotes.domain.sources import (
     source_summary,
 )
 from fieldnotes.ingestion.text import digest
-from fieldnotes.persistence.schema import source_collections, source_revisions, source_tags, sources
+from fieldnotes.persistence.schema import (
+    source_collections,
+    source_generations,
+    source_revisions,
+    source_tags,
+    sources,
+)
 from fieldnotes.providers.blobs import LocalBlobStore
 
 
@@ -58,6 +66,45 @@ def sources_router(
         workspace_id: str,
         idempotency_key: Annotated[str | None, Header(max_length=100)] = None,
     ) -> Any:
+        return await receive_upload(request, workspace_id, idempotency_key)
+
+    @router.post("/sources/{source_id}/revisions", status_code=202)
+    async def replace_original(
+        request: Request,
+        workspace_id: str,
+        source_id: str,
+        idempotency_key: Annotated[str | None, Header(max_length=100)] = None,
+        if_match: Annotated[str | None, Header(max_length=100)] = None,
+    ) -> Any:
+        return await receive_upload(request, workspace_id, idempotency_key, source_id, if_match)
+
+    @router.post("/sources/{source_id}/reprocess", status_code=202)
+    def reprocess(
+        request: Request,
+        workspace_id: str,
+        source_id: str,
+        idempotency_key: Annotated[str | None, Header(max_length=100)] = None,
+        if_match: Annotated[str | None, Header(max_length=100)] = None,
+    ) -> Any:
+        with engine.begin() as conn:
+            return change_source(
+                conn,
+                store,
+                config,
+                actor(request),
+                workspace_id,
+                source_id,
+                if_match,
+                idempotency_key,
+            )
+
+    async def receive_upload(
+        request: Request,
+        workspace_id: str,
+        idempotency_key: str | None,
+        source_id: str | None = None,
+        if_match: str | None = None,
+    ) -> Any:
         user_id = actor(request)
         with engine.begin() as conn:
             authorize(conn, user_id, workspace_id)
@@ -82,6 +129,18 @@ def sources_router(
                     if len(data) > config.upload_max_bytes:
                         raise DomainError(413, "upload_too_large")
                 with engine.begin() as conn:
+                    if source_id:
+                        return change_source(
+                            conn,
+                            store,
+                            config,
+                            user_id,
+                            workspace_id,
+                            source_id,
+                            if_match,
+                            idempotency_key,
+                            (file.filename or "", file.content_type or "", bytes(data)),
+                        )
                     return admit_source(
                         conn,
                         store,
@@ -181,6 +240,71 @@ def sources_router(
         response.headers["ETag"] = '"' + result["metadata_revision"] + '"'
         return result
 
+    @router.get("/sources/{source_id}/generations")
+    def history(
+        request: Request,
+        workspace_id: str,
+        source_id: str,
+        cursor: Annotated[str | None, Query(max_length=2048)] = None,
+    ) -> Any:
+        with engine.begin() as conn:
+            authorize(conn, actor(request), workspace_id)
+            read_source(conn, workspace_id, source_id)
+            query = (
+                select(
+                    source_generations.c.id,
+                    source_generations.c.revision_id,
+                    source_generations.c.published_at,
+                    source_generations.c.pipeline_version,
+                    source_revisions.c.filename,
+                )
+                .join(
+                    source_revisions,
+                    (source_revisions.c.workspace_id == source_generations.c.workspace_id)
+                    & (source_revisions.c.source_id == source_generations.c.source_id)
+                    & (source_revisions.c.id == source_generations.c.revision_id),
+                )
+                .where(
+                    source_generations.c.workspace_id == workspace_id,
+                    source_generations.c.source_id == source_id,
+                )
+            )
+            if cursor:
+                try:
+                    purpose, space, parent, published, last_id = signer.loads(cursor)
+                    if [purpose, space, parent] != ["generations", workspace_id, source_id]:
+                        raise DomainError(400, "invalid_cursor")
+                    query = query.where(
+                        tuple_(source_generations.c.published_at, source_generations.c.id)
+                        < tuple_(literal(datetime.fromisoformat(published)), literal(last_id))
+                    )
+                except (BadSignature, ValueError, TypeError):
+                    raise DomainError(400, "invalid_cursor") from None
+            rows = (
+                conn.execute(
+                    query.order_by(
+                        source_generations.c.published_at.desc(), source_generations.c.id.desc()
+                    ).limit(51)
+                )
+                .mappings()
+                .all()
+            )
+            return {
+                "items": [dict(row) for row in rows[:50]],
+                "has_more": len(rows) > 50,
+                "next_cursor": signer.dumps(
+                    [
+                        "generations",
+                        workspace_id,
+                        source_id,
+                        rows[49]["published_at"].isoformat(),
+                        rows[49]["id"],
+                    ]
+                )
+                if len(rows) > 50
+                else None,
+            }
+
     @router.get("/sources/{source_id}/text")
     def get_text(
         request: Request,
@@ -198,7 +322,12 @@ def sources_router(
             )
 
     @router.get("/sources/{source_id}/download")
-    def download(request: Request, workspace_id: str, source_id: str) -> Response:
+    def download(
+        request: Request,
+        workspace_id: str,
+        source_id: str,
+        revision_id: Annotated[str | None, Query(min_length=1, max_length=100)] = None,
+    ) -> Response:
         with engine.begin() as conn:
             lock_workspace(conn, actor(request), workspace_id)
             source = read_source(conn, workspace_id, source_id)
@@ -207,12 +336,14 @@ def sources_router(
                     select(source_revisions).where(
                         source_revisions.c.workspace_id == workspace_id,
                         source_revisions.c.source_id == source_id,
-                        source_revisions.c.id == source["current_revision_id"],
+                        source_revisions.c.id == (revision_id or source["current_revision_id"]),
                     )
                 )
                 .mappings()
-                .one()
+                .first()
             )
+            if row is None:
+                raise DomainError(404, "not_found")
             try:
                 data = store.get(workspace_id, row["original_blob_id"], row["byte_count"])
             except OSError:
@@ -243,6 +374,8 @@ def sources_router(
             job = job_summary(conn, workspace_id, job_id)
             if job["kind"] != "ingest":
                 raise DomainError(409, "cleanup_cannot_cancel")
+            if read_source(conn, workspace_id, job["source_id"])["job_id"] != job_id:
+                raise DomainError(409, "source_superseded")
             return change_processing(
                 conn, user_id, workspace_id, job["source_id"], False, config.source_pending_limit
             )

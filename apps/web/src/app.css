@@ -2356,3 +2356,28 @@ main:focus {
 .source-list > .keyword-filters > button {
   min-height: 44px;
 }
+
+.source-updates form {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0;
+}
+.source-updates input[type='file'] {
+  max-width: 100%;
+}
+.source-updates details {
+  margin-top: 24px;
+}
+.source-history {
+  list-style: none;
+  padding: 0;
+}
+.source-history li {
+  display: grid;
+  gap: 10px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line);
+}
+.source-history a {
+  overflow-wrap: anywhere;
+}

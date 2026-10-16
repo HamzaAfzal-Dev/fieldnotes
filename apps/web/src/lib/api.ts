@@ -173,7 +173,23 @@ export const capabilitiesSchema = z.object({
   max_upload_bytes: z.number(),
   description: z.string(),
 });
+export const sourceGenerationsSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      revision_id: z.string(),
+      filename: z.string(),
+      published_at: z.string(),
+      pipeline_version: z.string(),
+    }),
+  ),
+  next_cursor: z.string().nullable(),
+  has_more: z.boolean(),
+});
 export const sourceTextSchema = z.object({
+  filename: z.string(),
+  media_type: z.string(),
+  original_sha256: z.string(),
   generation_id: z.string(),
   revision_id: z.string(),
   canonical_sha256: z.string(),

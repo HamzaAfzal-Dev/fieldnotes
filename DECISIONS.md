@@ -58,7 +58,7 @@ The user chose to keep hosted sign-in provider-neutral. [ADR 0008](decisions/000
 
 ## M2 text capture and reader
 
-[ADR 0009](decisions/0009-text-capture-and-reader.md) records bounded UTF-8 admission, private original durability, leased processing, immutable canonical reader publication, cancellation/retry, deletion and orphan reclamation. Restricted PDF capture and page reading are implemented in ADR 0010. Source replacement/reprocessing remains outstanding; this does not complete M2.
+[ADR 0009](decisions/0009-text-capture-and-reader.md) records bounded UTF-8 admission, private original durability, leased processing, immutable canonical reader publication, cancellation/retry, deletion and orphan reclamation. Restricted PDF capture and page reading are implemented in ADR 0010. Replacement/reprocessing is implemented in ADR 0014; see local M2 acceptance below.
 
 ## M2 restricted PDF capture
 
@@ -66,12 +66,16 @@ The user chose to keep hosted sign-in provider-neutral. [ADR 0008](decisions/000
 
 ## Lexical search and exact evidence
 
-[ADR 0011](decisions/0011-lexical-search-and-evidence.md) records independent atomic chunk publication, PostgreSQL simple full-text search over sources/authored notes, scoped snapshot pagination, immutable passage provenance, deletion/revision checks, and memory-only search drafts. This completes T08 locally; replacement/reprocessing remains in M2.
+[ADR 0011](decisions/0011-lexical-search-and-evidence.md) records independent atomic chunk publication, PostgreSQL simple full-text search over sources/authored notes, scoped snapshot pagination, immutable passage provenance, deletion/revision checks, and memory-only search drafts. This completes T08 locally; replacement/reprocessing is implemented in ADR 0014.
 
 ## Source annotations and note evidence
 
-[ADR 0012](decisions/0012-source-annotations-and-note-evidence.md) records exact immutable source quotes, revision-protected authored commentary, optional structured note attachments, code-point selection/highlighting, retry guards and deletion redaction. Annotation references stay separate from note-body history. Replacement/reprocessing remains in M2.
+[ADR 0012](decisions/0012-source-annotations-and-note-evidence.md) records exact immutable source quotes, revision-protected authored commentary, optional structured note attachments, code-point selection/highlighting, retry guards and deletion redaction. Annotation references stay separate from note-body history. Replacement/reprocessing is implemented in ADR 0014.
 
 ## Source organization and authored source connections
 
-[ADR 0013](decisions/0013-source-organization-and-connections.md) records source memberships with metadata revisions, shared label/search filters, source→source/source→note/note→source connections, scoped candidate pages, authored provenance, retry protection and deletion redaction. Existing note-only connection IDs/routes remain compatible. M2 still requires replacement/reprocessing.
+[ADR 0013](decisions/0013-source-organization-and-connections.md) records source memberships with metadata revisions, shared label/search filters, source→source/source→note/note→source connections, scoped candidate pages, authored provenance, retry protection and deletion redaction. Existing note-only connection IDs/routes remain compatible. Replacement/reprocessing is implemented in ADR 0014.
+
+## Source replacement and local M2 acceptance
+
+[ADR 0014](decisions/0014-source-replacement-and-reprocessing.md) records immutable replacement originals, repeat extraction jobs with current-job fencing, old reader/search continuity, exact original downloads, published history, retry/conflict controls and all-revision cleanup. [M2 acceptance](docs/18-m2-acceptance.md) records local synthetic workflow acceptance. M3 semantic/hybrid retrieval is next; hosted release, exports/account erasure and backup restore remain later gates.

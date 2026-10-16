@@ -61,8 +61,10 @@
       restricted local container and may change reading order; OCR is
       unavailable. Sources are separate from your authored notes. Keyword search
       indexes sources and saved note revisions in the background. Deleting a
-      source hides it immediately, then the worker removes its original and
-      reader text. Source deletion also clears saved quotation and annotation
+      source hides every version immediately, then the worker removes all
+      retained originals and reader text. Replacing an original or reprocessing
+      keeps earlier reader versions and quotations; retained originals count
+      toward storage. Source deletion also clears saved quotation and annotation
       commentary; authored note text stays intact. A content-free retry record
       remains.
     </p>
@@ -70,10 +72,10 @@
   <section class="settings-section">
     <h2>What comes next</h2>
     <p>
-      Source replacement/reprocessing, exports, and account erasure are planned
-      and are not available in this slice. Hosting, data region, backups,
-      retention, and an identity provider must be configured before accepting
-      private data.
+      Semantic search, generated answers, exports, and account erasure are
+      planned and are not available in this slice. Hosting, data region,
+      backups, retention, and an identity provider must be configured before
+      accepting private data.
     </p>
     <a href="/library" class="text-button"
       >Return to your notes <ArrowUpRight aria-hidden="true" size={16} /></a

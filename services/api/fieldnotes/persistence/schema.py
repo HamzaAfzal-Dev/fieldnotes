@@ -263,6 +263,7 @@ sources = Table(
     Column("metadata_revision", String, nullable=False),
     Column("current_revision_id", String),
     Column("active_generation_id", String),
+    Column("current_job_id", String),
     Column("processing_state", String, nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("updated_at", DateTime(timezone=True), nullable=False),
@@ -345,9 +346,6 @@ source_generations = Table(
         ["workspace_id", "source_id", "revision_id"],
         ["source_revisions.workspace_id", "source_revisions.source_id", "source_revisions.id"],
     ),
-    UniqueConstraint(
-        "workspace_id", "source_id", "revision_id", "pipeline_version", name="uq_source_generation"
-    ),
     CheckConstraint(
         "canonical_length = char_length(canonical_text) AND canonical_length <= 2000000",
         name="ck_canonical_length",
@@ -376,7 +374,7 @@ source_jobs = Table(
         ["workspace_id", "source_id", "revision_id"],
         ["source_revisions.workspace_id", "source_revisions.source_id", "source_revisions.id"],
     ),
-    UniqueConstraint("workspace_id", "source_id", "kind", name="uq_source_job"),
+    UniqueConstraint("workspace_id", "source_id", "id", name="uq_source_job_identity"),
     CheckConstraint("kind IN ('ingest', 'cleanup')", name="ck_source_job_kind"),
     CheckConstraint(
         "status IN ('queued', 'running', 'retry_wait', 'succeeded', 'failed', 'cancelled')",
@@ -394,6 +392,33 @@ Index(
     source_jobs.c.next_attempt_at,
     source_jobs.c.id,
     postgresql_where=source_jobs.c.status.in_(["queued", "running", "retry_wait"]),
+)
+Index(
+    "uq_source_cleanup_job",
+    source_jobs.c.workspace_id,
+    source_jobs.c.source_id,
+    unique=True,
+    postgresql_where=source_jobs.c.kind == "cleanup",
+)
+sources.append_constraint(
+    ForeignKeyConstraint(
+        ["workspace_id", "id", "current_job_id"],
+        ["source_jobs.workspace_id", "source_jobs.source_id", "source_jobs.id"],
+        name="fk_source_current_job",
+        deferrable=True,
+        initially="DEFERRED",
+        use_alter=True,
+    )
+)
+source_changes = Table(
+    "source_changes",
+    metadata,
+    Column("workspace_id", String, primary_key=True),
+    Column("actor_id", ForeignKey("users.id"), primary_key=True),
+    Column("key", String(100), primary_key=True),
+    Column("payload_hash", String(64), nullable=False),
+    Column("source_id", String, nullable=False),
+    ForeignKeyConstraint(["workspace_id", "source_id"], ["sources.workspace_id", "sources.id"]),
 )
 source_imports = Table(
     "source_imports",

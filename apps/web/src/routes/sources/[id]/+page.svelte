@@ -11,6 +11,7 @@
     type Source,
   } from '#lib/api.ts';
   import NoteOrganization from '#lib/NoteOrganization.svelte';
+  import SourceUpdates from '#lib/SourceUpdates.svelte';
   import SourceConnections from '#lib/SourceConnections.svelte';
   import AnnotationPanel from '#lib/AnnotationPanel.svelte';
   import { SESSION, type Session } from '#lib/session.ts';
@@ -20,11 +21,12 @@
   let reader = $state<HTMLElement>();
   let organizationDirty = $state(false);
   let linkDirty = $state(false);
+  let updateDirty = $state(false);
   beforeNavigate((event) => {
     if (
-      (organizationDirty || linkDirty) &&
+      (organizationDirty || linkDirty || updateDirty) &&
       !window.confirm(
-        'Discard unsaved source organization or connection changes?',
+        'Discard unsaved source organization, connection or update changes?',
       )
     )
       event.cancel();
@@ -63,12 +65,13 @@
     clearTimeout(timer);
     try {
       const result = await api(base, sourceSchema);
-      if (stopped) return;
+      if (stopped) return false;
       source = result;
       error = '';
       if ((source.active_generation_id || pinnedGeneration) && !text)
         await move(initialStart, initialPage);
       if (source.processing) timer = setTimeout(() => void load(), 2000);
+      return true;
     } catch (e) {
       if (e instanceof ApiError && e.status === 404) {
         source = undefined;
@@ -79,6 +82,7 @@
           e instanceof ApiError && e.status === 404
             ? 'This source is unavailable or has been deleted.'
             : 'Could not refresh this source. Check your connection and retry.';
+      return false;
     } finally {
       loading = false;
     }
@@ -168,6 +172,7 @@
       source = undefined;
       organizationDirty = false;
       linkDirty = false;
+      updateDirty = false;
       await tick();
       await goto(`/deletions/${result.id}`);
     } catch (e) {
@@ -238,16 +243,35 @@
       </div>
     </section>
     {#if text}
+      {#if text.generation_id !== source.active_generation_id || text.revision_id !== source.current_revision_id || source.processing}
+        <div class="notice">
+          <p>
+            You are reading a preserved reader version from {text.filename}.
+            Saved quotations stay attached to this version.
+          </p>
+          {#if source.active_generation_id && text.generation_id !== source.active_generation_id}<a
+              class="quiet-link"
+              href={`/sources/${id}?generation_id=${source.active_generation_id}`}
+              >Open current reader</a
+            >{/if}
+        </div>
+      {/if}
       <section class="canonical-reader" aria-labelledby="reader-heading">
         <div class="source-section-heading">
           <h2 id="reader-heading">Reader text</h2>
           <span class="muted">Imported material</span>
         </div>
         <p class="muted">
-          {source.kind === 'pdf'
+          {text.media_type === 'application/pdf'
             ? 'Extracted text, separated by original PDF page. Page numbers refer to positions in the original, not printed labels.'
             : 'Normalized UTF-8 text. Markdown syntax is shown as written.'}
         </p>
+        <a
+          class="quiet-link"
+          href={`/api/v1${base}/download?revision_id=${encodeURIComponent(text.revision_id)}`}
+          download
+          data-sveltekit-reload>Download reader original ↗</a
+        >
         {#each text.warnings as warning}<p class="source-extraction-warning">
             {warning}
           </p>{/each}
@@ -348,6 +372,12 @@
         </p>
         <button class="secondary" onclick={load}>Refresh source</button>
       </div>{/if}
+    <SourceUpdates
+      {workspace}
+      {source}
+      onAccepted={load}
+      onDraftChange={(dirty) => (updateDirty = dirty)}
+    />
     <NoteOrganization
       {workspace}
       noteId={source.id}
@@ -405,9 +435,10 @@
   >
     <h2 id="source-delete-heading">Delete this source?</h2>
     <p>
-      It will be hidden immediately. The worker will remove its stored original
-      and reader text. Saved quotations and annotation commentary are removed.
-      Authored note text stays intact. This cannot be undone.
+      Every version will be hidden immediately. The worker will remove all
+      stored originals and reader text. Saved quotations and annotation
+      commentary are removed. Authored note text stays intact. This cannot be
+      undone.
     </p>
     <div class="source-actions">
       <button

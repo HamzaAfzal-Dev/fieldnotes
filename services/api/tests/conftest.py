@@ -23,6 +23,7 @@ from fieldnotes.persistence.schema import (
     revisions,
     search_snapshots,
     sessions,
+    source_changes,
     source_collections,
     source_generations,
     source_imports,
@@ -101,7 +102,14 @@ def tenant(tmp_path: Path) -> Iterator[dict[str, Any]]:
         ):
             conn.execute(delete(table).where(table.c.workspace_id.in_(spaces)))
         conn.execute(delete(search_snapshots).where(search_snapshots.c.workspace_id.in_(spaces)))
-        for table in (source_imports, source_jobs, source_generations, source_revisions, sources):
+        for table in (
+            source_changes,
+            source_imports,
+            source_jobs,
+            source_generations,
+            source_revisions,
+            sources,
+        ):
             conn.execute(delete(table).where(table.c.workspace_id.in_(spaces)))
         conn.execute(delete(note_deletions).where(note_deletions.c.workspace_id.in_(spaces)))
         conn.execute(delete(creates).where(creates.c.workspace_id.in_(spaces)))
