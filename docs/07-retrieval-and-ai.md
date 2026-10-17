@@ -18,7 +18,7 @@ If a user selects source IDs, validate every ID. Fail clearly on inaccessible sc
 2. Obtain lexical candidates from the authorized active generations, using a safe full-text query parser and title/heading/body weighting.
 3. Create a query embedding using the selected compatible embedding profile. Obtain vector candidates with the same workspace and scope constraints inside the retrieval query.
 4. Begin with up to 50 candidates per branch as a tuning default. Fuse ranked lists using reciprocal rank fusion or a measured alternative; do not add incomparable raw BM25/SQL ranks and cosine distances as though they share a scale.
-5. Deduplicate overlapping ranges and identical content. Limit one source's domination, initially no more than 3 passages/source unless the scope is a single document.
+5. Deduplicate redundant evidence. In implemented semantic/hybrid search, keep partially overlapping canonical chunks that add evidence; suppress fully contained ranges. Keyword mode retains strict overlap suppression. See [ADR 0018](../decisions/0018-evidence-preserving-passage-selection.md). Limit one source's domination, initially no more than 3 passages/source unless the scope is a single document.
 6. Optionally rerank a bounded set. Add this only if a labeled evaluation shows better results at acceptable cost/latency.
 7. Select diverse, relevant passages within the context-token budget. Preserve disagreement rather than selecting only near-duplicate support.
 8. Return stable evidence handles, exact locators, and source metadata. Record retrieval configuration/version for an answer run.

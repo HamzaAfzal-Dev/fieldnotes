@@ -1,6 +1,6 @@
 # Public technical research corpus
 
-This offline diagnostic tests research over actual published technical writing. It supplements the frozen synthetic suites; it does not establish representative-user acceptance. The fifty questions and exact evidence labels were authored by the implementation agent and frozen before the first retrieval run. **Independent label review is pending.** No ranking, model, query or label was tuned to these measurements.
+This offline diagnostic tests research over actual published technical writing. It supplements the frozen synthetic suites; it does not establish representative-user acceptance. The fifty questions and exact evidence labels were authored by the implementation agent and frozen before the first retrieval run. **Independent label review is pending.** The first observation below predates retrieval changes; later controlled experiments are recorded separately. Source bytes, questions and labels remain unchanged.
 
 ## Sources and permission
 
@@ -39,8 +39,33 @@ Parser fidelity is excluded: the runner seeds canonical text and uses the produc
 | semantic | 0.651 / 0.651 / 0.651 | 0.502 | 7 / 7 | 0 / 0 |
 | hybrid | 0.628 / 0.628 / 0.628 | 0.512 | 7 / 7 | 0 / 0 |
 
-[The recorded observation](measurement.json) contains fixture/evaluator/chunker/model identities, split metrics and all missed case IDs, without private text or runtime timing. It is a measured observation, not an adopted regression baseline. The raw reports retain exact ranked ranges locally.
+[The recorded observation](measurement.json) contains fixture/evaluator/chunker/model identities, split metrics and all missed case IDs, without private text or runtime timing. It is a measured observation, not an adopted regression baseline. The raw reports retain exact ranked ranges locally. This first observation remains recorded unchanged as the pre-fix comparison.
 
 Hybrid misses Q02, Q03, Q11, Q12, Q15, Q23, Q24, Q25, Q33, Q34, Q35, Q36, Q37, Q39, Q40 and Q42 at all three cutoffs. The labeled document is present for each of these misses, but its returned passage does not cover the gold span. Adjacent 600-character chunk overlap, suppression of overlapping hits, the three-passages-per-document cap, model ranking and long-chunk vector pooling are candidates for controlled follow-up experiments; these measurements alone do not isolate the cause. Increasing the result cutoff alone did not recover the missing evidence. Keyword matching is strict over query terms, so these mostly natural-language questions are difficult for the existing lexical mode. Seven unsupported questions still receive semantic/hybrid candidates, which cannot be presented as supported answers.
 
 **The proposed 0.85 Recall@10 target is not met.** Keep M3 quality acceptance open. Review labels and alternative evidence first, then measure any retrieval change on the tuning cases while preserving the fixed holdout and both synthetic regression suites. No parser, ranking, model profile, production latency or hosted acceptance claim follows from this run.
+
+## Evidence-preserving selection — 2026-10-18
+
+[ADR 0018](../../decisions/0018-evidence-preserving-passage-selection.md) fixes strict overlap suppression for effective semantic/hybrid results. Adjacent passages that add evidence now survive, while fully contained passages are suppressed and the three-per-document cap remains. Model, embeddings, canonical chunks, question text and gold spans are unchanged. Keyword selection and both synthetic lexical baselines are unchanged. Non-keyword v2 cursors require a fresh search; exact old evidence handles remain readable through their normal access checks.
+
+The controlled twenty-question tuning run isolates five losses: Q03, Q11, Q15, Q33 and Q37 had gold vector candidates discarded by the old selection policy. The change recovers all five, raising tuning hybrid Recall@10 from 0.55 to 0.80 and MRR@20 from 0.429 to 0.531. Four tuning misses have no gold in either bounded branch. One tuning case, Q13, moves its first relevant passage from rank 2 to rank 3 because an additional passage now precedes it; aggregate MRR improves despite that local regression. The policy was then fixed before running the complete sample; there was no further tuning against the full/holdout results. These visible, previously measured holdout labels are not a blind benchmark.
+
+| Mode | Recall@5 | Recall@10 / @20 | MRR@20 | Holdout Recall@10 | Negative cases with candidates |
+| --- | --- | --- | --- | --- | --- |
+| semantic | 0.791 | 0.837 / 0.837 | 0.576 | 0.870 | 7 / 7 |
+| hybrid | 0.814 | 0.837 / 0.837 | 0.601 | 0.870 | 7 / 7 |
+
+Full hybrid Recall@10 improves from 0.628 to 0.837 and MRR@20 from 0.512 to 0.601. Both modes pass candidate/final scope and exact evidence audits. The remaining seven misses in each mode are Q23, Q24, Q25, Q35, Q36, Q39 and Q42: none has a gold passage in either bounded candidate pool. No gold candidate is now lost from the final returned evidence in this sample. Inspect candidate ranking, the per-document candidate cap and long-chunk embedding granularity next; changing output selection or the display cutoff again cannot recover these absent candidates.
+
+[The second recorded observation](selection-v3-measurement.json) preserves model/fixture identities, split metrics, tuning comparison, remaining misses and candidate-coverage diagnostics. It supplements the unchanged first observation. The existing duplicate-burden hit fraction rises to 0.386 because it counts all overlapping adjacent passages. The repeated portion is approximately 7% of returned passage characters (summed per case and same document, using interval unions). Shared context is the deliberate tradeoff for retaining additional evidence; exact quotations are never trimmed or merged.
+
+For faster controlled iteration while retaining the whole indexed corpus:
+
+```sh
+uv run --inexact --project services/api python -m fieldnotes.retrieval.evaluation_runner --suite public --split tuning --mode hybrid
+```
+
+This writes `public-hybrid-tuning-latest.json` and records `evaluated_split=tuning`; the full corpus/case digests still identify the fixed complete files. `--split holdout` is also available for explicit measurement. Partial synthetic baseline evaluation is refused.
+
+**Overall Recall@10 is still below 0.85 and independent label review is pending.** The 0.870 holdout result alone does not close quality acceptance. Model candidates on all seven negative questions still establish neither support nor abstention. Representative load and real-model cutover remain separate M3 gates.

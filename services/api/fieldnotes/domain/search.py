@@ -338,6 +338,14 @@ def rank_search(
             and item["parent_id"] == hit["parent_id"]
             and item["start_char"] < hit["end_char"]
             and hit["start_char"] < item["end_char"]
+            # Adjacent canonical chunks intentionally overlap. In meaning modes,
+            # discard only evidence already contained in a higher-ranked passage;
+            # partial overlap can carry several thousand new characters.
+            and (
+                effective_mode == "keyword"
+                or item["start_char"] <= hit["start_char"]
+                and hit["end_char"] <= item["end_char"]
+            )
             for item in chosen
         ):
             continue

@@ -95,3 +95,7 @@ The user approved larger user-visible feature slices and targeted library reuse.
 ## Public research quality diagnostic
 
 The existing evaluator now also accepts a separate version-2, explicitly non-synthetic [public technical-document corpus](evals/public/README.md), with immutable upstream source URLs, reproduced licenses, byte hashes and exact evidence labels. No dependencies, hosted processing or application retrieval behavior change. Agent-authored labels need independent review before baseline adoption or representative-quality acceptance; the runner refuses baseline recording for this sample. Existing synthetic baselines retain their byte identity.
+
+## Evidence-preserving meaning-search selection
+
+[ADR 0018](decisions/0018-evidence-preserving-passage-selection.md) records retaining adjacent partially overlapping semantic/hybrid passages when they add immutable evidence, while suppressing contained ranges and retaining the three-per-document cap. The non-keyword retriever version advances to v3; model profiles/indexes and keyword behavior stay compatible. The public evaluator now supports tuning-only diagnostics and exact gold coverage in audited candidate branches; partial synthetic regression runs are refused.

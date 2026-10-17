@@ -94,6 +94,11 @@ def test_public_keyword_run_audits_real_scoped_queries_and_exact_evidence() -> N
     assert report["scope_violations"] == report["provenance_errors"] == 0
     assert report["corpus_dimensions"]["chunks"] == 59
     assert report["corpus_kind"] == "public-technical-documents"
+    for row in report["cases"]:
+        assert set(row["candidate_gold_span_ids"]) == {"keyword", "vector"}
+        assert row["candidate_gold_span_ids"]["vector"] == []
+    matched = next(row for row in report["cases"] if row["id"] == "Q30")
+    assert matched["candidate_gold_span_ids"]["keyword"] == ["middleware:span-2"]
     assert "independent review pending" in report["label_review"]
     assert "parser/rendered-document quality is not measured" in report["limitations"]
     assert not any(key in json.dumps(report) for key in ['"query":', '"quote":', '"url":'])
@@ -107,3 +112,13 @@ def test_public_cannot_overwrite_reviewed_synthetic_baseline(
         runner.main()
     assert error.value.code == 1
     assert "independent review" in capsys.readouterr().err
+
+
+def test_partial_diagnostic_cannot_bypass_a_synthetic_regression_gate(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("sys.argv", ["eval", "--suite", "stress", "--split", "tuning"])
+    with pytest.raises(SystemExit) as error:
+        runner.main()
+    assert error.value.code == 1
+    assert "only for the public sample" in capsys.readouterr().err

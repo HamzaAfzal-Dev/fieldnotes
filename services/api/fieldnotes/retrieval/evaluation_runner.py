@@ -11,6 +11,7 @@ import tempfile
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -52,6 +53,7 @@ from fieldnotes.providers.embeddings import EmbeddingUnavailable
 from fieldnotes.retrieval.chunks import VERSION, split_chunks
 from fieldnotes.retrieval.evaluation import (
     ROOT,
+    Case,
     EvaluationError,
     Suite,
     allows,
@@ -315,6 +317,18 @@ def seed(admin: Engine, engine: Engine, store: LocalBlobStore, suite: Suite) -> 
                     )
 
 
+def candidate_gold(suite: Suite, case: Case, candidate: dict[str, Any]) -> set[str]:
+    if suite.corpus.synthetic:
+        return set()
+    return {
+        span_id
+        for span_id in case.expected_span_ids
+        if suite.spans[span_id][0] == candidate["parent_id"]
+        and candidate["start_char"] <= suite.spans[span_id][1].start_char
+        and candidate["end_char"] >= suite.spans[span_id][1].end_char
+    }
+
+
 def evaluate(
     admin: Engine, settings: Settings, suite: Suite, mode: str = "keyword"
 ) -> dict[str, Any]:
@@ -371,6 +385,8 @@ def evaluate(
                 # expected on larger corpora; audit the raw branches independently.
                 # Inspect both production candidate branches before their diversity/dedup steps.
                 # This separate pass is excluded from the HTTP query latency sample.
+                branch_gold: dict[str, set[str]] = {"keyword": set(), "vector": set()}
+
                 with engine.begin() as conn:
                     authorize(conn, owner(case.workspace_id), case.workspace_id)
                     validate_filters(conn, case.workspace_id, case.filters())
@@ -387,6 +403,7 @@ def evaluate(
                                 raise EvaluationError(
                                     "Candidate scope violation on case " + case.id
                                 )
+                            branch_gold["keyword"].update(candidate_gold(suite, case, candidate))
                 if embedder is not None:
                     from fieldnotes.retrieval.semantic import vector_candidates
 
@@ -411,6 +428,7 @@ def evaluate(
                                     raise EvaluationError(
                                         "Vector candidate scope violation on " + case.id
                                     )
+                                branch_gold["vector"].update(candidate_gold(suite, case, candidate))
                 hits = []
                 for hit in page["items"]:
                     document = suite.documents.get(hit["target_id"])
@@ -468,7 +486,12 @@ def evaluate(
                             "text_sha256": evidence["text_sha256"],
                         }
                     )
-                rows.append(score_case(case, hits, suite))
+                row = score_case(case, hits, suite)
+                if not suite.corpus.synthetic:
+                    row["candidate_gold_span_ids"] = {
+                        branch: sorted(spans) for branch, spans in branch_gold.items()
+                    }
+                rows.append(row)
         report = quality_report(
             suite,
             rows,
@@ -532,14 +555,19 @@ def main() -> None:
     parser.add_argument("--output", type=Path)
     parser.add_argument("--mode", choices=["keyword", "semantic", "hybrid"], default="keyword")
     parser.add_argument("--suite", choices=["starter", "stress", "public"], default="starter")
+    parser.add_argument("--split", choices=["all", "tuning", "holdout"], default="all")
     args = parser.parse_args()
     try:
+        if args.split != "all" and args.suite != "public":
+            raise EvaluationError("Split diagnostics are supported only for the public sample")
         if args.record_baseline and args.mode != "keyword":
             raise EvaluationError("Only the reviewed lexical baseline can be recorded here")
         if args.record_baseline and args.suite == "public":
             raise EvaluationError("Public labels need independent review before baseline adoption")
         report_name = "lexical" if args.mode == "keyword" else args.mode
         report_name = (args.suite + "-" if args.suite != "starter" else "") + report_name
+        if args.split != "all":
+            report_name += "-" + args.split
         output = args.output or ROOT / f".data/evals/{report_name}-latest.json"
         if args.suite == "stress":
             from fieldnotes.retrieval.stress_corpus import load_stress_suite
@@ -549,10 +577,14 @@ def main() -> None:
             suite = load_suite(dataset="public")
         else:
             suite = load_suite()
+        if args.split != "all":
+            suite = replace(suite, cases=[c for c in suite.cases if c.split == args.split])
         with sandbox() as (admin, settings):
             if args.mode != "keyword":
                 settings = settings.model_copy(update={"embedding_backend": "local"})
             report = evaluate(admin, settings, suite, args.mode)
+        if args.suite == "public":
+            report["evaluated_split"] = args.split
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
         baseline_path = ROOT / (

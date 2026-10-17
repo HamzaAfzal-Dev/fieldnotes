@@ -475,3 +475,79 @@ def test_staged_profile_switch_rollback_and_all_profile_erasure(
         )
     replay = find(tenant, "durable", mode="hybrid", limit=1, cursor=original["next_cursor"]).json()
     assert replay["items"] == []
+
+
+@pytest.mark.parametrize("kind", ["source", "note"])
+@pytest.mark.parametrize("mode", ["semantic", "hybrid"])
+@pytest.mark.parametrize("first_ranked", [0, 1])
+def test_adjacent_passages_preserve_unique_evidence_and_pagination(
+    tenant: dict[str, Any], fake: Any, monkeypatch: Any, kind: str, mode: str, first_ranked: int
+) -> None:
+    from fieldnotes.providers.embeddings import Embedder
+
+    body = "Early unique witness.\n\n" + "common filler " * 400 + "\n\nLate unique witness."
+    if kind == "source":
+        parent = upload(tenant, data=body.encode()).json()
+        assert run(tenant)
+    else:
+        parent = new_note(tenant, "Adjacent evidence", body)
+    assert index_one(tenant["engine"], kind, tenant["workspace"])
+    jobs = claim_batch(tenant["engine"], fake, kind, tenant["workspace"])
+    assert len(jobs) == 2
+    query = normalized([1.0] + [0.0] * 383)
+    other = normalized([0.9, 0.1] + [0.0] * 382)
+    finish_batch(
+        tenant["engine"],
+        fake,
+        kind,
+        jobs,
+        [query if index == first_ranked else other for index in range(2)],
+    )
+    monkeypatch.setattr(Embedder, "embed", lambda self, texts, **kwargs: [query for _ in texts])
+    page = find(tenant, "common", mode=mode, limit=1).json()
+    assert page["effective_mode"] == mode and page["has_more"]
+    assert page["items"][0]["target_id"] == parent["id"]
+    following = find(tenant, "common", mode=mode, limit=1, cursor=page["next_cursor"]).json()
+    assert following["effective_mode"] == mode and not following["has_more"]
+    hits = page["items"] + following["items"]
+    assert len({hit["evidence_id"] for hit in hits}) == 2
+    proofs = [
+        tenant["client"].get(base(tenant) + f"/evidence/{kind}/" + hit["evidence_id"]).json()
+        for hit in hits
+    ]
+    for proof in proofs:
+        assert proof["text"] == body[proof["start_char"] : proof["end_char"]]
+        assert proof["is_current"]
+    assert any("Early unique witness." in proof["text"] for proof in proofs)
+    assert any("Late unique witness." in proof["text"] for proof in proofs)
+    # The shared context is deliberate; preserving both immutable ranges recovers new evidence.
+    left, right = sorted(proofs, key=lambda proof: proof["start_char"])
+    assert left["end_char"] - right["start_char"] == 600
+    assert len(find(tenant, "common", mode="keyword").json()["items"]) == 1
+
+
+def test_selection_version_invalidates_meaning_cursors_only(
+    tenant: dict[str, Any], fake: Any, monkeypatch: Any
+) -> None:
+    for number in range(2):
+        new_note(tenant, f"Version {number}", f"common immutable evidence {number}")
+        assert index_one(tenant["engine"], "note", tenant["workspace"])
+    while embed_one(tenant["engine"], fake, "note", tenant["workspace"]):
+        pass
+    monkeypatch.setattr(
+        "fieldnotes.domain.search.SEMANTIC_RETRIEVER", "hybrid-rrf60-diverse-exact-cosine-v2"
+    )
+    meaning = find(tenant, "common", mode="hybrid", limit=1).json()
+    keyword = find(tenant, "common", mode="keyword", limit=1).json()
+    assert meaning["next_cursor"] and keyword["next_cursor"]
+    monkeypatch.setattr(
+        "fieldnotes.domain.search.SEMANTIC_RETRIEVER", "hybrid-rrf60-diverse-exact-cosine-v3"
+    )
+    assert (
+        find(tenant, "common", mode="hybrid", limit=1, cursor=meaning["next_cursor"]).status_code
+        == 400
+    )
+    assert (
+        find(tenant, "common", mode="keyword", limit=1, cursor=keyword["next_cursor"]).status_code
+        == 200
+    )

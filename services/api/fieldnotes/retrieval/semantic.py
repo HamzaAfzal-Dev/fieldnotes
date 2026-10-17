@@ -18,7 +18,7 @@ from fieldnotes.persistence.schema import (
 from fieldnotes.providers.embeddings import Embedder, EmbeddingUnavailable, normalized
 from fieldnotes.retrieval.chunks import VERSION
 
-RETRIEVER = "hybrid-rrf60-diverse-exact-cosine-v2"
+RETRIEVER = "hybrid-rrf60-diverse-exact-cosine-v3"
 BRANCH_LIMIT = 50
 
 
