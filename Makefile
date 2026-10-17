@@ -1,4 +1,4 @@
-.PHONY: bench-retrieval setup infra migrate seed dev api web check format format-check lint typecheck test test-db e2e build worker worker-once worker-check sweep-blobs parser-build docs-check migration-check eval-retrieval semantic-setup dev-semantic embeddings-retry eval-hybrid eval-semantic eval-retrieval-stress eval-hybrid-stress eval-semantic-stress
+.PHONY: bench-retrieval-load bench-retrieval setup infra migrate seed dev api web check format format-check lint typecheck test test-db e2e build worker worker-once worker-check sweep-blobs parser-build docs-check migration-check eval-retrieval semantic-setup dev-semantic embeddings-retry eval-hybrid eval-semantic eval-retrieval-stress eval-hybrid-stress eval-semantic-stress
 setup:
 	bun install --frozen-lockfile
 	uv sync --project services/api --locked
@@ -85,3 +85,7 @@ eval-semantic-stress:
 # Opt-in 100,000-chunk synthetic database/API capacity diagnostic; no model inference.
 bench-retrieval:
 	uv run --inexact --project services/api python -m fieldnotes.retrieval.capacity
+
+# Same isolated corpus plus four concurrent tabs in shared/separate workspace phases.
+bench-retrieval-load:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.capacity --users 4 --rounds 8 --output .data/evals/load-capacity-latest.json

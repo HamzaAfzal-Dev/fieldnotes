@@ -75,11 +75,15 @@ def distribution(samples: list[float]) -> dict[str, Any]:
     }
 
 
-def run(workspaces: int, documents: int, samples: int) -> dict[str, Any]:
+def run(
+    workspaces: int, documents: int, samples: int, *, users: int = 0, rounds: int = 8
+) -> dict[str, Any]:
     if not 2 <= workspaces <= 10 or not 2 <= documents <= 200 or not 2 <= samples <= 100:
         raise EvaluationError(
             "Use 2–10 workspaces, 2–200 documents per workspace and 2–100 samples"
         )
+    if users and (not 2 <= users <= 8 or not 2 <= rounds <= 50):
+        raise EvaluationError("Mixed load requires 2–8 users and 2–50 rounds")
     with sandbox() as (admin, original):
         settings = original.model_copy(update={"embedding_backend": "fake"})
         app = create_app(settings)
@@ -241,8 +245,15 @@ def run(workspaces: int, documents: int, samples: int) -> dict[str, Any]:
                 )
                 if forbidden.status_code != 404:
                     raise EvaluationError("Capacity filter crossed workspace boundary")
+            concurrent = None
+            if users:
+                from fieldnotes.retrieval.load import mixed_load
+
+                print("Running concurrent reader/editor phases", file=sys.stderr, flush=True)
+                concurrent = mixed_load(app, users, rounds, workspaces)
             return {
                 "schema": "fieldnotes.synthetic-capacity.v1",
+                "concurrent_load": concurrent,
                 "synthetic": True,
                 "backend": "deterministic-fake",
                 "dimensions": 384,
@@ -260,10 +271,11 @@ def run(workspaces: int, documents: int, samples: int) -> dict[str, Any]:
                 "audited_evidence_ranges": len(audited_evidence),
                 "scope_checks_passed": True,
                 "limitations": (
-                    "Sequential warm-cache in-process HTTP. "
+                    "Sequential timing section: warm-cache in-process HTTP. "
                     "Alternating broad/source-scoped queries. "
+                    "See concurrent_load for optional reader/editor burst measurements. "
                     "Repetitive synthetic text and per-workspace tied fake vectors; no inference, "
-                    "semantic-quality, cold-cache, concurrent-load or deployment claim."
+                    "semantic-quality, cold-cache or deployment claim."
                 ),
             }
         finally:
@@ -275,10 +287,14 @@ def main() -> None:
     parser.add_argument("--workspaces", type=int, default=10)
     parser.add_argument("--documents", type=int, default=200)
     parser.add_argument("--samples", type=int, default=12)
+    parser.add_argument("--users", type=int, default=0, help="2–8 concurrent reader/editor tabs")
+    parser.add_argument("--rounds", type=int, default=8, help="2–50 bursts per concurrent phase")
     parser.add_argument("--output", type=Path, default=Path(".data/evals/capacity-latest.json"))
     args = parser.parse_args()
     try:
-        report = run(args.workspaces, args.documents, args.samples)
+        report = run(
+            args.workspaces, args.documents, args.samples, users=args.users, rounds=args.rounds
+        )
     except EvaluationError as exc:
         print("Capacity probe failed: " + str(exc), file=sys.stderr)
         raise SystemExit(1) from None
