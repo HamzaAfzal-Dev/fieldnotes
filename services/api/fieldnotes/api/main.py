@@ -212,7 +212,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(source_links_router(engine, actor, config.session_secret))
     app.include_router(sources_router(engine, actor, config, store))
     app.include_router(annotations_router(engine, actor, config.session_secret))
-    app.include_router(search_router(engine, actor, config.session_secret))
+    app.include_router(search_router(engine, actor, config))
     app.include_router(organization_router(engine, actor, config.session_secret))
     app.include_router(deletions_router(engine, actor))
     app.include_router(connections_router(engine, actor, config.session_secret))

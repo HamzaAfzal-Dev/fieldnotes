@@ -2,7 +2,7 @@
 
 ## Delivered slice
 
-M0 bootstrap and completed M1 implementation/local acceptance: note save/conflict, organization, connections, deletion, and provider-neutral identity, plus completed M2 local capture-to-evidence workflows, immutable source replacement/reprocessing and pinned original history. This is a runnable local application, not an MVP completion claim.
+M0 bootstrap and completed M1 implementation/local acceptance: note save/conflict, organization, connections, deletion, and provider-neutral identity, plus completed M2 local capture-to-evidence workflows and an M3 local semantic/hybrid search delivery. This is a runnable local application, not an MVP completion claim.
 
 | Area | Implemented behavior | Remaining gate |
 | --- | --- | --- |
@@ -13,12 +13,12 @@ M0 bootstrap and completed M1 implementation/local acceptance: note save/conflic
 | Organization | Workspace-scoped collections/tags, normalized uniqueness, revision-protected rename/removal and note/source assignment, composite membership FKs, server-filtered library/source lists and keyword search | Hosted acceptance and export |
 | Connections | Authored note/source directed relationships, optional explanations, incoming/outgoing lists, title-only candidates, scoped cursors, duplicate/retry guards and removal tombstones | Hosted acceptance; no generated suggestions or semantic support claims |
 | Library/editor | Responsive library, loaded-title filter, sorting, paging, Markdown textarea/preview, 750 ms autosave, server-confirmed status, offline retry, conflict comparison/copy/reload, navigation guard | Full screen-reader review, dark theme, opted-in local recovery if desired |
-| Providers | Deterministic test fakes; external AI off | Real provider choices, budgets and live evaluation in M3/M4 |
+| Providers | Deterministic test fakes plus opt-in local FastEmbed/BGE-small 384-dimensional embeddings; external AI off | Hosted provider choices and generation budgets in M4 |
 | Storage | Bounded text/Markdown/PDF admission, create-only private originals, durable file/directory writes, integrity-checked original download, source cleanup and orphan grace/sweep | Hosted private object storage/region, account erasure and backup/restore retention |
 | Spikes | Two-page synthetic text PDF extraction with code-point page ranges; actual pgvector distance query with workspace filter; browser two-tab conflict test | PDF paragraph/table/layout quality on a representative corpus and hosted execution validation |
-| Worker | Shared note cleanup and leased source ingest/erasure, expiry/renewal/retry/cancel, current-revision/lease-fenced atomic reader publication, periodic orphan sweep, atomic source/note index reconciliation and expired search snapshot cleanup | Semantic pipelines |
+| Worker | Shared note cleanup and leased source ingest/erasure, expiry/renewal/retry/cancel, current-revision/lease-fenced atomic reader publication, periodic orphan sweep, atomic source/note index reconciliation and expired search snapshot cleanup | Representative model migration/capacity acceptance |
 | Sources/reader | Separate imported-source list/capture, isolated PDF extraction, honest diagnostics, immutable normalized text/page maps, generation-pinned code-point segments, safe escaped reader, original history/downloads, replacement/reprocessing and deletion status | Hosted acceptance and portable export |
-| Search/evidence | PostgreSQL keyword search over active sources/current authored notes, scoped type/label/source filters, stable bounded cursor pages, exact immutable passage views and old-version labels | Semantic/hybrid retrieval, generated citations and representative quality evaluation |
+| Search/evidence | PostgreSQL keyword search over active sources/current authored notes, scoped type/label/source filters, stable bounded cursor pages, exact immutable passage views, local semantic/hybrid modes, keyword fallback and old-version labels | Generated citations and representative quality evaluation |
 | Delivery | Loopback local app and isolated PostgreSQL test database | Hosting, region, backup/restore, monitoring, retention and private-beta security gates |
 
 ## Check coverage
@@ -35,11 +35,11 @@ Note create retries serialize per actor/workspace. Membership rows also serializ
 
 Browser validation complements server checks; it does not authorize writes. Markdown is escaped/sanitized for preview, raw HTML and arbitrary embedded resources are removed, and quotations/generated writing are not invented. Library title filtering operates only on loaded notes and is labeled accordingly; keyword search now has its own server-backed screen; FN-06 product acceptance is still broader than this local slice.
 
-No FN-01 through FN-13 requirement is marked complete solely from this slice. Full hosted account security, representative PDF extraction quality, generated citations/answers, semantic/hybrid search, export archives, account deletion and restore gates remain outstanding. Initial text-source integrity and deletion are now tested, without claiming those complete product requirements. Citation/deletion-race tests are required when those domains exist, rather than represented by mocks now.
+No FN-01 through FN-13 requirement is marked complete solely from this slice. Full hosted account security, representative PDF extraction quality, generated citations/answers, representative semantic/hybrid quality, export archives, account deletion and restore gates remain outstanding. Initial text-source integrity and deletion are now tested, without claiming those complete product requirements. Citation/deletion-race tests are required when those domains exist, rather than represented by mocks now.
 
 ## Verification recorded for this slice
 
-- `make check`: formatting, Ruff, Svelte/TypeScript, mypy, 160 PostgreSQL/provider/spike/configuration/evaluation tests plus the fifty-case retrieval gate, portable documentation/fixtures, Alembic schema drift check, and production build pass.
+- `make check`: formatting, Ruff, Svelte/TypeScript, mypy, 171 PostgreSQL/provider/spike/configuration/evaluation tests plus the fifty-case retrieval gate, portable documentation/fixtures, Alembic schema drift check, and production build pass.
 - M2 local acceptance (`make e2e`): 39 Chromium workflows pass, including automated axe scans of the library and editor, 320 px reflow, mobile drawer focus trap/restore, offline recovery, and two-tab revision conflicts, organization lifecycle/filtering, stale organization drafts, offline assignment retry, and accessible organization forms. Automated accessibility scans are not a full screen-reader or WCAG conformance assessment.
 - `make worker-check`: database connectivity passes. Note cleanup and leased source ingest/erasure execute through the shared worker and are covered by integration/browser tests.
 - Built Node server smoke test: HTTP 200, expected nonce-based CSP, and no browser runtime errors. A production reverse proxy and hosted identity remain unverified.
@@ -102,7 +102,7 @@ T08 is implemented locally. The shared worker reconciles current readable source
 
 Thirteen new backend tests cover exact Unicode/page provenance, phrase/title/body/operator matching, empty notes, filters, cross-workspace denial, revocation, concurrent indexers, rollback/failure independence, delete versus publication, derived erasure, current-version rechecks and cursor scope/stability/expiry/caps. Three browser workflows cover exact escaped evidence, old revision labels, source generation links, filters/pagination, offline recovery, sign-out clearing, axe and 320 px reflow. A fresh temporary database migrated from zero through `0008` and passed schema drift checks, then was removed. See [ADR 0011](../decisions/0011-lexical-search-and-evidence.md) for query language, chunking and bounded-result limitations.
 
-Source annotations are added below. Replacement/reprocessing is implemented in the sixth slice below. Semantic/hybrid retrieval and measured retrieval quality remain M3.
+Source annotations are added below. Replacement/reprocessing is implemented in the sixth slice below. Local semantic/hybrid retrieval is implemented below; representative quality remains M3.
 
 ## Fourth M2 slice: source annotations and note evidence
 
@@ -134,4 +134,12 @@ Twelve added PostgreSQL tests and four browser workflows exercise evidence/origi
 
 Measured keyword gold-span Recall@10 is 0.690 and MRR@20 is 0.679 over 42 answerable questions, with 8 negative questions, zero scope/provenance failures and zero duplicate burden. Stronger exact/identifier scores do not hide paraphrase misses. Seventeen added tests cover scorer/gate arithmetic, fixture validation, isolated database access/cleanup, candidate leakage and self-consistent-hash text corruption. Application UI and retrieval ranking are unchanged; the 39-workflow browser evidence above is from M2 acceptance. See [ADR 0015](../decisions/0015-retrieval-evaluation-baseline.md) and [the evaluation guide](../evals/README.md).
 
-M3 remains in progress. Next is immutable embedding profile/provider contracts and deterministic batch/resume, followed by vector/hybrid ranking and approved real-provider evaluation. No embedding model, dimensions, region, retention or live-processing consent has been selected; the synthetic baseline is not representative quality acceptance.
+M3 remains in progress. The local embedding model, profiles, batches and vector/hybrid ranking are implemented below; representative-corpus quality, staged profile migration and hosted capacity remain. No hosted model/region/retention configuration is selected.
+
+## M3 local semantic/hybrid search
+
+[ADR 0016](../decisions/0016-local-hybrid-search.md) delivers optional pinned FastEmbed/BGE-small inference, pgvector-python storage, profile-isolated resumable batches, complete-generation vector eligibility, exact scope-aware cosine retrieval, RRF hybrid ranking, search-mode controls, honest keyword fallback and pending/failed-index messages. Completed vectors and evidence remain immutable; all-profile cleanup cascades on deletion. `make semantic-setup` and `make dev-semantic` run this locally without a paid provider; ordinary startup/CI requires no model.
+
+Real-model measurements on the fifty frozen synthetic questions gave hybrid MRR@20 0.937 versus keyword 0.679, with zero scope/provenance failures. The tiny seven-document corpus saturates recall and both vector modes return candidates on every negative case; this is not semantic support, abstention, representative quality or production performance acceptance. See [the results](../evals/README.md). The legacy source-summary semantic-ready flag remains reserved/false; authoritative profile readiness and unfinished work are reported by search.
+
+Validation for this delivery: `make check` passed with 171 tests, the unchanged fifty-case keyword regression gate, formatting/lint/types, Alembic drift check and production build. All 39 existing Chromium workflows passed in the full run; the added meaning-mode/fallback workflow passed on a targeted rerun after correcting its select locator. Live local-model search was also checked at desktop and 320 px widths with no horizontal overflow. Eleven new PostgreSQL/provider tests and separate real semantic/hybrid evaluation runs cover the new behavior. This does not replace full screen-reader or hosted acceptance.

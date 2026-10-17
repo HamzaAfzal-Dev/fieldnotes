@@ -12,7 +12,7 @@ This selects a hosted web application rather than the local-first desktop altern
 | ------------------------------------- | ------------------------------------------------------------------------------------------ | --------------- |
 | Authentication                        | Shared session authority: Starlette sessions + Authlib OIDC; provider-neutral by user decision; operator provisioning/revocation implemented. See ADR 0008 | M0 / pre-hosting |
 | Generation provider                   | Unselected; choose after a small evidence-grounding evaluation                             | M4              |
-| Embedding provider and dimensionality | Unselected; persist a versioned embedding profile                                          | M3              |
+| Embedding provider and dimensionality | Local FastEmbed BGE-small-en-v1.5, 384 dimensions; immutable profiles (ADR 0016); hosted adapter deferred                                          | M3              |
 | Data region and hosting               | Local synthetic development only; hosted region/vendor deferred before private data       | Pre-hosting     |
 | URL imports                           | Next release by default; optional beta scope only after SSRF gates                         | M2 decision     |
 | OCR                                   | Later; MVP detects image-only PDFs and explains the limitation                             | M2              |
@@ -78,8 +78,12 @@ The user chose to keep hosted sign-in provider-neutral. [ADR 0008](decisions/000
 
 ## Source replacement and local M2 acceptance
 
-[ADR 0014](decisions/0014-source-replacement-and-reprocessing.md) records immutable replacement originals, repeat extraction jobs with current-job fencing, old reader/search continuity, exact original downloads, published history, retry/conflict controls and all-revision cleanup. [M2 acceptance](docs/18-m2-acceptance.md) records local synthetic workflow acceptance. M3 semantic/hybrid retrieval is next; hosted release, exports/account erasure and backup restore remain later gates.
+[ADR 0014](decisions/0014-source-replacement-and-reprocessing.md) records immutable replacement originals, repeat extraction jobs with current-job fencing, old reader/search continuity, exact original downloads, published history, retry/conflict controls and all-revision cleanup. [M2 acceptance](docs/18-m2-acceptance.md) records local synthetic workflow acceptance. M3 local semantic/hybrid retrieval is implemented by ADR 0016; hosted release, exports/account erasure and backup restore remain later gates.
 
 ## M3 retrieval evaluation baseline
 
-[ADR 0015](decisions/0015-retrieval-evaluation-baseline.md) records fifty frozen synthetic questions, exact gold-span recall/MRR, candidate/final scope and provenance audits, isolated database execution and per-case regression checks in `make check`. Initial keyword Recall@10 is 0.690; no semantic model quality is claimed. Embedding profile/provider contracts and deterministic batch/resume are next. M3 remains in progress; real embedding provider/model/dimensions remain unselected.
+[ADR 0015](decisions/0015-retrieval-evaluation-baseline.md) records fifty frozen synthetic questions, exact gold-span recall/MRR, candidate/final scope and provenance audits, isolated database execution and per-case regression checks in `make check`. Initial keyword Recall@10 is 0.690; no semantic model quality is claimed. Local embeddings, resumable jobs and hybrid search are implemented by [ADR 0016](decisions/0016-local-hybrid-search.md). M3 remains in progress for representative quality, capacity and migration acceptance.
+
+## Delivery cadence and local hybrid retrieval
+
+The user approved larger user-visible feature slices and targeted library reuse. Batch infrastructure/API/UI/acceptance into one feature, use focused checks while editing and run all required checks at completion. Keep the selected stack and durable worker; routine choices need no separate ADR. [ADR 0016](decisions/0016-local-hybrid-search.md) records the consequential new profile/storage/provider contract, optional FastEmbed model, pgvector-python integration and local-only processing.

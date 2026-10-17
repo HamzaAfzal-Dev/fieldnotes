@@ -2,7 +2,26 @@
 name = "fieldnotes-api"
 version = "0.1.0"
 requires-python = ">=3.13,<3.14"
-dependencies = ["fastapi>=0.135,<1", "uvicorn>=0.41,<1", "sqlalchemy>=2.0,<2.1", "psycopg[binary]>=3.3,<4", "alembic>=1.18,<2", "pydantic-settings>=2.13,<3", "itsdangerous>=2.2,<3", "authlib>=1.6,<2", "joserfc>=1.7,<2", "httpx>=0.28,<1", "pypdf>=6,<7", "python-multipart>=0.0.22,<1"]
+dependencies = [
+    "fastapi>=0.135,<1",
+    "uvicorn>=0.41,<1",
+    "sqlalchemy>=2.0,<2.1",
+    "psycopg[binary]>=3.3,<4",
+    "alembic>=1.18,<2",
+    "pydantic-settings>=2.13,<3",
+    "itsdangerous>=2.2,<3",
+    "authlib>=1.6,<2",
+    "joserfc>=1.7,<2",
+    "httpx>=0.28,<1",
+    "pypdf>=6,<7",
+    "python-multipart>=0.0.22,<1",
+    "pgvector>=0.4,<0.5",
+]
+
+[project.optional-dependencies]
+semantic = [
+    "fastembed>=0.7,<0.8",
+]
 [dependency-groups]
 dev = ["pytest>=9,<10", "ruff>=0.15,<1", "mypy>=1.19,<2", "reportlab>=4.4,<5"]
 [build-system]
@@ -17,7 +36,7 @@ select = ["E", "F", "I", "UP", "B"]
 python_version = "3.13"
 strict = true
 [[tool.mypy.overrides]]
-module = ["authlib.*", "reportlab.*"]
+module = ["authlib.*", "reportlab.*", "pgvector.*", "fastembed.*", "tokenizers.*"]
 ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]

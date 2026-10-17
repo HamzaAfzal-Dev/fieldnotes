@@ -215,7 +215,7 @@ def test_search_and_evidence_deny_other_workspace_and_invalid_scope(tenant: dict
         assert response.status_code == 404 and "Secret other" not in response.text
     assert find(tenant, "x" * 1001).status_code == 422
     assert find(tenant, "   ").status_code == 422
-    assert find(tenant, "x", mode="hybrid").status_code == 422
+    assert find(tenant, "x", mode="unsupported").status_code == 422
     assert find(tenant, "x", filters={"types": ["source", "source"]}).status_code == 422
     assert find(tenant, '" -- ! OR ???').status_code == 200
     assert (

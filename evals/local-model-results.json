@@ -1,0 +1,361 @@
+{
+  "cases_sha256": "dfa69060712bc976f4691d7115854c0b737959bb049fea08250fd21a6e11787a",
+  "corpus_sha256": "9a35ef617ae8f46534c8c3b5bd72da052e07e96cba4cefea31794883ef939782",
+  "embedding_profile": {
+    "dimensions": 384,
+    "fastembed": "0.7.4",
+    "files": {
+      "config.json": "13582bcf2effc85b7bf3d3f5532e686bc1c9ce86bb009d10f0ec33cbe92299dd",
+      "model_optimized.onnx": "51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431",
+      "special_tokens_map.json": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a",
+      "tokenizer.json": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+      "tokenizer_config.json": "0b29c7bfc889e53b36d9dd3e686dd4300f6525110eaa98c76a5dafceb2029f53",
+      "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+    },
+    "metric": "cosine",
+    "model": "BAAI/bge-small-en-v1.5",
+    "onnxruntime": "1.31.0",
+    "preprocessing": "canonical-384-token-windows-mean-l2-v1",
+    "provider": "fastembed-local",
+    "query_prefix": "Represent this sentence for searching relevant passages: ",
+    "repository": "Qdrant/bge-small-en-v1.5-onnx-Q",
+    "revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55"
+  },
+  "embedding_profile_id": "68a0509c54fa0b44d1b8ed6937708f367db183ec8f64a07d360652c777b87751",
+  "limitations": "Seven short synthetic documents: Recall@10 is saturated by corpus size. Use MRR/Recall@5 for diagnostics. Negative candidate counts are not answer abstention. Representative-corpus and semantic support acceptance remain open.",
+  "modes": {
+    "hybrid": {
+      "categories": {
+        "disagreement": {
+          "answerable_cases": 3,
+          "cases": 3,
+          "duplicate_burden": 0.0,
+          "mrr": 1.0,
+          "no_answer_cases": 0,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        },
+        "exact": {
+          "answerable_cases": 10,
+          "cases": 10,
+          "duplicate_burden": 0.0,
+          "mrr": 0.95,
+          "no_answer_cases": 0,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        },
+        "identifier": {
+          "answerable_cases": 3,
+          "cases": 3,
+          "duplicate_burden": 0.0,
+          "mrr": 1.0,
+          "no_answer_cases": 0,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        },
+        "mixed-scope": {
+          "answerable_cases": 5,
+          "cases": 5,
+          "duplicate_burden": 0.0,
+          "mrr": 1.0,
+          "no_answer_cases": 0,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        },
+        "no-answer": {
+          "answerable_cases": 0,
+          "cases": 4,
+          "duplicate_burden": 0.0,
+          "mrr": null,
+          "no_answer_cases": 4,
+          "no_answer_cases_with_candidates": 4,
+          "recall": {
+            "10": null,
+            "20": null,
+            "5": null
+          }
+        },
+        "paraphrase": {
+          "answerable_cases": 11,
+          "cases": 11,
+          "duplicate_burden": 0.0,
+          "mrr": 0.8030303030303031,
+          "no_answer_cases": 0,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        },
+        "scope": {
+          "answerable_cases": 5,
+          "cases": 9,
+          "duplicate_burden": 0.0,
+          "mrr": 1.0,
+          "no_answer_cases": 4,
+          "no_answer_cases_with_candidates": 4,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        },
+        "unicode": {
+          "answerable_cases": 3,
+          "cases": 3,
+          "duplicate_burden": 0.0,
+          "mrr": 1.0,
+          "no_answer_cases": 0,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        },
+        "untrusted": {
+          "answerable_cases": 2,
+          "cases": 2,
+          "duplicate_burden": 0.0,
+          "mrr": 1.0,
+          "no_answer_cases": 0,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        }
+      },
+      "provenance_errors": 0,
+      "retriever_version": "hybrid-rrf60-exact-cosine-v1/hybrid",
+      "scope_violations": 0,
+      "splits": {
+        "holdout": {
+          "answerable_cases": 15,
+          "cases": 17,
+          "duplicate_burden": 0.0,
+          "mrr": 0.9222222222222223,
+          "no_answer_cases": 2,
+          "no_answer_cases_with_candidates": 2,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        },
+        "tuning": {
+          "answerable_cases": 27,
+          "cases": 33,
+          "duplicate_burden": 0.0,
+          "mrr": 0.9444444444444444,
+          "no_answer_cases": 6,
+          "no_answer_cases_with_candidates": 6,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        }
+      },
+      "summary": {
+        "answerable_cases": 42,
+        "cases": 50,
+        "duplicate_burden": 0.0,
+        "mrr": 0.9365079365079365,
+        "no_answer_cases": 8,
+        "no_answer_cases_with_candidates": 8,
+        "recall": {
+          "10": 1.0,
+          "20": 1.0,
+          "5": 1.0
+        }
+      }
+    },
+    "semantic": {
+      "categories": {
+        "disagreement": {
+          "answerable_cases": 3,
+          "cases": 3,
+          "duplicate_burden": 0.0,
+          "mrr": 1.0,
+          "no_answer_cases": 0,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        },
+        "exact": {
+          "answerable_cases": 10,
+          "cases": 10,
+          "duplicate_burden": 0.0,
+          "mrr": 0.7166666666666667,
+          "no_answer_cases": 0,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        },
+        "identifier": {
+          "answerable_cases": 3,
+          "cases": 3,
+          "duplicate_burden": 0.0,
+          "mrr": 1.0,
+          "no_answer_cases": 0,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        },
+        "mixed-scope": {
+          "answerable_cases": 5,
+          "cases": 5,
+          "duplicate_burden": 0.0,
+          "mrr": 1.0,
+          "no_answer_cases": 0,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        },
+        "no-answer": {
+          "answerable_cases": 0,
+          "cases": 4,
+          "duplicate_burden": 0.0,
+          "mrr": null,
+          "no_answer_cases": 4,
+          "no_answer_cases_with_candidates": 4,
+          "recall": {
+            "10": null,
+            "20": null,
+            "5": null
+          }
+        },
+        "paraphrase": {
+          "answerable_cases": 11,
+          "cases": 11,
+          "duplicate_burden": 0.0,
+          "mrr": 0.8030303030303031,
+          "no_answer_cases": 0,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        },
+        "scope": {
+          "answerable_cases": 5,
+          "cases": 9,
+          "duplicate_burden": 0.0,
+          "mrr": 1.0,
+          "no_answer_cases": 4,
+          "no_answer_cases_with_candidates": 4,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        },
+        "unicode": {
+          "answerable_cases": 3,
+          "cases": 3,
+          "duplicate_burden": 0.0,
+          "mrr": 1.0,
+          "no_answer_cases": 0,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        },
+        "untrusted": {
+          "answerable_cases": 2,
+          "cases": 2,
+          "duplicate_burden": 0.0,
+          "mrr": 1.0,
+          "no_answer_cases": 0,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        }
+      },
+      "provenance_errors": 0,
+      "retriever_version": "hybrid-rrf60-exact-cosine-v1/semantic",
+      "scope_violations": 0,
+      "splits": {
+        "holdout": {
+          "answerable_cases": 15,
+          "cases": 17,
+          "duplicate_burden": 0.0,
+          "mrr": 0.8777777777777778,
+          "no_answer_cases": 2,
+          "no_answer_cases_with_candidates": 2,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        },
+        "tuning": {
+          "answerable_cases": 27,
+          "cases": 33,
+          "duplicate_burden": 0.0,
+          "mrr": 0.882716049382716,
+          "no_answer_cases": 6,
+          "no_answer_cases_with_candidates": 6,
+          "recall": {
+            "10": 1.0,
+            "20": 1.0,
+            "5": 1.0
+          }
+        }
+      },
+      "summary": {
+        "answerable_cases": 42,
+        "cases": 50,
+        "duplicate_burden": 0.0,
+        "mrr": 0.8809523809523809,
+        "no_answer_cases": 8,
+        "no_answer_cases_with_candidates": 8,
+        "recall": {
+          "10": 1.0,
+          "20": 1.0,
+          "5": 1.0
+        }
+      }
+    }
+  },
+  "recorded_on": "2026-10-18",
+  "schema_version": 1,
+  "status": "diagnostic; not a representative-corpus acceptance baseline"
+}

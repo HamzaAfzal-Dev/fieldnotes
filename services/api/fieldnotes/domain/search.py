@@ -1,4 +1,4 @@
-"""Authorized lexical retrieval and immutable evidence lookup; no model calls."""
+"""Authorized lexical/hybrid retrieval and immutable evidence lookup."""
 
 import hashlib
 import json
@@ -28,6 +28,7 @@ from fieldnotes.persistence.schema import (
 )
 from fieldnotes.retrieval.chunks import VERSION
 from fieldnotes.retrieval.indexing import Kind, indexed
+from fieldnotes.retrieval.semantic import fuse, semantic_coverage, vector_candidates
 
 RETRIEVER = "simple-fts-title-body-source-labels-v2"
 MAX_RESULTS = 200
@@ -232,6 +233,10 @@ def search(
     filters: dict[str, Any],
     limit: int,
     cursor: str | None,
+    mode: str = "keyword",
+    profile: str | None = None,
+    vector: list[float] | None = None,
+    degraded_reason: str | None = None,
 ) -> dict[str, Any]:
     lock_workspace(conn, actor, workspace)
     query = unicodedata.normalize("NFC", query.strip())
@@ -239,7 +244,7 @@ def search(
         raise DomainError(422, "invalid_query")
     validate_filters(conn, workspace, filters)
     fingerprint = hashlib.sha256(
-        json.dumps([query, filters, limit, RETRIEVER, VERSION], sort_keys=True).encode()
+        json.dumps([query, filters, limit, RETRIEVER, VERSION, mode], sort_keys=True).encode()
     ).hexdigest()
     timestamp = now()
     conn.execute(
@@ -273,6 +278,9 @@ def search(
         if snapshot["fingerprint"] != fingerprint:
             raise DomainError(400, "invalid_cursor")
         entries, truncated = snapshot["entries"], snapshot["truncated"]
+        effective_mode = snapshot["effective_mode"]
+        degraded_reason = snapshot["degraded_reason"]
+        profile = snapshot["embedding_profile_id"]
     else:
         conn.execute(text("SET LOCAL statement_timeout = '2000ms'"))
         tree = conn.scalar(
@@ -292,8 +300,29 @@ def search(
                 item["ordinal"],
             )
         )
+        effective_mode = "keyword"
+        if mode != "keyword" and vector is not None and profile is not None:
+            semantic = vector_candidates(conn, workspace, filters, "source", profile, vector)
+            semantic += vector_candidates(conn, workspace, filters, "note", profile, vector)
+            semantic.sort(
+                key=lambda h: (-h["rank"], h["target_type"], h["parent_id"], h["ordinal"])
+            )
+            if semantic:
+                hits = fuse(hits, semantic) if mode == "hybrid" else semantic[:50]
+                effective_mode = mode
+            else:
+                degraded_reason = "semantic_index_not_ready"
         chosen: list[dict[str, Any]] = []
         for hit in hits:
+            if (
+                sum(
+                    item["target_type"] == hit["target_type"]
+                    and item["parent_id"] == hit["parent_id"]
+                    for item in chosen
+                )
+                >= 3
+            ):
+                continue
             if any(
                 item["target_type"] == hit["target_type"]
                 and item["parent_id"] == hit["parent_id"]
@@ -335,6 +364,9 @@ def search(
                 fingerprint=fingerprint,
                 entries=entries,
                 truncated=truncated,
+                effective_mode=effective_mode,
+                degraded_reason=degraded_reason,
+                embedding_profile_id=profile,
                 created_at=timestamp,
                 expires_at=timestamp + timedelta(minutes=10),
             )
@@ -375,9 +407,14 @@ def search(
         "has_more": has_more,
         "next_cursor": signer.dumps([workspace, actor, snapshot_id, offset]) if has_more else None,
         "query_snapshot_id": snapshot_id,
-        "effective_mode": "keyword",
-        "degraded_reason": None,
-        "retriever_version": RETRIEVER,
+        "effective_mode": effective_mode,
+        "degraded_reason": degraded_reason,
+        "embedding_profile_id": profile,
+        "semantic_is_fake": degraded_reason == "deterministic_fake",
+        "retriever_version": RETRIEVER
+        if effective_mode == "keyword"
+        else "hybrid-rrf60-exact-cosine-v1",
         "truncated": truncated,
         **coverage(conn, workspace),
+        **semantic_coverage(conn, workspace, profile),
     }

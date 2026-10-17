@@ -14,6 +14,7 @@
   const session = getContext<Session>(SESSION);
   const remembered = getContext<SearchDraft>(SEARCH);
   const workspace = $derived($session.workspaces[0]?.id);
+  let mode = $state(remembered.mode);
   let query = $state(remembered.query);
   let type = $state(remembered.type);
   let collection = $state(remembered.collection);
@@ -28,15 +29,20 @@
   let next = $state<string | null>(null);
   let truncated = $state(false);
   let pending = $state(0);
+  let effectiveMode = $state('keyword');
+  let degradedReason = $state<string | null>(null);
+  let semanticPending = $state(0);
+  let semanticFailed = $state(0);
   let submitted = $state('');
   let active: {
     query: string;
+    mode: string;
     filters: { types: string[]; collection_ids: string[]; tag_ids: string[] };
   };
   let stopped = false;
   const controller = new AbortController();
   function remember() {
-    Object.assign(remembered, { query, type, collection, tag });
+    Object.assign(remembered, { query, mode, type, collection, tag });
   }
   function changeType() {
     remember();
@@ -61,6 +67,7 @@
     if (!more) {
       active = {
         query,
+        mode,
         filters: {
           types: type === 'all' ? ['source', 'note'] : [type],
           collection_ids: collection ? [collection] : [],
@@ -79,7 +86,6 @@
           method: 'POST',
           body: JSON.stringify({
             ...active,
-            mode: 'keyword',
             limit: 20,
             cursor: more ? next : null,
           }),
@@ -91,6 +97,10 @@
       next = result.next_cursor;
       truncated = result.truncated;
       pending = result.pending_notes + result.pending_sources;
+      effectiveMode = result.effective_mode;
+      degradedReason = result.degraded_reason;
+      semanticPending = result.pending_embeddings;
+      semanticFailed = result.failed_embeddings;
       searched = true;
     } catch (e) {
       if (stopped) return;
@@ -123,12 +133,12 @@
     <div>
       <span class="eyebrow">RETURN TO SOMETHING YOU READ</span>
       <h1>Find the passage.</h1>
-      <p>Search your sources and authored notes by words or phrases.</p>
+      <p>Search your sources and authored notes by wording or meaning.</p>
     </div>
   </div>
   <form
     class="keyword-form"
-    aria-label="Keyword search"
+    aria-label="Workspace search"
     onsubmit={(event) => {
       event.preventDefault();
       void search();
@@ -149,6 +159,13 @@
       >
     </div>
     <div class="keyword-filters">
+      <label for="search-mode"
+        >Match by<select id="search-mode" bind:value={mode} onchange={remember}>
+          <option value="keyword">Words & phrases</option>
+          <option value="hybrid">Words & meaning</option>
+          <option value="semantic">Meaning</option>
+        </select></label
+      >
       <label for="search-type"
         >Search in<select
           id="search-type"
@@ -179,8 +196,8 @@
       >
     </div>
     <p class="muted search-help">
-      Keyword matching · quote a phrase to keep its words together. Collection
-      and tag filters apply to sources and notes.
+      Quote a phrase for exact keyword matching. Meaning search uses a local
+      model when enabled. Collection and tag filters apply to every search mode.
     </p>
     {#if labelError}<p role="alert">
         {labelError}
@@ -200,9 +217,36 @@
     <div class="search-results-heading">
       <h2>Results for “{submitted}”</h2>
       <p role="status">
-        {items.length} passage{items.length === 1 ? '' : 's'} loaded · keyword search
+        {items.length} passage{items.length === 1 ? '' : 's'} loaded · {effectiveMode}
+        search
       </p>
     </div>
+    {#if degradedReason && degradedReason !== 'deterministic_fake'}<p
+        class="notice"
+        role="status"
+      >
+        {degradedReason === 'semantic_disabled'
+          ? 'Meaning search is not enabled. Showing keyword results.'
+          : degradedReason === 'semantic_index_not_ready'
+            ? 'No complete meaning index is ready for this scope. Showing keyword results.'
+            : 'The local meaning model is unavailable. Showing keyword results.'}
+      </p>{/if}
+    {#if degradedReason === 'deterministic_fake'}<p
+        class="notice"
+        role="status"
+      >
+        Test embeddings: these results do not demonstrate meaning matching.
+      </p>{/if}
+    {#if semanticPending > 0}<p class="notice" role="status">
+        {semanticPending} passage{semanticPending === 1 ? '' : 's'} waiting for meaning
+        indexing. Keyword search remains available.{semanticFailed > 0
+          ? ` ${semanticFailed} require an indexing retry.`
+          : ''}
+      </p>{/if}
+    {#if effectiveMode !== 'keyword'}<p class="muted search-help">
+        Meaning matches are candidate passages. Open the evidence to judge
+        relevance.
+      </p>{/if}
     {#if pending > 0}<p class="notice" role="status">
         {pending} readable source or note revision{pending === 1
           ? ' is'

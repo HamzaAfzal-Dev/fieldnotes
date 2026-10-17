@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     source_max_chars: int = 2_000_000
     source_workspace_bytes: int = 100_000_000
     source_pending_limit: int = 3
+    embedding_backend: Literal["off", "local", "fake"] = "off"
+    embedding_root: Path = Path(__file__).resolve().parents[3] / ".data" / "embedding-model"
     oidc_issuer: str | None = None
     oidc_metadata_url: str | None = None
     oidc_client_id: str | None = None
@@ -76,6 +78,8 @@ class Settings(BaseSettings):
                     and parsed.hostname in {"localhost", "127.0.0.1"}
                 ):
                     raise ValueError("OIDC requires HTTPS; HTTP loopback is test-only")
+        if self.embedding_backend == "fake" and self.environment != "test":
+            raise ValueError("Fake embeddings are restricted to tests")
         if self.environment != "production":
             if urlparse(self.origin).hostname not in {"127.0.0.1", "localhost"}:
                 raise ValueError("Local and test environments require a loopback origin")

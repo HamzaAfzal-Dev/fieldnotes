@@ -538,6 +538,9 @@ search_snapshots = Table(
     Column("fingerprint", String(64), nullable=False),
     Column("entries", JSONB, nullable=False),
     Column("truncated", Boolean, nullable=False),
+    Column("effective_mode", String, nullable=False, server_default="keyword"),
+    Column("degraded_reason", String),
+    Column("embedding_profile_id", String(64)),
     Column("created_at", DateTime(timezone=True), nullable=False),
     Column("expires_at", DateTime(timezone=True), nullable=False),
     CheckConstraint(
@@ -711,3 +714,40 @@ source_link_creates = Table(
         ["workspace_id", "link_id"], ["source_links.workspace_id", "source_links.id"]
     ),
 )
+
+# One fixed-dimensional local profile family; identity includes model asset hashes.
+embedding_profiles = Table(
+    "embedding_profiles",
+    metadata,
+    Column("id", String(64), primary_key=True),
+    Column("descriptor", JSONB, nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+)
+
+
+def semantic_chunks(kind: str) -> Table:
+    from pgvector.sqlalchemy import VECTOR
+
+    return Table(
+        kind + "_embeddings",
+        metadata,
+        Column("workspace_id", String, primary_key=True),
+        Column("chunk_id", String, primary_key=True),
+        Column("profile_id", ForeignKey("embedding_profiles.id"), primary_key=True),
+        Column("input_sha256", String(64), nullable=False),
+        Column("vector", VECTOR(384)),
+        Column("attempts", Integer, nullable=False, server_default="0"),
+        Column("lease_token", String),
+        Column("lease_until", DateTime(timezone=True)),
+        Column("next_attempt_at", DateTime(timezone=True), nullable=False),
+        ForeignKeyConstraint(
+            ["workspace_id", "chunk_id"],
+            [kind + "_chunks.workspace_id", kind + "_chunks.id"],
+            ondelete="CASCADE",
+        ),
+        CheckConstraint("attempts BETWEEN 0 AND 3", name="ck_" + kind + "_embedding_attempts"),
+    )
+
+
+source_embeddings = semantic_chunks("source")
+note_embeddings = semantic_chunks("note")

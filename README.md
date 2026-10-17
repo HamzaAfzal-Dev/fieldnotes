@@ -20,7 +20,7 @@ Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The 
 
 - UTF-8 `.txt`/`.md` and text-based `.pdf` import at `/sources`, private originals, bounded admission, lost-response idempotency, durable leased processing with cancellation/retry, immutable generation-pinned reader segments, safe original download, immediate deletion visibility removal and durable artifact cleanup. PDF extraction uses a restricted local container with page navigation and actionable encrypted/corrupt/OCR-required states. Background keyword indexing makes readable sources searchable. See [ADR 0009](decisions/0009-text-capture-and-reader.md) and [ADR 0010](decisions/0010-restricted-pdf-reader.md).
 
-- Keyword search at `/search` across imported sources and current saved notes, with shared collection/tag filters, stable scoped pages and exact immutable passage/provenance views. Older evidence stays pinned; deletion removes visibility immediately. See [ADR 0011](decisions/0011-lexical-search-and-evidence.md).
+- Keyword, local semantic and hybrid search at `/search` across imported sources and current saved notes, with shared collection/tag filters, stable scoped pages and exact immutable passage/provenance views. Older evidence stays pinned; deletion removes visibility immediately. See [ADR 0011](decisions/0011-lexical-search-and-evidence.md) and [ADR 0016](decisions/0016-local-hybrid-search.md).
 
 - Replace source originals or reprocess them without moving earlier quotations. Reader history preserves published generations and matching original downloads; old reader/search access remains available during updates and failures. See [ADR 0014](decisions/0014-source-replacement-and-reprocessing.md).
 
@@ -34,12 +34,23 @@ Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The 
 - Delete notes from the editor with explicit confirmation and revision preconditions. Notes disappear immediately after server acceptance; a durable worker removes stored revision content and a reloadable status page reports progress. Late saves and original create retries cannot restore a deleted note.
 - Debounced autosave, explicit server-confirmed status, offline retry, navigation protection, and two-tab conflict recovery that preserves the losing draft and displays the server version. Draft recovery in browser storage is off.
 - Server-side workspace membership checks, authoritative revocable sessions, origin checks, bounded JSON requests, non-owner application DB role, and a local synthetic sign-in. Provider-neutral Authlib OIDC sign-in uses server-side one-use state, PKCE, validated ID tokens, bounded login admission, and operator provisioning/revocation. Integration/browser tests use a synthetic issuer; no hosted provider is selected or configured.
-- Reproducible synthetic keyword retrieval evaluation with fifty scoped questions, exact gold-span metrics, a reviewed baseline and regression checks. Run `make eval-retrieval`; semantic search is still pending. See [the evaluation guide](evals/README.md).
+- Reproducible synthetic keyword retrieval evaluation with fifty scoped questions, exact gold-span metrics, a reviewed baseline and regression checks. Run `make eval-retrieval`; opt-in real local model evaluation uses `make eval-hybrid` / `make eval-semantic`. See [the evaluation guide](evals/README.md).
 - Shared API/worker Python project, versioned migration, deterministic provider fakes, private local blob adapter, synthetic PDF/page-locator and workspace-filtered pgvector spikes, and CI configuration.
 
-**M1 implementation and local acceptance are complete, with hosted identity kept provider-neutral by user decision. M0 hosted choices/spike limits and the remaining product milestones stay open.** M2 implementation and local acceptance are complete for bounded synthetic text/PDF capture, lexical research and source versioning; see [M2 acceptance](docs/18-m2-acceptance.md). Generated citations/answers, semantic search, generation, export archives, account erasure, backup restore replay, dark theme, and hosted deployment are not implemented. Keep local mode restricted to synthetic data. See [M1 acceptance and identity operations](docs/17-m1-acceptance.md), [ADR 0008](decisions/0008-provider-neutral-identity.md), and [the build status](docs/16-build-status.md).
+**M1 implementation and local acceptance are complete, with hosted identity kept provider-neutral by user decision. M0 hosted choices/spike limits and the remaining product milestones stay open.** M2 implementation and local acceptance are complete for bounded synthetic text/PDF capture, lexical research and source versioning; see [M2 acceptance](docs/18-m2-acceptance.md). Generated citations/answers, generation, export archives, account erasure, backup restore replay, dark theme, and hosted deployment are not implemented. Keep local mode restricted to synthetic data. See [M1 acceptance and identity operations](docs/17-m1-acceptance.md), [ADR 0008](decisions/0008-provider-neutral-identity.md), and [the build status](docs/16-build-status.md).
 
 Existing local checkouts must run `make parser-build migrate` and restart API/worker processes. The worker backfills keyword indexes for readable sources and current notes. Docker Desktop (Linux containers with cgroup v2 and default seccomp) must remain running. The parser image build downloads only its pinned runtime/dependency; extraction has no network access.
+
+### Optional local meaning search
+
+After `make setup` (or `make migrate` on an existing checkout):
+
+```sh
+make semantic-setup         # install optional dependencies and download the pinned ~65 MiB model
+make dev-semantic           # start API + worker with local meaning indexing enabled
+```
+
+At `/search`, choose **Words & meaning** or **Meaning**. The worker embeds current saved notes/readable sources in resumable batches. Keyword results stay available during indexing or model failure; the screen labels the effective mode and pending work. Nothing is sent to a hosted model. Ordinary `make dev` keeps meaning search off unless `FIELDNOTES_EMBEDDING_BACKEND=local` is configured for both API and worker. `make embeddings-retry` resets exhausted local embedding attempts. See [ADR 0016](decisions/0016-local-hybrid-search.md) for profiles, deadlines and limitations.
 
 ### Checks
 
@@ -53,7 +64,7 @@ make worker-once           # attempt cleanup, source processing, source index an
 make sweep-blobs           # reclaim unattached source originals older than 24 hours
 ```
 
-The dedicated `fieldnotes_test` database isolates tests from development notes. Browser runs reset and reseed only their fixed synthetic workspace content in that test database. Browser tests use synthetic fixtures, with traces disabled and no screenshot artifact uploads. `make test` runs the real PostgreSQL integration suite; `make format`, `make lint`, `make typecheck`, and `make build` run individual checks. No paid live evaluation is present because no real provider is connected. The first M3 slice now measures a fifty-question synthetic keyword baseline against real PostgreSQL; it does not establish semantic quality or representative-corpus acceptance. The hash-based fake-adapter spike remains a transport check.
+The dedicated `fieldnotes_test` database isolates tests from development notes. Browser runs reset and reseed only their fixed synthetic workspace content in that test database. Browser tests use synthetic fixtures, with traces disabled and no screenshot artifact uploads. `make test` runs the real PostgreSQL integration suite; `make format`, `make lint`, `make typecheck`, and `make build` run individual checks. No paid live evaluation is present; real local model evaluation is an explicit opt-in command. The first M3 slice now measures a fifty-question synthetic keyword baseline against real PostgreSQL; the additional local-model runs measure semantic/hybrid ranking on that same tiny corpus, without establishing representative-corpus acceptance. The hash-based fake-adapter spike remains a transport check.
 
 Configuration defaults work for local development. API and worker must share the same `FIELDNOTES_BLOB_ROOT` (default repository `.data/source-blobs`). Browser fixtures use a separate `.data/e2e-source-blobs` root. Optional overrides belong in `services/api/.env`; use the root `.env.example` as a template. Set migration credentials through `FIELDNOTES_MIGRATION_URL` in the shell, never frontend configuration. A hosted origin, identity provider, data region, private object storage, ingress/proxy, and backup policy must be selected and tested before production. Local database passwords in Compose are explicitly disposable local credentials.
 

@@ -12,7 +12,9 @@ from fieldnotes.ingestion.jobs import process_one, reap_parsers, sweep_orphans
 from fieldnotes.ingestion.pdf import check_runtime
 from fieldnotes.ingestion.pdf_contract import ParserFailure
 from fieldnotes.providers.blobs import LocalBlobStore
+from fieldnotes.providers.embeddings import EmbeddingUnavailable, get_embedder
 from fieldnotes.retrieval.indexing import expire_snapshots, index_one
+from fieldnotes.retrieval.semantic import embed_one
 
 
 def main() -> None:
@@ -58,7 +60,15 @@ def main() -> None:
                 source_work = process_one(engine, store, settings)
                 source_index = index_one(engine, "source")
                 note_index = index_one(engine, "note")
-                worked = note_work or source_work or source_index or note_index
+                semantic_work = False
+                try:
+                    embedder = get_embedder(settings)
+                    if embedder is not None:
+                        semantic_work = embed_one(engine, embedder, "source")
+                        semantic_work = embed_one(engine, embedder, "note") or semantic_work
+                except EmbeddingUnavailable:
+                    pass  # Missing model assets never block capture, saves or lexical indexing.
+                worked = note_work or source_work or source_index or note_index or semantic_work
                 if not args.once and time.monotonic() - last_sweep >= 300:
                     sweep_orphans(engine, store)
                     last_sweep = time.monotonic()

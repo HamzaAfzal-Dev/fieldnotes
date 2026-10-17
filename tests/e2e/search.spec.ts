@@ -266,3 +266,52 @@ test('search pagination, current filters and connection failure retain safe stat
   await page.getByRole('link', { name: 'Search', exact: true }).click();
   await expect(page.getByLabel('Words or phrase')).toHaveValue('');
 });
+
+test('meaning modes visibly fall back to keyword results and keep the selected mode', async ({
+  page,
+}, testInfo) => {
+  await login(page);
+  const word = 'meaningfallback' + Date.now();
+  await note(page, 'Local search fallback', `Exact authored evidence ${word}.`);
+  indexPending();
+  await page
+    .getByRole('combobox', { name: 'Match by', exact: true })
+    .selectOption('hybrid');
+  await search(page, word);
+  await expect(
+    page.getByText('Meaning search is not enabled. Showing keyword results.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.locator('.search-result')).toHaveCount(1);
+  await accessible(page);
+  await page.screenshot({
+    path: testInfo.outputPath('hybrid-fallback-desktop.png'),
+  });
+  await page
+    .getByRole('link', { name: 'Open exact passage', exact: false })
+    .click();
+  await page
+    .getByRole('link', { name: 'Back to search', exact: false })
+    .click();
+  await expect(
+    page.getByRole('combobox', { name: 'Match by', exact: true }),
+  ).toHaveValue('hybrid');
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page
+    .getByRole('combobox', { name: 'Match by', exact: true })
+    .selectOption('semantic');
+  await search(page, word);
+  await expect(
+    page.getByText('Meaning search is not enabled. Showing keyword results.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  await accessible(page);
+  await page.screenshot({
+    path: testInfo.outputPath('hybrid-fallback-mobile.png'),
+  });
+});

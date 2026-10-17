@@ -18,7 +18,7 @@ The report includes category and split summaries. Query p50/p95 measure one in-p
 
 [corpus.json](corpus.json) fixes bytes, SHA-256 hashes, canonical code-point spans, typed versions and organization. [cases.json](cases.json) fixes questions, allowed scope, labels, categories and splits. [lexical-baseline.json](lexical-baseline.json) records quality and stable fixture handles/ranges, without bodies, queries, runtime timings, random database names or session identifiers. Corpus/case digests, normalization, chunker, retriever and evaluator identities are recorded.
 
-The default command compares each answerable case's recall cutoffs and reciprocal rank against the reviewed keyword baseline; any decrease fails, even if an aggregate improves. Scope/provenance violations always fail. A changed corpus, label set, normalization, evaluator or chunker requires a new reviewed baseline. A different retriever version can be compared on the same fixture identity. Cross-mode/profile comparisons will be added with semantic retrieval; a hash fake must never be presented as semantic quality.
+The default command compares each answerable case's recall cutoffs and reciprocal rank against the reviewed keyword baseline; any decrease fails, even if an aggregate improves. Scope/provenance violations always fail. A changed corpus, label set, normalization, evaluator or chunker requires a new reviewed baseline. A different retriever version can be compared on the same fixture identity. Opt-in local-model modes use the same labels and audit boundaries but do not overwrite or weaken the lexical regression baseline; a hash fake must never be presented as semantic quality.
 
 A successful run writes the full safe report, including timings, to ignored `.data/evals/lexical-latest.json`. A completed regression run writes that report before failing the comparison. Interrupted or integrity-failed runs do not produce a new complete report. For an intentional, reviewed fixture/evaluator change, record with:
 
@@ -34,4 +34,22 @@ Local credentials use the existing disposable Compose cluster. Optional `FIELDNO
 
 The initial keyword baseline has **42 answerable and 8 negative cases**, overall gold-span Recall@10 **0.690** and MRR@20 **0.679**, with zero scope/provenance failures and zero duplicate burden. Exact-phrase and identifier coverage is strong; natural-language paraphrases account for most misses. Eight negative questions returned no candidates, which says nothing about a future generator's support/abstention behavior.
 
-This is a seven-document synthetic regression set. It does not meet a representative-corpus acceptance gate or demonstrate semantic retrieval, claim grounding, production latency, large-tenant filtering performance, or robust generalization. A proposed Recall@10 goal of 0.85 remains a future measured M3 gate; this baseline does not satisfy it. Preserve these misses for lexical/vector/hybrid comparisons and add permissioned representative material before choosing a real embedding model.
+This is a seven-document synthetic regression set. It does not meet a representative-corpus acceptance gate or demonstrate claim grounding, production latency, large-tenant filtering performance, or robust generalization. A proposed Recall@10 goal of 0.85 remains a future measured M3 gate; this baseline does not satisfy it. Preserve these misses for lexical/vector/hybrid comparisons and add permissioned representative material before accepting the initial local model for broader use.
+
+## Opt-in real local model comparison
+
+```sh
+make semantic-setup       # explicit dependency/model download; no source upload
+make eval-semantic       # real local vector retrieval; disposable database
+make eval-hybrid         # real local RRF hybrid retrieval; disposable database
+```
+
+The commands require the installed model, fail on incomplete indexing/degradation or any candidate/final scope/provenance violation, and write full reports to ignored `.data/evals/semantic-latest.json` and `.data/evals/hybrid-latest.json`. They do not compare against an accepted semantic-quality target or run in ordinary CI. `--record-baseline` is keyword-only. [Local model results](local-model-results.json) records profile/assets, fixture digests and category/split diagnostics for this delivery. [ADR 0016](../decisions/0016-local-hybrid-search.md) defines the adapter and preprocessing.
+
+| Mode | Gold-span Recall@5 | MRR@20 | Negative cases with candidates |
+| --- | --- | --- | --- |
+| Keyword | 0.690 | 0.679 | 0 / 8 |
+| Local semantic | 1.000 | 0.881 | 8 / 8 |
+| Local hybrid | 1.000 | 0.937 | 8 / 8 |
+
+All three runs had zero scope/provenance violations. Hybrid MRR was 0.944 on tuning and 0.922 on the frozen holdout. No parameters or labels were changed after inspecting the holdout. Recall@10/20 for both model modes is 1.000 but is largely saturated by only seven short documents; it is not a meaningful broad quality claim. Nearest-neighbor search returns unrelated material even for negative questions. These modes supply candidate passages for human inspection, not verified answers. Representative long documents, larger distractor pools, negative relevance policy, latency/capacity and profile migration acceptance remain open M3 work.

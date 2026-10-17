@@ -48,6 +48,7 @@ from fieldnotes.persistence.schema import (
     workspaces,
 )
 from fieldnotes.providers.blobs import LocalBlobStore
+from fieldnotes.providers.embeddings import EmbeddingUnavailable
 from fieldnotes.retrieval.chunks import VERSION
 from fieldnotes.retrieval.evaluation import (
     ROOT,
@@ -313,13 +314,27 @@ def seed(admin: Engine, engine: Engine, store: LocalBlobStore, suite: Suite) -> 
                     )
 
 
-def evaluate(admin: Engine, settings: Settings, suite: Suite) -> dict[str, Any]:
+def evaluate(
+    admin: Engine, settings: Settings, suite: Suite, mode: str = "keyword"
+) -> dict[str, Any]:
     app = create_app(settings)
     engine = app.state.engine
     latencies = []
     rows = []
     try:
         seed(admin, engine, app.state.blobstore, suite)
+        embedder = None
+        if mode != "keyword":
+            from fieldnotes.providers.embeddings import get_embedder
+            from fieldnotes.retrieval.semantic import embed_one
+
+            embedder = get_embedder(settings)
+            if embedder is None or embedder.descriptor["provider"] != "fastembed-local":
+                raise EvaluationError("Semantic quality evaluation requires the real local model")
+            for workspace in sorted({d.workspace_id for d in suite.corpus.documents}):
+                for kind in ["source", "note"]:
+                    while embed_one(engine, embedder, kind, workspace):
+                        pass
         with TestClient(app, headers={"Origin": settings.origin}) as client:
             for case in suite.cases:
                 client.cookies.set("fieldnotes_session", cookie(case.workspace_id))
@@ -327,23 +342,29 @@ def evaluate(admin: Engine, settings: Settings, suite: Suite) -> dict[str, Any]:
                 started = time.perf_counter()
                 response = client.post(
                     path + "/search",
-                    json={"query": case.query, "filters": case.filters(), "limit": 20},
+                    json={
+                        "query": case.query,
+                        "filters": case.filters(),
+                        "limit": 20,
+                        "mode": mode,
+                    },
                 )
                 latencies.append((time.perf_counter() - started) * 1000)
                 if response.status_code != 200:
                     raise EvaluationError("Search failed on case " + case.id)
                 page = response.json()
                 if (
-                    page["effective_mode"] != "keyword"
+                    page["effective_mode"] != mode
                     or page["degraded_reason"] is not None
                     or page["truncated"]
                     or page["has_more"]
                     or page["pending_sources"]
                     or page["pending_notes"]
+                    or page["pending_embeddings"]
                     or len(page["items"]) > 20
                 ):
                     raise EvaluationError(
-                        "Evaluation must use a complete, ready keyword fixture index"
+                        "Evaluation must use a complete, ready fixture index without degradation"
                     )
                 # Inspect both production candidate branches before their diversity/dedup steps.
                 # This separate pass is excluded from the HTTP query latency sample.
@@ -363,6 +384,30 @@ def evaluate(admin: Engine, settings: Settings, suite: Suite) -> dict[str, Any]:
                                 raise EvaluationError(
                                     "Candidate scope violation on case " + case.id
                                 )
+                if embedder is not None:
+                    from fieldnotes.retrieval.semantic import vector_candidates
+
+                    vector = embedder.embed([case.query], query=True)[0]
+                    with engine.begin() as conn:
+                        authorize(conn, owner(case.workspace_id), case.workspace_id)
+                        for kind in ["source", "note"]:
+                            for candidate in vector_candidates(
+                                conn,
+                                case.workspace_id,
+                                case.filters(),
+                                kind,
+                                embedder.profile_id,
+                                vector,
+                            ):
+                                document = suite.documents.get(candidate["parent_id"])
+                                if (
+                                    document is None
+                                    or document.kind != kind
+                                    or not allows(suite, case, document)
+                                ):
+                                    raise EvaluationError(
+                                        "Vector candidate scope violation on " + case.id
+                                    )
                 hits = []
                 for hit in page["items"]:
                     document = suite.documents.get(hit["target_id"])
@@ -421,7 +466,22 @@ def evaluate(admin: Engine, settings: Settings, suite: Suite) -> dict[str, Any]:
                         }
                     )
                 rows.append(score_case(case, hits, suite))
-        report = quality_report(suite, rows, RETRIEVER, VERSION)
+        report = quality_report(
+            suite,
+            rows,
+            RETRIEVER if mode == "keyword" else "hybrid-rrf60-exact-cosine-v1/" + mode,
+            VERSION,
+        )
+        report["mode"] = mode
+        if embedder is not None:
+            report["embedding_profile"] = embedder.descriptor
+            report["embedding_profile_id"] = embedder.profile_id
+            report["limitations"] = (
+                "Seven short synthetic documents: Recall@10 is saturated by corpus size. "
+                "Use MRR/Recall@5 for diagnostics. Negative candidate counts are not "
+                "answer abstention. "
+                "Representative-corpus and semantic support acceptance remain open."
+            )
         ordered = sorted(latencies)
         with engine.connect() as conn:
             database = conn.scalar(text("SHOW server_version"))
@@ -448,29 +508,45 @@ def main() -> None:
         action="store_true",
         help="Write reviewed synthetic quality baseline instead of comparing",
     )
-    parser.add_argument("--output", type=Path, default=ROOT / ".data/evals/lexical-latest.json")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--mode", choices=["keyword", "semantic", "hybrid"], default="keyword")
     args = parser.parse_args()
     try:
+        if args.record_baseline and args.mode != "keyword":
+            raise EvaluationError("Only the reviewed lexical baseline can be recorded here")
+        report_name = "lexical" if args.mode == "keyword" else args.mode
+        output = args.output or ROOT / f".data/evals/{report_name}-latest.json"
         suite = load_suite()
         with sandbox() as (admin, settings):
-            report = evaluate(admin, settings, suite)
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+            if args.mode != "keyword":
+                settings = settings.model_copy(update={"embedding_backend": "local"})
+            report = evaluate(admin, settings, suite, args.mode)
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
         baseline_path = ROOT / "evals/lexical-baseline.json"
         if args.record_baseline:
             baseline = {key: value for key, value in report.items() if key != "runtime"}
             baseline_path.write_text(json.dumps(baseline, indent=2, sort_keys=True) + "\n")
-        else:
+        elif args.mode == "keyword":
             check_baseline(report, json.loads(baseline_path.read_text()))
         summary = report["summary"]
         print(
-            f"PASS: {summary['cases']} synthetic keyword cases; zero scope/provenance violations."
+            f"PASS: {summary['cases']} synthetic {args.mode} cases; "
+            "zero scope/provenance violations."
         )
         print(f"Gold-span Recall@10 {summary['recall']['10']:.3f}; MRR@20 {summary['mrr']:.3f}.")
         print(
-            "No embeddings or answers evaluated. Latency is a small local diagnostic, "
+            (
+                "No embeddings or answers evaluated. "
+                if args.mode == "keyword"
+                else "Real local embeddings evaluated; no answers evaluated. "
+            )
+            + "Latency is a small local diagnostic, "
             "not a production benchmark."
         )
+    except EmbeddingUnavailable:
+        print("FAIL: local embeddings unavailable; run make semantic-setup first.", file=sys.stderr)
+        raise SystemExit(1) from None
     except EvaluationError as exc:
         print("FAIL: " + str(exc), file=sys.stderr)
         raise SystemExit(1) from None

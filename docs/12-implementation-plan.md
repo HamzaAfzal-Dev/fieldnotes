@@ -2,7 +2,7 @@
 
 ## Delivery approach
 
-Build one vertical workflow at a time. Each milestone ends in usable behavior, reviewed changes, and evidence that its exit criteria pass. The order below is dependency-driven. Option B is selected. No calendar estimate is promised before the representative parsing spike and implementation planning.
+Build one user-visible vertical workflow at a time. Batch related infrastructure, API, UI and acceptance work into a single feature delivery; run focused checks during iteration and the full required checks at completion. Reuse maintained libraries behind small adapters when they remove concrete work; retain the existing stack and durable queue. Routine implementation choices need no separate decision record. Each milestone ends in usable behavior, reviewed changes, and evidence that its exit criteria pass. The order below is dependency-driven. Option B is selected. No calendar estimate is promised before the representative parsing spike and implementation planning.
 
 ## M0 — Establish the Option B repository
 
@@ -36,7 +36,7 @@ Build one vertical workflow at a time. Each milestone ends in usable behavior, r
 
 ## M3 — Semantic and hybrid retrieval
 
-**Status:** in progress. The first slice implements a real PostgreSQL keyword evaluation baseline with fifty frozen synthetic questions and scoped exact-evidence metrics; see [ADR 0015](../decisions/0015-retrieval-evaluation-baseline.md). Embedding profiles/provider contracts, durable embedding work, vector/hybrid ranking and real-model evaluation remain.
+**Status:** in progress. The first slice implements a real PostgreSQL keyword evaluation baseline with fifty frozen synthetic questions and scoped exact-evidence metrics; see [ADR 0015](../decisions/0015-retrieval-evaluation-baseline.md). Local embedding profiles/adapters, resumable indexing, vector/hybrid ranking, search controls, honest keyword fallback and real-model synthetic evaluation are implemented together using pgvector-python and optional FastEmbed; see [ADR 0016](../decisions/0016-local-hybrid-search.md). Deterministic fakes remain in ordinary CI. Representative-corpus quality/latency and staged-profile migration acceptance remain exit gates.
 
 **Work:** versioned embedding profile, provider fake and chosen real adapter, batch/resume embeddings, vector storage/querying, scope-aware hybrid ranking, deduplication, keyword degradation, fixed evaluation corpus, baseline measurements, and atomic profile/generation switch.
 
@@ -100,4 +100,4 @@ flowchart TD
 
 Use this handoff with the accepted Option B stack:
 
-> Read AGENTS.md, README.md, DECISIONS.md, the accepted ADRs, and the milestone specification. Implement the next incomplete milestone in small vertical slices using the selected stack. Preserve tenant isolation, immutable evidence, reliable revision saves, and deletion safety. Begin by inspecting the repository and current checks. Use deterministic provider fakes unless a live-provider task is explicitly needed. Run the relevant checks, update documentation to reflect actual behavior, and report completed acceptance criteria and remaining gaps.
+> Read AGENTS.md, README.md, DECISIONS.md, the accepted ADRs, and the milestone specification. Implement the next incomplete milestone in user-visible vertical slices, batching related infrastructure/API/UI/checks using the selected stack. Preserve tenant isolation, immutable evidence, reliable revision saves, and deletion safety. Begin by inspecting the repository and current checks. Use deterministic provider fakes unless a live-provider task is explicitly needed. Run the relevant checks, update documentation to reflect actual behavior, and report completed acceptance criteria and remaining gaps.

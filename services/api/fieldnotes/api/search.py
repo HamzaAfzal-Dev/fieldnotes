@@ -7,8 +7,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import Engine
 from sqlalchemy.exc import DBAPIError
 
+from fieldnotes.config import Settings
 from fieldnotes.domain.access import DomainError, authorize
-from fieldnotes.domain.search import evidence, search
+from fieldnotes.domain.search import evidence, search, validate_filters
+from fieldnotes.providers.embeddings import EmbeddingUnavailable, get_embedder
 
 
 class Filters(BaseModel):
@@ -32,29 +34,54 @@ class Filters(BaseModel):
 class SearchInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     query: str = Field(min_length=1, max_length=1000)
-    mode: Literal["keyword"] = "keyword"
+    mode: Literal["keyword", "semantic", "hybrid"] = "keyword"
     filters: Filters = Field(default_factory=Filters)
     limit: int = Field(default=20, ge=1, le=50)
     cursor: str | None = Field(default=None, max_length=2048)
 
 
-def search_router(engine: Engine, actor: Callable[[Request], str], secret: str) -> APIRouter:
+def search_router(engine: Engine, actor: Callable[[Request], str], settings: Settings) -> APIRouter:
     router = APIRouter(prefix="/api/v1/workspaces/{workspace_id}")
-    signer = URLSafeSerializer(secret, salt="lexical-search-cursor-v1")
+    signer = URLSafeSerializer(settings.session_secret, salt="lexical-search-cursor-v1")
 
     @router.post("/search")
     def find(request: Request, workspace_id: str, payload: SearchInput) -> Any:
+        principal = actor(request)
+        vector = None
+        profile = None
+        reason = None
+        if payload.mode != "keyword" and payload.cursor is None:
+            # Authorize the requested scope before inference; no transaction or locks
+            # are held while the bounded local subprocess runs. Search reauthorizes.
+            with engine.begin() as conn:
+                authorize(conn, principal, workspace_id)
+                validate_filters(conn, workspace_id, payload.filters.model_dump())
+            try:
+                embedder = get_embedder(settings)
+                if embedder is None:
+                    reason = "semantic_disabled"
+                else:
+                    profile = embedder.profile_id
+                    vector = embedder.embed([payload.query.strip()], query=True)[0]
+                    if embedder.descriptor["provider"] == "deterministic-fake":
+                        reason = "deterministic_fake"
+            except EmbeddingUnavailable:
+                reason = "embedding_unavailable"
         try:
             with engine.begin() as conn:
                 return search(
                     conn,
                     signer,
-                    actor(request),
+                    principal,
                     workspace_id,
                     payload.query,
                     payload.filters.model_dump(),
                     payload.limit,
                     payload.cursor,
+                    payload.mode,
+                    profile,
+                    vector,
+                    reason,
                 )
         except DBAPIError as exc:
             if getattr(exc.orig, "sqlstate", None) == "57014":
