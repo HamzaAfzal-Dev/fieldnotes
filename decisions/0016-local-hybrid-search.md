@@ -49,3 +49,7 @@ The search screen now exposes configured-profile readiness and bounded failed-wo
 ## Follow-on v4 empty-keyword hybrid fallback
 
 [ADR 0019](0019-hybrid-empty-keyword-fallback.md) adds bounded broader lexical candidates and balanced interleaving only for usable hybrid searches whose strict keyword branch is empty. Other routes keep their existing scoring/fallback. Non-keyword identity advances to v4, while embedding profiles, model assets, keyword ranking and stored indexes remain unchanged.
+
+## Follow-on bounded inference admission
+
+[ADR 0020](0020-bounded-query-inference-admission.md) supersedes immediate saturation fallback for local-model queries with a bounded 1.5-second slot wait and a six-outstanding-query cap per process. Queue time is subtracted from the existing 15-second deadline. At most two inference subprocesses execute; document batches keep nonblocking admission and their 60-second deadline. Existing keyword fallback and live authorization/publication checks remain in force.

@@ -103,3 +103,7 @@ The existing evaluator now also accepts a separate version-2, explicitly non-syn
 ## Hybrid fallback for natural-language queries
 
 [ADR 0019](decisions/0019-hybrid-empty-keyword-fallback.md) records bounded broader keyword candidates only when hybrid has usable vector results and its strict keyword branch is empty. It reuses PostgreSQL stopword analysis with original terms, skips explicit syntax, and interleaves broader lexical/vector rankings before existing evidence/diversity checks. Other modes, keyword-outage fallback and strict-match fusion remain compatible. Non-keyword cursor identity advances to v4 without re-embedding or a new dependency.
+
+## Bounded local query inference admission
+
+[ADR 0020](decisions/0020-bounded-query-inference-admission.md) adds a bounded 1.5-second wait at the existing two-process inference limit and caps outstanding query calls at six per application process. Queue time consumes the original 15-second query deadline; document batches keep nonblocking admission and their existing lease/deadline behavior. Live authorization/evidence fences and labeled keyword fallback remain. No model/profile, ranking, schema, dependency or cache change is needed. Real HTTP measurements and remaining latency/deployment limits are recorded in the evaluation guide.

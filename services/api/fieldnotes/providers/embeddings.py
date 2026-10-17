@@ -5,6 +5,7 @@ import json
 import math
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from threading import BoundedSemaphore
@@ -14,6 +15,11 @@ from fieldnotes.config import Settings
 from fieldnotes.providers.fakes import fake_embedding
 
 _INFERENCE_SLOTS = BoundedSemaphore(2)
+# Admission is shared across adapter instances. Bound both occupied request threads
+# and CPU/memory: six outstanding queries, at most two inference subprocesses.
+_QUERY_ADMISSIONS = BoundedSemaphore(6)
+_QUERY_WAIT_SECONDS = 1.5
+_QUERY_DEADLINE_SECONDS = 15.0
 
 DIMENSIONS = 384
 MODEL = "BAAI/bge-small-en-v1.5"
@@ -48,9 +54,21 @@ class Embedder:
             raise EmbeddingUnavailable()
         if self.descriptor["provider"] == "deterministic-fake":
             return [normalized(fake_embedding(t, DIMENSIONS)) for t in texts]
-        if not _INFERENCE_SLOTS.acquire(blocking=False):
+        started = time.monotonic()
+        if query and not _QUERY_ADMISSIONS.acquire(blocking=False):
             raise EmbeddingUnavailable()
+        acquired = False
         try:
+            acquired = (
+                _INFERENCE_SLOTS.acquire(timeout=_QUERY_WAIT_SECONDS)
+                if query
+                else _INFERENCE_SLOTS.acquire(blocking=False)
+            )
+            if not acquired:
+                raise EmbeddingUnavailable()
+            timeout = _QUERY_DEADLINE_SECONDS - (time.monotonic() - started) if query else 60
+            if timeout <= 0:
+                raise EmbeddingUnavailable()
             result = subprocess.run(
                 [sys.executable, "-m", "fieldnotes.providers.local_embeddings", "infer"],
                 input=json.dumps(
@@ -63,7 +81,7 @@ class Embedder:
                 ),
                 text=True,
                 capture_output=True,
-                timeout=15 if query else 60,
+                timeout=timeout,
             )
             if result.returncode or len(result.stdout) > 500_000:
                 raise EmbeddingUnavailable()
@@ -74,7 +92,10 @@ class Embedder:
         except (OSError, subprocess.SubprocessError, ValueError, TypeError) as exc:
             raise EmbeddingUnavailable() from exc
         finally:
-            _INFERENCE_SLOTS.release()
+            if acquired:
+                _INFERENCE_SLOTS.release()
+            if query:
+                _QUERY_ADMISSIONS.release()
 
 
 def get_embedder(settings: Settings) -> Embedder | None:

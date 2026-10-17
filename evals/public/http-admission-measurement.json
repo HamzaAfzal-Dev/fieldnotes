@@ -1,0 +1,103 @@
+{
+  "schema_version": "fieldnotes.http-inference-admission-observation.v1",
+  "observed_on": "2026-10-18",
+  "command": "python -m fieldnotes.retrieval.http_load --rounds 6 --readers 3",
+  "context": "Apple M1 / 8 GiB, local PostgreSQL in Docker; existing development services active. Focused deterministic adapter tests overlapped fixture preparation; no full check, browser workflow or quality evaluation ran during the timed burst. Successive local diagnostics, not an isolated causal benchmark.",
+  "admission": {
+    "max_executing_subprocesses_per_process": 2,
+    "max_outstanding_queries_per_process": 6,
+    "slot_wait_seconds": 1.5,
+    "queue_and_subprocess_deadline_seconds": 15,
+    "document_slot_wait_seconds": 0,
+    "document_subprocess_deadline_seconds": 60
+  },
+  "previous_observation": "http-load-measurement.json",
+  "intermediate_one_second_wait": {
+    "search_modes": {
+      "hybrid->hybrid:none": 8,
+      "keyword->keyword:none": 9,
+      "hybrid->keyword:embedding_unavailable": 1
+    },
+    "concurrent_timings": {
+      "hybrid": {
+        "samples": 8,
+        "p50_ms": 944.02,
+        "p95_ms": 1519.59
+      },
+      "keyword": {
+        "samples": 9,
+        "p50_ms": 52.37,
+        "p95_ms": 72.01
+      },
+      "hybrid_fallback": {
+        "samples": 1,
+        "p50_ms": 1082.31,
+        "p95_ms": 1082.31
+      },
+      "note_save": {
+        "samples": 6,
+        "p50_ms": 27.05,
+        "p95_ms": 41.88
+      }
+    },
+    "unexpected_errors": 0
+  },
+  "readers": 3,
+  "editor_tabs": 1,
+  "rounds": 6,
+  "first_api_query_ms": 618.33,
+  "subsequent_serial_hybrid": {
+    "samples": 2,
+    "p50_ms": 538.41,
+    "p95_ms": 569.6
+  },
+  "concurrent_timings": {
+    "hybrid": {
+      "samples": 9,
+      "p50_ms": 994.03,
+      "p95_ms": 1537.42
+    },
+    "keyword": {
+      "samples": 9,
+      "p50_ms": 61.18,
+      "p95_ms": 77.29
+    },
+    "note_save": {
+      "samples": 6,
+      "p50_ms": 25.1,
+      "p95_ms": 43.03
+    }
+  },
+  "search_modes": {
+    "hybrid->hybrid:none": 9,
+    "keyword->keyword:none": 9
+  },
+  "background": {
+    "lexical_attempts": 2,
+    "embedding_attempts": 2,
+    "persisted_vectors": 11,
+    "exhausted_rows": 0,
+    "operations_overlapping_embedding_attempts": 24
+  },
+  "source_chunks": 59,
+  "postgres": "17.10 (Debian 17.10-1.pgdg12+1)",
+  "scope_denials": 8,
+  "stale_save_conflicts": 1,
+  "unexpected_errors": 0,
+  "observed_targets": {
+    "keyword": true,
+    "hybrid": false,
+    "note_save": true
+  },
+  "backend": "fastembed-local",
+  "profile_id": "68a0509c54fa0b44d1b8ed6937708f367db183ec8f64a07d360652c777b87751",
+  "corpus_sha256": "94e50f39a16edc30001429bfd037d3f9e23ebb1a911f7803d087f41745d1eebd",
+  "source_records": 12,
+  "environment": {
+    "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "python": "3.13.16"
+  },
+  "initial_embedding_seconds": 36.35,
+  "limitations": "Loopback HTTP, one Uvicorn process, a separate indexing process and licensed public technical documents. No browser, reverse proxy, TLS, hosted region or deployment capacity claim. First query is API-cold after corpus indexing; subsequent requests use warm OS/DB caches. The current adapter reloads the model subprocess for every inference; there is no resident-model warm measurement. Closed-loop bursts; barrier waits excluded. Background attempts may be superseded by saves."
+}

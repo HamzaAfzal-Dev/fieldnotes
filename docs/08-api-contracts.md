@@ -297,6 +297,8 @@ Semantic/hybrid requests share the existing query/filter/cursor contract. Scope 
 
 Successful fallback has `effective_mode=keyword` and `degraded_reason=semantic_disabled|embedding_unavailable|semantic_index_not_ready`. Test-only fake execution uses `deterministic_fake` and `semantic_is_fake=true`. Snapshot metadata preserves the mode/profile/reason across pages without repeated inference. `pending_embeddings` counts current live chunks without a completed configured-profile vector, including exhausted jobs; `failed_embeddings` counts those whose three attempts are consumed and whose lease is absent or expired. These counts cover the authorized workspace, while candidates follow the requested filters. If no provider is configured, both counts are zero. Search metadata describes coverage for that search profile; the separate indexing snapshot and source summaries expose the currently configured profile as specified below.
 
+Local-model query admission is bounded to six outstanding calls per application process, with at most two inference subprocesses executing. Queries may wait up to 1.5 seconds for a slot; elapsed queue time consumes the existing 15-second inference deadline. Excess admission, queue expiry and inference failure retain `embedding_unavailable` keyword fallback. Waiting holds no database transaction or workspace lock; access and evidence are rechecked afterward. See [ADR 0020](../decisions/0020-bounded-query-inference-admission.md).
+
 The keyword default has no embedding profile/reason and zero semantic counts. Model failure cannot block note save, reading or lexical indexing. See [ADR 0016](../decisions/0016-local-hybrid-search.md) for deadlines, retry and staged profile configuration.
 
 ### Candidate limits and profile continuity
