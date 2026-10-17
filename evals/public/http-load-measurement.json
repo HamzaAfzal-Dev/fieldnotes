@@ -1,0 +1,70 @@
+{
+  "schema_version": "fieldnotes.http-inference-load-observation.v1",
+  "observed_on": "2026-10-18",
+  "command": "make bench-inference-load",
+  "context": "Apple M1 / 8 GiB, local PostgreSQL in Docker; existing development services remained active, no full check or quality evaluation ran during the retained measurement. A preceding run reproduced three fallbacks among nine requested hybrid searches.",
+  "readers": 3,
+  "editor_tabs": 1,
+  "rounds": 6,
+  "first_api_query_ms": 636.34,
+  "subsequent_serial_hybrid": {
+    "samples": 2,
+    "p50_ms": 523.05,
+    "p95_ms": 545.68
+  },
+  "concurrent_timings": {
+    "hybrid": {
+      "samples": 6,
+      "p50_ms": 916.66,
+      "p95_ms": 966.62
+    },
+    "keyword": {
+      "samples": 9,
+      "p50_ms": 61.4,
+      "p95_ms": 99.51
+    },
+    "hybrid_fallback": {
+      "samples": 3,
+      "p50_ms": 63.94,
+      "p95_ms": 74.17
+    },
+    "note_save": {
+      "samples": 6,
+      "p50_ms": 33.46,
+      "p95_ms": 43.19
+    }
+  },
+  "search_modes": {
+    "hybrid->hybrid:none": 6,
+    "keyword->keyword:none": 9,
+    "hybrid->keyword:embedding_unavailable": 3
+  },
+  "background": {
+    "lexical_attempts": 2,
+    "embedding_attempts": 2,
+    "persisted_vectors": 11,
+    "exhausted_rows": 0,
+    "operations_overlapping_embedding_attempts": 24
+  },
+  "source_chunks": 59,
+  "postgres": "17.10 (Debian 17.10-1.pgdg12+1)",
+  "scope_denials": 8,
+  "stale_save_conflicts": 1,
+  "unexpected_errors": 0,
+  "observed_targets": {
+    "keyword": true,
+    "hybrid": false,
+    "note_save": true
+  },
+  "backend": "fastembed-local",
+  "profile_id": "68a0509c54fa0b44d1b8ed6937708f367db183ec8f64a07d360652c777b87751",
+  "corpus_sha256": "94e50f39a16edc30001429bfd037d3f9e23ebb1a911f7803d087f41745d1eebd",
+  "source_records": 12,
+  "environment": {
+    "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "python": "3.13.16"
+  },
+  "initial_embedding_seconds": 31.065,
+  "limitations": "Loopback HTTP, one Uvicorn process, a separate indexing process and licensed public technical documents. No browser, reverse proxy, TLS, hosted region or deployment capacity claim. First query is API-cold after corpus indexing; subsequent requests use warm OS/DB caches. The current adapter reloads the model subprocess for every inference; there is no resident-model warm measurement. Closed-loop bursts; barrier waits excluded. Background attempts may be superseded by saves."
+}

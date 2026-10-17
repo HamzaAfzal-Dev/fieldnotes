@@ -54,7 +54,7 @@ At `/search`, choose **Words & meaning** or **Meaning**. The worker embeds curre
 
 Meaning indexing status is available in Search → Meaning index status, with manual refresh and a bounded retry for exhausted current-model work. Source list/reader readiness refers to the active reader generation. Start the shared worker to process queued work; an accepted retry means queued, not completed. The status screen does not invoke the embedding model.
 
-M3 acceptance is still in progress: concurrent synthetic checks now pass integrity and the proposed keyword/hybrid/save timing budgets after search critical-section and keyword-query improvements. The public-document quality diagnostic measures hybrid Recall@10 0.860 after bounded empty-keyword fallback, meeting the proposed 0.85 number; independent label/ranking-tradeoff review, realistic inference/indexing load and actual model/deployment cutover remain open. See [M3 acceptance and next work](docs/19-m3-acceptance.md).
+M3 acceptance is still in progress: concurrent synthetic checks now pass integrity and the proposed keyword/hybrid/save timing budgets after search critical-section and keyword-query improvements. The public-document quality diagnostic measures hybrid Recall@10 0.860 after bounded empty-keyword fallback, meeting the proposed 0.85 number. The real-model HTTP/background-indexing probe preserves evidence and saves, but 3/9 simultaneous hybrid requests fall back at the two-slot inference limit. Independent label/ranking-tradeoff review, inference admission under load, representative deployment measurements and actual model/profile cutover remain open. See [M3 acceptance and next work](docs/19-m3-acceptance.md).
 
 ### Checks
 
@@ -64,6 +64,7 @@ bunx playwright install chromium
 make eval-retrieval        # disposable local DB; 50 synthetic keyword questions; no models
 make bench-retrieval       # optional 100,000-chunk synthetic DB/API probe; test vectors
 make bench-retrieval-load  # same corpus, concurrent readers + editor; test vectors
+make bench-inference-load # optional real local model + loopback HTTP + background indexing
 # Optional sanitized keyword plans after measurements: see evals/README.md (--plans)
 make eval-retrieval-stress # 95 documents / 70 questions; keyword regression gate; no models
 make eval-retrieval-public # licensed public docs / 50 questions; labels await independent review

@@ -99,3 +99,8 @@ bench-retrieval:
 # Same isolated corpus plus four concurrent tabs in shared/separate workspace phases.
 bench-retrieval-load:
 	uv run --inexact --project services/api python -m fieldnotes.retrieval.capacity --users 4 --rounds 8 --output .data/evals/load-capacity-latest.json
+
+# Opt-in real local model, loopback HTTP, concurrent saves and separate indexing process.
+.PHONY: bench-inference-load
+bench-inference-load:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.http_load
