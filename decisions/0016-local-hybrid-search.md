@@ -29,3 +29,9 @@ Ordinary CI uses deterministic fake vectors, restricted to the test environment 
 Representative-corpus quality/latency, long-document pooling, distractors beyond the top-k window, staged profile migration acceptance and hosted capacity remain M3 gates. Revisit the model, pooling or ANN indexing only with measured quality/latency evidence. The small adapter can be replaced while preserving profile identity, job publication and evidence contracts.
 
 References: [pgvector-python](https://github.com/pgvector/pgvector-python), [FastEmbed](https://github.com/qdrant/fastembed), [model distribution](https://huggingface.co/Qdrant/bge-small-en-v1.5-onnx-Q), [upstream model card](https://huggingface.co/BAAI/bge-small-en-v1.5).
+
+## Follow-on larger-library validation
+
+The v2 retriever enforces three vector candidates per document before the top-fifty branch bound, with one lookahead candidate for accurate `truncated` metadata. Hybrid checks both branch bounds; non-keyword cursor fingerprints include the retriever version. No embedding profile or schema changes are required. Tests now cover staged selection of incompatible deterministic profiles, partial-build fallback, rollback, retained cursors and all-profile deletion for source/note evidence. These are contract tests, not a second real-model deployment claim.
+
+The starter corpus/baseline remain unchanged. A separate deterministic 95-document/70-case stress suite and keyword baseline run in ordinary checks; optional local semantic/hybrid modes report deeper evidence and larger-pool results. The [evaluation guide](../evals/README.md) records metrics and misses. Representative-corpus and hosted capacity acceptance remain open; synthetic threshold success does not close them.

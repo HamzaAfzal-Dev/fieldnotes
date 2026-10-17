@@ -230,3 +230,28 @@ def test_provenance_audit_rejects_consistent_hash_of_tampered_published_text(
     monkeypatch.setattr(runner, "seed", tampered)
     with pytest.raises(EvaluationError, match="provenance"), runner.sandbox() as (admin, settings):
         runner.evaluate(admin, settings, suite)
+
+
+def test_stress_suite_preserves_frozen_labels_and_exercises_real_candidate_limits() -> None:
+    from collections import Counter
+
+    from fieldnotes.retrieval.chunks import split_chunks
+    from fieldnotes.retrieval.stress_corpus import load_stress_suite
+
+    starter, stress = load_suite(), load_stress_suite()
+    again = load_stress_suite()
+    assert stress.corpus_sha256 == again.corpus_sha256
+    assert stress.cases_sha256 == again.cases_sha256
+    assert stress.cases[: len(starter.cases)] == starter.cases
+    assert all(stress.bodies[key] == body for key, body in starter.bodies.items())
+    sizes = Counter((doc.workspace_id, doc.kind) for doc in stress.corpus.documents)
+    assert sizes[("ws_alpha", "source")] > 50
+    assert sum(count for (workspace, _), count in sizes.items() if workspace == "ws_beta") > 10
+    long_evidence = 0
+    for identifier, span in stress.spans.values():
+        pieces = split_chunks(stress.bodies[identifier])
+        assert any(p.start_char <= span.start_char and p.end_char >= span.end_char for p in pieces)
+        if span.start_char > 4000:
+            long_evidence += 1
+    assert long_evidence >= 8
+    assert {case.split for case in stress.cases[len(starter.cases) :]} == {"tuning", "holdout"}

@@ -28,7 +28,15 @@ from fieldnotes.persistence.schema import (
 )
 from fieldnotes.retrieval.chunks import VERSION
 from fieldnotes.retrieval.indexing import Kind, indexed
-from fieldnotes.retrieval.semantic import fuse, semantic_coverage, vector_candidates
+from fieldnotes.retrieval.semantic import (
+    BRANCH_LIMIT,
+    fuse,
+    semantic_coverage,
+    vector_candidates,
+)
+from fieldnotes.retrieval.semantic import (
+    RETRIEVER as SEMANTIC_RETRIEVER,
+)
 
 RETRIEVER = "simple-fts-title-body-source-labels-v2"
 MAX_RESULTS = 200
@@ -244,7 +252,11 @@ def search(
         raise DomainError(422, "invalid_query")
     validate_filters(conn, workspace, filters)
     fingerprint = hashlib.sha256(
-        json.dumps([query, filters, limit, RETRIEVER, VERSION, mode], sort_keys=True).encode()
+        json.dumps(
+            [query, filters, limit, RETRIEVER, VERSION, mode]
+            + ([SEMANTIC_RETRIEVER] if mode != "keyword" else []),
+            sort_keys=True,
+        ).encode()
     ).hexdigest()
     timestamp = now()
     conn.execute(
@@ -301,6 +313,7 @@ def search(
             )
         )
         effective_mode = "keyword"
+        branch_truncated = False
         if mode != "keyword" and vector is not None and profile is not None:
             semantic = vector_candidates(conn, workspace, filters, "source", profile, vector)
             semantic += vector_candidates(conn, workspace, filters, "note", profile, vector)
@@ -308,7 +321,10 @@ def search(
                 key=lambda h: (-h["rank"], h["target_type"], h["parent_id"], h["ordinal"])
             )
             if semantic:
-                hits = fuse(hits, semantic) if mode == "hybrid" else semantic[:50]
+                branch_truncated = len(semantic) > BRANCH_LIMIT or (
+                    mode == "hybrid" and len(hits) > BRANCH_LIMIT
+                )
+                hits = fuse(hits, semantic) if mode == "hybrid" else semantic[:BRANCH_LIMIT]
                 effective_mode = mode
             else:
                 degraded_reason = "semantic_index_not_ready"
@@ -334,7 +350,7 @@ def search(
             chosen.append(hit)
             if len(chosen) > MAX_RESULTS:
                 break
-        truncated = len(chosen) > MAX_RESULTS or len(hits) >= 601
+        truncated = branch_truncated or len(chosen) > MAX_RESULTS or len(hits) >= 601
         entries = [
             {"id": item["id"], "target_type": item["target_type"]} for item in chosen[:MAX_RESULTS]
         ]
@@ -411,9 +427,7 @@ def search(
         "degraded_reason": degraded_reason,
         "embedding_profile_id": profile,
         "semantic_is_fake": degraded_reason == "deterministic_fake",
-        "retriever_version": RETRIEVER
-        if effective_mode == "keyword"
-        else "hybrid-rrf60-exact-cosine-v1",
+        "retriever_version": RETRIEVER if effective_mode == "keyword" else SEMANTIC_RETRIEVER,
         "truncated": truncated,
         **coverage(conn, workspace),
         **semantic_coverage(conn, workspace, profile),

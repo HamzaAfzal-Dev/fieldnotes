@@ -82,7 +82,7 @@ The user chose to keep hosted sign-in provider-neutral. [ADR 0008](decisions/000
 
 ## M3 retrieval evaluation baseline
 
-[ADR 0015](decisions/0015-retrieval-evaluation-baseline.md) records fifty frozen synthetic questions, exact gold-span recall/MRR, candidate/final scope and provenance audits, isolated database execution and per-case regression checks in `make check`. Initial keyword Recall@10 is 0.690; no semantic model quality is claimed. Local embeddings, resumable jobs and hybrid search are implemented by [ADR 0016](decisions/0016-local-hybrid-search.md). M3 remains in progress for representative quality, capacity and migration acceptance.
+[ADR 0015](decisions/0015-retrieval-evaluation-baseline.md) records fifty frozen synthetic questions, exact gold-span recall/MRR, candidate/final scope and provenance audits, isolated database execution and per-case regression checks in `make check`. Initial keyword Recall@10 is 0.690; no semantic model quality is claimed. Local embeddings, resumable jobs and hybrid search are implemented by [ADR 0016](decisions/0016-local-hybrid-search.md). M3 remains in progress for representative quality, capacity and actual model/deployment migration acceptance. Larger synthetic retrieval and staged profile contract checks are recorded in the evaluation guide.
 
 ## Delivery cadence and local hybrid retrieval
 

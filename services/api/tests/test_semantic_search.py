@@ -332,3 +332,146 @@ def test_source_delete_during_inference_cannot_restore_vectors(
             == 0
         )
     assert find(tenant, "Immutable", mode="hybrid").json()["items"] == []
+
+
+def test_long_document_cannot_starve_other_documents_and_caps_are_reported(
+    tenant: dict[str, Any],
+    fake: Any,
+    monkeypatch: Any,
+) -> None:
+    from fieldnotes.providers.embeddings import Embedder
+
+    query_vector = normalized([1.0] + [0.0] * 383)
+    other_vector = normalized([0.9, 0.1] + [0.0] * 382)
+    long_note = new_note(
+        tenant, "Long competing log", "Repeated durable lease observation. " * 5500
+    )
+    assert index_one(tenant["engine"], "note", tenant["workspace"])
+    for number in range(54):
+        new_note(tenant, f"Independent log {number}", f"Distinct durable observation {number}.")
+        assert index_one(tenant["engine"], "note", tenant["workspace"])
+    count = 0
+    while jobs := claim_batch(tenant["engine"], fake, "note", tenant["workspace"]):
+        count += len(jobs)
+        finish_batch(
+            tenant["engine"],
+            fake,
+            "note",
+            jobs,
+            [query_vector if job["parent_id"] == long_note["id"] else other_vector for job in jobs],
+        )
+    assert count > 100  # More than fifty chunks belong to the single strongest document.
+    filters = {"types": ["note"], "source_ids": [], "tag_ids": [], "collection_ids": []}
+    with tenant["engine"].connect() as conn:
+        pool = vector_candidates(
+            conn, tenant["workspace"], filters, "note", fake.profile_id, query_vector
+        )
+    assert sum(hit["parent_id"] == long_note["id"] for hit in pool) <= 3
+    assert len({hit["parent_id"] for hit in pool}) > 40
+    monkeypatch.setattr(
+        Embedder, "embed", lambda self, texts, **kwargs: [query_vector for _ in texts]
+    )
+    for mode in ["semantic", "hybrid"]:
+        page = find(tenant, "durable", mode=mode).json()
+        assert page["effective_mode"] == mode and page["truncated"] and page["has_more"]
+        assert len({hit["target_id"] for hit in page["items"]}) >= 18
+        following = find(tenant, "durable", mode=mode, cursor=page["next_cursor"]).json()
+        assert following["truncated"]
+        assert not (
+            {hit["evidence_id"] for hit in page["items"]}
+            & {hit["evidence_id"] for hit in following["items"]}
+        )
+
+
+@pytest.mark.parametrize("kind", ["source", "note"])
+def test_staged_profile_switch_rollback_and_all_profile_erasure(
+    tenant: dict[str, Any],
+    fake: Any,
+    monkeypatch: Any,
+    kind: str,
+) -> None:
+    from fieldnotes.domain.deletions import cleanup_one
+
+    tables = {"source": source_embeddings, "note": note_embeddings}
+    table = tables[kind]
+    body = "Durable evidence for a staged profile change. " * 200
+    if kind == "source":
+        parent = upload(tenant, data=body.encode()).json()
+        assert run(tenant)
+    else:
+        parent = new_note(tenant, "Staged profile", body)
+    assert index_one(tenant["engine"], kind, tenant["workspace"])
+    if kind == "source":
+        companion = upload(
+            tenant, key="companion", data=b"Distinct durable companion evidence."
+        ).json()
+        assert run(tenant)
+    else:
+        companion = new_note(tenant, "Companion", "Distinct durable companion evidence.")
+    assert index_one(tenant["engine"], kind, tenant["workspace"])
+    while embed_one(tenant["engine"], fake, kind, tenant["workspace"]):
+        pass
+    original = find(tenant, "durable", mode="hybrid", limit=1).json()
+    assert original["embedding_profile_id"] == fake.profile_id and original["has_more"]
+    from fieldnotes.providers.embeddings import Embedder
+
+    class OtherSpace(Embedder):
+        def embed(self, texts: list[str], *, query: bool = False) -> list[list[float]]:
+            return [[-value for value in vector] for vector in super().embed(texts, query=query)]
+
+    second = OtherSpace(fake.descriptor | {"model": "staged-incompatible-space-v2"})
+    jobs = claim_batch(tenant["engine"], second, kind, tenant["workspace"])
+    jobs.sort(key=lambda job: job["parent_id"] != parent["id"])
+    assert len(jobs) > 1
+    vectors = second.embed([j["text"] for j in jobs])
+    finish_batch(tenant["engine"], second, kind, jobs[:1], vectors[:1])
+    # The API can keep serving the old complete space while a worker stages a new one.
+    old_page = find(tenant, "durable", mode="hybrid").json()
+    assert old_page["effective_mode"] == "hybrid" and old_page["pending_embeddings"] == 0
+    monkeypatch.setattr("fieldnotes.api.search.get_embedder", lambda _: second)
+    incomplete = find(tenant, "durable", mode="hybrid").json()
+    assert incomplete["effective_mode"] == "keyword"
+    assert incomplete["degraded_reason"] == "semantic_index_not_ready"
+    assert incomplete["pending_embeddings"] == len(jobs) - 1
+    finish_batch(tenant["engine"], second, kind, jobs[1:], vectors[1:])
+    switched = find(tenant, "durable", mode="hybrid").json()
+    assert switched["embedding_profile_id"] == second.profile_id
+    assert switched["effective_mode"] == "hybrid" and switched["pending_embeddings"] == 0
+    # A prior cursor retains its original space and exact evidence even after the switch.
+    retained = find(
+        tenant, "durable", mode="hybrid", limit=1, cursor=original["next_cursor"]
+    ).json()
+    assert retained["embedding_profile_id"] == fake.profile_id
+    assert all(hit["target_id"] in {parent["id"], companion["id"]} for hit in retained["items"])
+    monkeypatch.setattr("fieldnotes.api.search.get_embedder", lambda _: fake)
+    rolled_back = find(tenant, "durable", mode="hybrid").json()
+    assert rolled_back["embedding_profile_id"] == fake.profile_id
+    assert rolled_back["effective_mode"] == "hybrid" and rolled_back["pending_embeddings"] == 0
+    for item in [parent, companion]:
+        if kind == "source":
+            remove(tenant, item)
+            assert run(tenant)
+        else:
+            assert (
+                tenant["client"]
+                .delete(
+                    base(tenant) + "/notes/" + item["id"],
+                    headers={
+                        "If-Match": '"' + item["revision_id"] + '"',
+                    },
+                )
+                .status_code
+                == 202
+            )
+            assert cleanup_one(tenant["engine"], tenant["workspace"])
+    with tenant["engine"].connect() as conn:
+        assert (
+            conn.scalar(
+                select(func.count())
+                .select_from(table)
+                .where(table.c.workspace_id == tenant["workspace"])
+            )
+            == 0
+        )
+    replay = find(tenant, "durable", mode="hybrid", limit=1, cursor=original["next_cursor"]).json()
+    assert replay["items"] == []

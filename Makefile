@@ -1,4 +1,4 @@
-.PHONY: setup infra migrate seed dev api web check format format-check lint typecheck test test-db e2e build worker worker-once worker-check sweep-blobs parser-build docs-check migration-check eval-retrieval semantic-setup dev-semantic embeddings-retry eval-hybrid eval-semantic
+.PHONY: setup infra migrate seed dev api web check format format-check lint typecheck test test-db e2e build worker worker-once worker-check sweep-blobs parser-build docs-check migration-check eval-retrieval semantic-setup dev-semantic embeddings-retry eval-hybrid eval-semantic eval-retrieval-stress eval-hybrid-stress eval-semantic-stress
 setup:
 	bun install --frozen-lockfile
 	uv sync --project services/api --locked
@@ -28,7 +28,7 @@ lint:
 typecheck:
 	bun run check
 	cd services/api && uv run --inexact mypy fieldnotes
-check: format-check lint typecheck test eval-retrieval docs-check migration-check build
+check: format-check lint typecheck test eval-retrieval eval-retrieval-stress docs-check migration-check build
 test-db:
 	sh scripts/test-database.sh
 test: test-db
@@ -71,3 +71,13 @@ eval-hybrid:
 
 eval-semantic:
 	uv run --inexact --project services/api python -m fieldnotes.retrieval.evaluation_runner --mode semantic
+
+# Larger synthetic regression corpus; real local model modes remain opt-in.
+eval-retrieval-stress:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.evaluation_runner --suite stress
+
+eval-hybrid-stress:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.evaluation_runner --suite stress --mode hybrid
+
+eval-semantic-stress:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.evaluation_runner --suite stress --mode semantic

@@ -1,4 +1,4 @@
-"""Run the synthetic lexical baseline in a disposable local PostgreSQL database."""
+"""Run frozen synthetic retrieval suites in a disposable local PostgreSQL database."""
 
 import argparse
 import base64
@@ -49,7 +49,7 @@ from fieldnotes.persistence.schema import (
 )
 from fieldnotes.providers.blobs import LocalBlobStore
 from fieldnotes.providers.embeddings import EmbeddingUnavailable
-from fieldnotes.retrieval.chunks import VERSION
+from fieldnotes.retrieval.chunks import VERSION, split_chunks
 from fieldnotes.retrieval.evaluation import (
     ROOT,
     EvaluationError,
@@ -61,6 +61,7 @@ from fieldnotes.retrieval.evaluation import (
     score_case,
 )
 from fieldnotes.retrieval.indexing import publish_index
+from fieldnotes.retrieval.semantic import RETRIEVER as SEMANTIC_RETRIEVER
 
 SECRET = "synthetic-retrieval-evaluation-session-not-for-hosting"
 APP_URL = "postgresql+psycopg://fieldnotes:local-app-only@127.0.0.1:55432/postgres"
@@ -321,6 +322,7 @@ def evaluate(
     engine = app.state.engine
     latencies = []
     rows = []
+    bounded_queries = 0
     try:
         seed(admin, engine, app.state.blobstore, suite)
         embedder = None
@@ -356,8 +358,6 @@ def evaluate(
                 if (
                     page["effective_mode"] != mode
                     or page["degraded_reason"] is not None
-                    or page["truncated"]
-                    or page["has_more"]
                     or page["pending_sources"]
                     or page["pending_notes"]
                     or page["pending_embeddings"]
@@ -366,6 +366,9 @@ def evaluate(
                     raise EvaluationError(
                         "Evaluation must use a complete, ready fixture index without degradation"
                     )
+                bounded_queries += bool(page["truncated"] or page["has_more"])
+                # Recall/MRR cut off at twenty. Additional pages/candidate limits are
+                # expected on larger corpora; audit the raw branches independently.
                 # Inspect both production candidate branches before their diversity/dedup steps.
                 # This separate pass is excluded from the HTTP query latency sample.
                 with engine.begin() as conn:
@@ -469,15 +472,25 @@ def evaluate(
         report = quality_report(
             suite,
             rows,
-            RETRIEVER if mode == "keyword" else "hybrid-rrf60-exact-cosine-v1/" + mode,
+            RETRIEVER if mode == "keyword" else SEMANTIC_RETRIEVER + "/" + mode,
             VERSION,
         )
         report["mode"] = mode
+        report["bounded_queries"] = bounded_queries
+        report["corpus_dimensions"] = {
+            "documents": len(suite.corpus.documents),
+            "chunks": sum(len(split_chunks(body)) for body in suite.bodies.values()),
+            "multi_chunk_documents": sum(
+                len(split_chunks(body)) > 1 for body in suite.bodies.values()
+            ),
+            "workspaces": len({d.workspace_id for d in suite.corpus.documents}),
+            "characters": sum(len(body) for body in suite.bodies.values()),
+        }
         if embedder is not None:
             report["embedding_profile"] = embedder.descriptor
             report["embedding_profile_id"] = embedder.profile_id
             report["limitations"] = (
-                "Seven short synthetic documents: Recall@10 is saturated by corpus size. "
+                "Synthetic fixtures do not establish representative-corpus quality. "
                 "Use MRR/Recall@5 for diagnostics. Negative candidate counts are not "
                 "answer abstention. "
                 "Representative-corpus and semantic support acceptance remain open."
@@ -510,20 +523,31 @@ def main() -> None:
     )
     parser.add_argument("--output", type=Path)
     parser.add_argument("--mode", choices=["keyword", "semantic", "hybrid"], default="keyword")
+    parser.add_argument("--suite", choices=["starter", "stress"], default="starter")
     args = parser.parse_args()
     try:
         if args.record_baseline and args.mode != "keyword":
             raise EvaluationError("Only the reviewed lexical baseline can be recorded here")
         report_name = "lexical" if args.mode == "keyword" else args.mode
+        report_name = ("stress-" if args.suite == "stress" else "") + report_name
         output = args.output or ROOT / f".data/evals/{report_name}-latest.json"
-        suite = load_suite()
+        if args.suite == "stress":
+            from fieldnotes.retrieval.stress_corpus import load_stress_suite
+
+            suite = load_stress_suite()
+        else:
+            suite = load_suite()
         with sandbox() as (admin, settings):
             if args.mode != "keyword":
                 settings = settings.model_copy(update={"embedding_backend": "local"})
             report = evaluate(admin, settings, suite, args.mode)
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
-        baseline_path = ROOT / "evals/lexical-baseline.json"
+        baseline_path = ROOT / (
+            "evals/stress-lexical-baseline.json"
+            if args.suite == "stress"
+            else "evals/lexical-baseline.json"
+        )
         if args.record_baseline:
             baseline = {key: value for key, value in report.items() if key != "runtime"}
             baseline_path.write_text(json.dumps(baseline, indent=2, sort_keys=True) + "\n")

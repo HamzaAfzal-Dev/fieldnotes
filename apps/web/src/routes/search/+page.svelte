@@ -294,7 +294,7 @@
       onclick={() => search(true)}>Load more results</button
     >{/if}
   {#if searched && truncated}<p class="search-help muted">
-      This search keeps at most 200 passages and up to three per document.
-      Narrow your query to explore more.
+      This search reached a result or candidate limit. It keeps up to three
+      passages per document. Narrow your query or filters to explore more.
     </p>{/if}
 </div>

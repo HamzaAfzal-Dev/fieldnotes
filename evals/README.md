@@ -53,3 +53,27 @@ The commands require the installed model, fail on incomplete indexing/degradatio
 | Local hybrid | 1.000 | 0.937 | 8 / 8 |
 
 All three runs had zero scope/provenance violations. Hybrid MRR was 0.944 on tuning and 0.922 on the frozen holdout. No parameters or labels were changed after inspecting the holdout. Recall@10/20 for both model modes is 1.000 but is largely saturated by only seven short documents; it is not a meaningful broad quality claim. Nearest-neighbor search returns unrelated material even for negative questions. These modes supply candidate passages for human inspection, not verified answers. Representative long documents, larger distractor pools, negative relevance policy, latency/capacity and profile migration acceptance remain open M3 work.
+
+## Larger synthetic stress suite
+
+```sh
+make eval-retrieval-stress   # keyword baseline and scope/evidence gate; also in make check
+make eval-semantic-stress    # opt-in installed local model, vector-only
+make eval-hybrid-stress      # opt-in installed local model, RRF hybrid
+```
+
+[The versioned generator](../services/api/fieldnotes/retrieval/stress_corpus.py) preserves the starter's original bytes and fifty questions, then adds 84 short distractors, four multi-chunk documents and twenty explicit gold/negative questions. All material is invented and deterministic. It creates temporary fixture files, validates them with the existing canonical/path/hash/scope checks, then removes them. There are **95 documents, 116 chunks, 120,895 characters, 70 questions (60 answerable / 10 negative) and two workspaces**. The main workspace has more than fifty sources before any note candidates are added. Gold decisions occur after the first 4,000 characters, with fixed paraphrase, exact and source/type/collection/tag requests. The new tuning/holdout splits were frozen before the first model run; no ranking parameters or labels were tuned after viewing holdout results.
+
+The runner scores the first twenty results and audits both raw candidate branches plus every returned evidence range. Additional pages and candidate truncation are expected on this suite and recorded as `bounded_queries`; they no longer cause evaluation failure merely because more results exist. Recall/MRR still use the same 5/10/20 cutoffs. Model degradation, unfinished indexing, scope/provenance failures and keyword per-case regressions still fail. [The stress keyword baseline](stress-lexical-baseline.json) is separate from the original baseline, which is unchanged. Intentional stress-fixture changes require reviewing `--suite stress --record-baseline`; ordinary runs never rewrite either baseline.
+
+[Stress model results](stress-model-results.json) record fixture/profile identity, category/split metrics and every incomplete Recall@10 case:
+
+| Mode | Recall@5 | Recall@10 | MRR@20 | Negative cases with candidates |
+| --- | --- | --- | --- | --- |
+| Keyword | 0.583 | 0.583 | 0.575 | 0 / 10 |
+| Local semantic | 0.825 | 0.875 | 0.734 | 10 / 10 |
+| Local hybrid | 0.925 | 0.942 | 0.867 | 10 / 10 |
+
+All runs had zero scope/provenance violations and zero returned duplicate burden. Hybrid Recall@10 was 0.934 on tuning and 0.955 on holdout. Hybrid misses remain on Q04 (partial disagreement coverage) and Q55/Q56/Q58 (archive decisions); the report retains those failures. This is a repeatable stress diagnostic, not representative research data, a semantic-support/abstention evaluation or a production capacity pass. Real-model modes were run concurrently locally; their ignored timing reports are diagnostics, not a controlled latency comparison. The proposed representative-corpus target remains unaccepted by these synthetic measurements alone.
+
+Vector retriever `hybrid-rrf60-diverse-exact-cosine-v2` limits each document to three candidates **before** the global branch limit. One extra row detects whether candidates were cut off. This prevents a long document from exhausting the entire pool while preserving exact filtered cosine search. RRF still uses up to fifty entries per branch and constant 60. The search response/page labels any branch truncation and preserves it across cursors. Keyword ranking and the original regression baseline are unchanged.

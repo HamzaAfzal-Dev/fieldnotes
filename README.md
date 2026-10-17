@@ -20,7 +20,7 @@ Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The 
 
 - UTF-8 `.txt`/`.md` and text-based `.pdf` import at `/sources`, private originals, bounded admission, lost-response idempotency, durable leased processing with cancellation/retry, immutable generation-pinned reader segments, safe original download, immediate deletion visibility removal and durable artifact cleanup. PDF extraction uses a restricted local container with page navigation and actionable encrypted/corrupt/OCR-required states. Background keyword indexing makes readable sources searchable. See [ADR 0009](decisions/0009-text-capture-and-reader.md) and [ADR 0010](decisions/0010-restricted-pdf-reader.md).
 
-- Keyword, local semantic and hybrid search at `/search` across imported sources and current saved notes, with shared collection/tag filters, stable scoped pages and exact immutable passage/provenance views. Older evidence stays pinned; deletion removes visibility immediately. See [ADR 0011](decisions/0011-lexical-search-and-evidence.md) and [ADR 0016](decisions/0016-local-hybrid-search.md).
+- Keyword, local semantic and hybrid search at `/search` across imported sources and current saved notes, with shared collection/tag filters, document diversity before candidate limits, explicit bounded-result notices, stable scoped pages and exact immutable passage/provenance views. Older evidence stays pinned; deletion removes visibility immediately. See [ADR 0011](decisions/0011-lexical-search-and-evidence.md) and [ADR 0016](decisions/0016-local-hybrid-search.md).
 
 - Replace source originals or reprocess them without moving earlier quotations. Reader history preserves published generations and matching original downloads; old reader/search access remains available during updates and failures. See [ADR 0014](decisions/0014-source-replacement-and-reprocessing.md).
 
@@ -34,7 +34,7 @@ Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The 
 - Delete notes from the editor with explicit confirmation and revision preconditions. Notes disappear immediately after server acceptance; a durable worker removes stored revision content and a reloadable status page reports progress. Late saves and original create retries cannot restore a deleted note.
 - Debounced autosave, explicit server-confirmed status, offline retry, navigation protection, and two-tab conflict recovery that preserves the losing draft and displays the server version. Draft recovery in browser storage is off.
 - Server-side workspace membership checks, authoritative revocable sessions, origin checks, bounded JSON requests, non-owner application DB role, and a local synthetic sign-in. Provider-neutral Authlib OIDC sign-in uses server-side one-use state, PKCE, validated ID tokens, bounded login admission, and operator provisioning/revocation. Integration/browser tests use a synthetic issuer; no hosted provider is selected or configured.
-- Reproducible synthetic keyword retrieval evaluation with fifty scoped questions, exact gold-span metrics, a reviewed baseline and regression checks. Run `make eval-retrieval`; opt-in real local model evaluation uses `make eval-hybrid` / `make eval-semantic`. See [the evaluation guide](evals/README.md).
+- Reproducible synthetic keyword retrieval evaluation with fifty scoped questions, exact gold-span metrics, a reviewed baseline and regression checks. Run `make eval-retrieval`; opt-in real local model evaluation uses `make eval-hybrid` / `make eval-semantic`. The larger `make eval-retrieval-stress` suite runs in ordinary checks; `make eval-hybrid-stress` / `make eval-semantic-stress` use the local model. See [the evaluation guide](evals/README.md).
 - Shared API/worker Python project, versioned migration, deterministic provider fakes, private local blob adapter, synthetic PDF/page-locator and workspace-filtered pgvector spikes, and CI configuration.
 
 **M1 implementation and local acceptance are complete, with hosted identity kept provider-neutral by user decision. M0 hosted choices/spike limits and the remaining product milestones stay open.** M2 implementation and local acceptance are complete for bounded synthetic text/PDF capture, lexical research and source versioning; see [M2 acceptance](docs/18-m2-acceptance.md). Generated citations/answers, generation, export archives, account erasure, backup restore replay, dark theme, and hosted deployment are not implemented. Keep local mode restricted to synthetic data. See [M1 acceptance and identity operations](docs/17-m1-acceptance.md), [ADR 0008](decisions/0008-provider-neutral-identity.md), and [the build status](docs/16-build-status.md).
@@ -58,7 +58,10 @@ At `/search`, choose **Words & meaning** or **Meaning**. The worker embeds curre
 make check                 # formatting, lint, types, PostgreSQL tests, retrieval eval, docs, build
 bunx playwright install chromium
 make eval-retrieval        # disposable local DB; 50 synthetic keyword questions; no models
+make eval-retrieval-stress # 95 documents / 70 questions; keyword regression gate; no models
 make e2e                   # dedicated test DB; local :8001/:5181 and OIDC :9191/:8002/:5182
+# Focus a browser iteration while retaining isolated fixture setup:
+sh scripts/e2e.sh tests/e2e/search.spec.ts --project chromium
 make worker-check          # database, local parser image and isolation-runtime readiness
 make worker-once           # attempt cleanup, source processing, source index and note index
 make sweep-blobs           # reclaim unattached source originals older than 24 hours

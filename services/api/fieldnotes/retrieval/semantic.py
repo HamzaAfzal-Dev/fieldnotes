@@ -18,6 +18,9 @@ from fieldnotes.persistence.schema import (
 from fieldnotes.providers.embeddings import Embedder, EmbeddingUnavailable, normalized
 from fieldnotes.retrieval.chunks import VERSION
 
+RETRIEVER = "hybrid-rrf60-diverse-exact-cosine-v2"
+BRANCH_LIMIT = 50
+
 
 def tables(kind: str) -> tuple[str, str, str, str, str]:
     if kind == "source":
@@ -202,11 +205,13 @@ def vector_candidates(
               WHERE m.workspace_id=p.workspace_id AND m.{key}=p.id
                 AND m.{label}_id=:{parameter})"""
             params[parameter] = value
-    # Exact filtered cosine search is the correctness baseline; no global ANN pool.
+    # Diversify before the pool bound so one long document cannot consume it.
+    # One extra candidate detects truncation; exact search keeps filters in scope.
     return [
         dict(row) | {"target_type": kind}
         for row in conn.execute(
             text(f"""
+      WITH hits AS (
       SELECT c.id, p.id AS parent_id, c.ordinal, c.start_char, c.end_char,
         1 - (e.vector <=> CAST(:vector AS vector(384))) AS rank
       FROM {chunks} c JOIN {parent} p ON p.workspace_id=c.workspace_id
@@ -219,7 +224,11 @@ def vector_candidates(
           ON y.workspace_id=x.workspace_id AND y.chunk_id=x.id AND y.profile_id=:profile
           WHERE x.workspace_id=c.workspace_id AND x.{key}=p.id AND x.{version}=c.{version}
             AND x.chunker_version=:chunker AND y.vector IS NULL)
-      ORDER BY e.vector <=> CAST(:vector AS vector(384)), p.id, c.ordinal LIMIT 50
+      ), diverse AS (
+        SELECT *, row_number() OVER (PARTITION BY parent_id
+          ORDER BY rank DESC, ordinal) AS parent_position FROM hits
+      ) SELECT * FROM diverse WHERE parent_position <= 3
+      ORDER BY rank DESC, parent_id, ordinal LIMIT 51
     """),
             params,
         ).mappings()
@@ -228,7 +237,7 @@ def vector_candidates(
 
 def fuse(lexical: list[dict[str, Any]], semantic: list[dict[str, Any]]) -> list[dict[str, Any]]:
     hits: dict[tuple[str, str], dict[str, Any]] = {}
-    for branch in [lexical[:50], semantic[:50]]:
+    for branch in [lexical[:BRANCH_LIMIT], semantic[:BRANCH_LIMIT]]:
         for rank, item in enumerate(branch, 1):
             key = item["target_type"], item["id"]
             if key not in hits:
