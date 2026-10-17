@@ -1,4 +1,4 @@
-# Synthetic retrieval evaluation
+# Retrieval evaluation
 
 Run `make infra` once, then `make eval-retrieval`. `make check` also runs this gate, so the existing CI workflow evaluates retrieval without a model account. The command creates a randomly named `fieldnotes_eval_*` database on local PostgreSQL, migrates it, loads synthetic fixtures, queries the real API under the non-owner application role, and drops the database on normal/error completion. It never resets development or browser-test workspaces. A hard process kill can leave its generated database or temporary blob directory for operator cleanup.
 
@@ -160,3 +160,7 @@ The full follow-up on 2026-10-18 used the same 100,000-chunk corpus, four tabs a
 Both phases met the proposed keyword/hybrid/save budgets in this sample, with four in-flight requests, 88 measured requests, 56 integrity audits, one rejected stale overwrite, eight scope denials and zero unexpected errors each. Shared-workspace keyword p95 changed from 888.00 to 528.64 ms; separate-workspace keyword p95 changed from 790.85 to 460.57 ms. Representative data, realistic inference/indexing/cold/production load and actual model cutover remain unvalidated.
 
 The sanitized post-measurement plans show the optimized broad source scan visiting 100 parent chunk ranges and the note scan 102 (including the two small editor notes), with no 5,000-loop chunk-ID or parent-ID relookup. Their execution times were 139.244/132.642 ms on that larger run. The focused before/after source plans separately recorded 36,397 versus 1,397 shared-buffer hits and removal of both 5,000-loop relookup nodes. Planning and cache state vary between runs; these node observations explain the removed work without asserting a fixed timing multiplier.
+
+## Public-document research diagnostic
+
+[The public technical research sample](public/README.md) adds twelve source records, eleven distinct licensed upstream documents, 59 chunks and fifty fixed questions in two workspaces. It reuses the existing disposable-database evaluator and candidate/provenance audits. `make eval-retrieval-public`, `make eval-semantic-public` and `make eval-hybrid-public` compare all three modes without modifying the starter/stress fixtures or regression baselines. Questions and exact gold spans are agent-authored and frozen before measurement; independent review and representative-user coverage remain open. This is a diagnostic, and the CLI refuses to adopt its labels as a reviewed baseline. See [source provenance, execution and limitations](public/README.md).

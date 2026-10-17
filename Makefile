@@ -1,4 +1,4 @@
-.PHONY: bench-retrieval-load bench-retrieval setup infra migrate seed dev api web check format format-check lint typecheck test test-db e2e build worker worker-once worker-check sweep-blobs parser-build docs-check migration-check eval-retrieval semantic-setup dev-semantic embeddings-retry eval-hybrid eval-semantic eval-retrieval-stress eval-hybrid-stress eval-semantic-stress
+.PHONY: eval-retrieval-public eval-semantic-public eval-hybrid-public bench-retrieval-load bench-retrieval setup infra migrate seed dev api web check format format-check lint typecheck test test-db e2e build worker worker-once worker-check sweep-blobs parser-build docs-check migration-check eval-retrieval semantic-setup dev-semantic embeddings-retry eval-hybrid eval-semantic eval-retrieval-stress eval-hybrid-stress eval-semantic-stress
 setup:
 	bun install --frozen-lockfile
 	uv sync --project services/api --locked
@@ -81,6 +81,16 @@ eval-hybrid-stress:
 
 eval-semantic-stress:
 	uv run --inexact --project services/api python -m fieldnotes.retrieval.evaluation_runner --suite stress --mode semantic
+
+# Licensed public research sample; labels await independent review, no acceptance baseline.
+eval-retrieval-public:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.evaluation_runner --suite public
+
+eval-semantic-public:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.evaluation_runner --suite public --mode semantic
+
+eval-hybrid-public:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.evaluation_runner --suite public --mode hybrid
 
 # Opt-in 100,000-chunk synthetic database/API capacity diagnostic; no model inference.
 bench-retrieval:

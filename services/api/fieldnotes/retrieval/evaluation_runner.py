@@ -1,4 +1,4 @@
-"""Run frozen synthetic retrieval suites in a disposable local PostgreSQL database."""
+"""Run versioned retrieval suites in a disposable local PostgreSQL database."""
 
 import argparse
 import base64
@@ -495,6 +495,14 @@ def evaluate(
                 "answer abstention. "
                 "Representative-corpus and semantic support acceptance remain open."
             )
+        if not suite.corpus.synthetic:
+            report["limitations"] = (
+                "Public technical-document research sample; agent-authored labels need "
+                "independent review. Pinned Markdown is seeded as canonical extraction; "
+                "parser/rendered-document quality is not measured. Negative candidates "
+                "do not measure answer abstention. No representative-user or production "
+                "performance acceptance is established."
+            )
         ordered = sorted(latencies)
         with engine.connect() as conn:
             database = conn.scalar(text("SHOW server_version"))
@@ -523,18 +531,22 @@ def main() -> None:
     )
     parser.add_argument("--output", type=Path)
     parser.add_argument("--mode", choices=["keyword", "semantic", "hybrid"], default="keyword")
-    parser.add_argument("--suite", choices=["starter", "stress"], default="starter")
+    parser.add_argument("--suite", choices=["starter", "stress", "public"], default="starter")
     args = parser.parse_args()
     try:
         if args.record_baseline and args.mode != "keyword":
             raise EvaluationError("Only the reviewed lexical baseline can be recorded here")
+        if args.record_baseline and args.suite == "public":
+            raise EvaluationError("Public labels need independent review before baseline adoption")
         report_name = "lexical" if args.mode == "keyword" else args.mode
-        report_name = ("stress-" if args.suite == "stress" else "") + report_name
+        report_name = (args.suite + "-" if args.suite != "starter" else "") + report_name
         output = args.output or ROOT / f".data/evals/{report_name}-latest.json"
         if args.suite == "stress":
             from fieldnotes.retrieval.stress_corpus import load_stress_suite
 
             suite = load_stress_suite()
+        elif args.suite == "public":
+            suite = load_suite(dataset="public")
         else:
             suite = load_suite()
         with sandbox() as (admin, settings):
@@ -551,14 +563,20 @@ def main() -> None:
         if args.record_baseline:
             baseline = {key: value for key, value in report.items() if key != "runtime"}
             baseline_path.write_text(json.dumps(baseline, indent=2, sort_keys=True) + "\n")
-        elif args.mode == "keyword":
+        elif args.mode == "keyword" and args.suite != "public":
             check_baseline(report, json.loads(baseline_path.read_text()))
         summary = report["summary"]
         print(
-            f"PASS: {summary['cases']} synthetic {args.mode} cases; "
+            f"PASS: {summary['cases']} "
+            f"{'synthetic' if suite.corpus.synthetic else 'public-document'} {args.mode} cases; "
             "zero scope/provenance violations."
         )
         print(f"Gold-span Recall@10 {summary['recall']['10']:.3f}; MRR@20 {summary['mrr']:.3f}.")
+        if not suite.corpus.synthetic:
+            print(
+                "Public-document diagnostic only; "
+                "independent label review and M3 acceptance pending."
+            )
         print(
             (
                 "No embeddings or answers evaluated. "
@@ -585,7 +603,7 @@ def main() -> None:
         ValueError,
     ):
         print(
-            "FAIL: synthetic retrieval evaluation failed. Check local PostgreSQL roles/migrations, "
+            "FAIL: retrieval evaluation failed. Check local PostgreSQL roles/migrations, "
             "fixture labels and the reviewed baseline; no private payload was logged.",
             file=sys.stderr,
         )

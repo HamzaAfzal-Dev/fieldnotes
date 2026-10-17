@@ -1,0 +1,606 @@
+{
+  "schema_version": "fieldnotes.retrieval-cases.v1",
+  "cases": [
+    {
+      "id": "Q01",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "Can I return the response before some follow-up work finishes?",
+      "expected_span_ids": [
+        "background-tasks:span-1"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q02",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "Must a background task function be asynchronous?",
+      "expected_span_ids": [
+        "background-tasks:span-2"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q03",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "What happens to background tasks added at different dependency levels?",
+      "expected_span_ids": [
+        "background-tasks:span-3"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q04",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "Why consider a separate task queue for work spread across servers?",
+      "expected_span_ids": [
+        "background-tasks:span-4"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q05",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "What determines whether two browser addresses share an origin?",
+      "expected_span_ids": [
+        "cors:span-1"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q06",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "Why is allowing every origin insufficient for authenticated browser requests?",
+      "expected_span_ids": [
+        "cors:span-2"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q07",
+      "split": "tuning",
+      "category": "identifier",
+      "workspace_id": "public-research",
+      "query": "Which request headers identify a CORS preflight?",
+      "expected_span_ids": [
+        "cors:span-3"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q08",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "Does the CORS middleware permit cross-domain traffic by default?",
+      "expected_span_ids": [
+        "cors:span-4"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q09",
+      "split": "tuning",
+      "category": "identifier",
+      "workspace_id": "public-research",
+      "query": "Should I invoke a dependency when passing it to Depends?",
+      "expected_span_ids": [
+        "dependencies:span-1"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q10",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "What recurring application concerns can dependency injection handle?",
+      "expected_span_ids": [
+        "dependencies:span-2"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q11",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "How do I ensure dependency cleanup runs even when a request fails?",
+      "expected_span_ids": [
+        "yield-dependencies:span-1"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q12",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "Why can swallowing an exception in a yield dependency hide the failure?",
+      "expected_span_ids": [
+        "yield-dependencies:span-2"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q13",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "Where should a background task create the resources it owns?",
+      "expected_span_ids": [
+        "yield-dependencies:span-3"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q14",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "What should I do with an exception caught inside a yield dependency?",
+      "expected_span_ids": [
+        "yield-dependencies:span-4"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q15",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "Where does FastAPI run a route declared with normal def?",
+      "expected_span_ids": [
+        "async:span-1"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q16",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "Does calling a synchronous helper automatically move it to a worker thread?",
+      "expected_span_ids": [
+        "async:span-2"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q17",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "How are synchronous dependency functions executed?",
+      "expected_span_ids": [
+        "async:span-3"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q18",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "What distinguishes CPU-bound work from time spent waiting for I/O?",
+      "expected_span_ids": [
+        "async:span-4"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q19",
+      "split": "tuning",
+      "category": "identifier",
+      "workspace_id": "public-research",
+      "query": "Do TestClient tests need to be declared as async functions?",
+      "expected_span_ids": [
+        "testing:span-1"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q20",
+      "split": "holdout",
+      "category": "exact",
+      "workspace_id": "public-research",
+      "query": "Which dependency must be installed before using TestClient?",
+      "expected_span_ids": [
+        "testing:span-2"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q21",
+      "split": "tuning",
+      "category": "identifier",
+      "workspace_id": "public-research",
+      "query": "How should pytest test functions be named?",
+      "expected_span_ids": [
+        "testing:span-3"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q22",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "How do I construct the client for testing my FastAPI application?",
+      "expected_span_ids": [
+        "testing:span-4"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q23",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "How can return typing prevent extra fields from leaking in responses?",
+      "expected_span_ids": [
+        "response-model:span-1"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q24",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "What happens when a route returns data missing a required output field?",
+      "expected_span_ids": [
+        "response-model:span-2"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q25",
+      "split": "tuning",
+      "category": "identifier",
+      "workspace_id": "public-research",
+      "query": "Which decorator option filters private fields from the output?",
+      "expected_span_ids": [
+        "response-model:span-3"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q26",
+      "split": "holdout",
+      "category": "identifier",
+      "workspace_id": "public-research",
+      "query": "Which exception belongs in a WebSocket endpoint instead of HTTPException?",
+      "expected_span_ids": [
+        "websockets:span-1"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q27",
+      "split": "tuning",
+      "category": "identifier",
+      "workspace_id": "public-research",
+      "query": "How can a server detect that a WebSocket client disconnected?",
+      "expected_span_ids": [
+        "websockets:span-2"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q28",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "Why does the sample chat connection manager fail across multiple processes?",
+      "expected_span_ids": [
+        "websockets:span-3"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q29",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "Where can I intercept both incoming requests and outgoing responses?",
+      "expected_span_ids": [
+        "middleware:span-1"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q30",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "Do background tasks execute before or after request middleware?",
+      "expected_span_ids": [
+        "middleware:span-2"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q31",
+      "split": "tuning",
+      "category": "identifier",
+      "workspace_id": "public-research",
+      "query": "How can browser code read a custom response header?",
+      "expected_span_ids": [
+        "middleware:span-3"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q32",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "Where could I initialize a model shared by application requests?",
+      "expected_span_ids": [
+        "lifespan:span-1"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q33",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "When does the code before yield in the lifespan function execute?",
+      "expected_span_ids": [
+        "lifespan:span-2"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q34",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "Can I combine lifespan handling with startup and shutdown event callbacks?",
+      "expected_span_ids": [
+        "lifespan:span-3"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q35",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "Is vector retrieval exact or approximate before an index is added?",
+      "expected_span_ids": [
+        "pgvector:span-1"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q36",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "Why can filtered approximate vector search return fewer matches than expected?",
+      "expected_span_ids": [
+        "pgvector:span-2"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q37",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "Why can an HNSW index be created before inserting any vectors?",
+      "expected_span_ids": [
+        "pgvector:span-3"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q38",
+      "split": "holdout",
+      "category": "identifier",
+      "workspace_id": "public-research",
+      "query": "What tradeoff does increasing ef_construction make?",
+      "expected_span_ids": [
+        "pgvector:span-4"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q39",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "How can a production vector index be built without blocking writes?",
+      "expected_span_ids": [
+        "pgvector:span-5"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q40",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "public-research",
+      "query": "What query shape is required to use a vector distance index?",
+      "expected_span_ids": [
+        "pgvector:span-6"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question."
+    },
+    {
+      "id": "Q41",
+      "split": "holdout",
+      "category": "scope",
+      "workspace_id": "public-research",
+      "query": "Can I return the response before some follow-up work finishes?",
+      "expected_span_ids": [
+        "background-tasks:span-1"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question.",
+      "collection_ids": [
+        "web"
+      ]
+    },
+    {
+      "id": "Q42",
+      "split": "holdout",
+      "category": "scope",
+      "workspace_id": "public-research",
+      "query": "Is vector retrieval exact or approximate before an index is added?",
+      "expected_span_ids": [
+        "pgvector:span-1"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question.",
+      "tag_ids": [
+        "database"
+      ]
+    },
+    {
+      "id": "Q43",
+      "split": "holdout",
+      "category": "scope",
+      "workspace_id": "public-research",
+      "query": "Where could I initialize a model shared by application requests?",
+      "expected_span_ids": [
+        "lifespan:span-1"
+      ],
+      "answerable": true,
+      "adjudication": "Agent-authored exact evidence label, frozen before ranking runs; independent review pending. The quoted passage directly addresses the question.",
+      "source_ids": [
+        "lifespan"
+      ]
+    },
+    {
+      "id": "Q44",
+      "split": "holdout",
+      "category": "no-answer",
+      "workspace_id": "public-research",
+      "query": "What durability guarantee does the tutorial give for BackgroundTasks after a server crash?",
+      "expected_span_ids": [],
+      "answerable": false,
+      "adjudication": "Agent-authored negative: requested fact is not established by the documents in the permitted scope. Candidates do not establish support; independent review pending."
+    },
+    {
+      "id": "Q45",
+      "split": "holdout",
+      "category": "no-answer",
+      "workspace_id": "public-research",
+      "query": "What price does FastAPI charge per request?",
+      "expected_span_ids": [],
+      "answerable": false,
+      "adjudication": "Agent-authored negative: requested fact is not established by the documents in the permitted scope. Candidates do not establish support; independent review pending."
+    },
+    {
+      "id": "Q46",
+      "split": "holdout",
+      "category": "no-answer",
+      "workspace_id": "public-research",
+      "query": "What are the library authors' home addresses?",
+      "expected_span_ids": [],
+      "answerable": false,
+      "adjudication": "Agent-authored negative: requested fact is not established by the documents in the permitted scope. Candidates do not establish support; independent review pending."
+    },
+    {
+      "id": "Q47",
+      "split": "holdout",
+      "category": "no-answer",
+      "workspace_id": "public-research",
+      "query": "How does this corpus explain automatic handwriting recognition?",
+      "expected_span_ids": [],
+      "answerable": false,
+      "adjudication": "Agent-authored negative: requested fact is not established by the documents in the permitted scope. Candidates do not establish support; independent review pending."
+    },
+    {
+      "id": "Q48",
+      "split": "holdout",
+      "category": "scope",
+      "workspace_id": "public-research",
+      "query": "What is the vector distance index query shape?",
+      "expected_span_ids": [],
+      "answerable": false,
+      "adjudication": "Agent-authored negative: requested fact is not established by the documents in the permitted scope. Candidates do not establish support; independent review pending.",
+      "collection_ids": [
+        "web"
+      ]
+    },
+    {
+      "id": "Q49",
+      "split": "holdout",
+      "category": "scope",
+      "workspace_id": "public-research",
+      "query": "What WebSocket exception reports disconnected clients?",
+      "expected_span_ids": [],
+      "answerable": false,
+      "adjudication": "Agent-authored negative: requested fact is not established by the documents in the permitted scope. Candidates do not establish support; independent review pending.",
+      "source_ids": [
+        "pgvector"
+      ]
+    },
+    {
+      "id": "Q50",
+      "split": "holdout",
+      "category": "scope",
+      "workspace_id": "public-isolated",
+      "query": "How do lifespan callbacks load machine learning models?",
+      "expected_span_ids": [],
+      "answerable": false,
+      "adjudication": "Agent-authored negative: requested fact is not established by the documents in the permitted scope. Candidates do not establish support; independent review pending."
+    }
+  ]
+}

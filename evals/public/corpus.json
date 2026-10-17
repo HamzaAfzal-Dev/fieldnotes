@@ -1,0 +1,492 @@
+{
+  "schema_version": "fieldnotes.retrieval-corpus.v2",
+  "synthetic": false,
+  "documents": [
+    {
+      "id": "async",
+      "kind": "source",
+      "workspace_id": "public-research",
+      "title": "FastAPI 0.115.0 async",
+      "path": "evals/public/sources/async.txt",
+      "revision_id": "public-revision-async",
+      "generation_id": "public-generation-async",
+      "sha256": "950ab6c56f84d94c97a344ba622d33046ef8b3ca050d6918b2de0d92c6672604",
+      "spans": [
+        {
+          "id": "async:span-1",
+          "start_char": 21504,
+          "end_char": 21560,
+          "quote": "it is run in an external threadpool that is then awaited"
+        },
+        {
+          "id": "async:span-2",
+          "start_char": 23287,
+          "end_char": 23371,
+          "quote": "If your utility function is a normal function with `def`, it will be called directly"
+        },
+        {
+          "id": "async:span-3",
+          "start_char": 22352,
+          "end_char": 22557,
+          "quote": "The same applies for [dependencies](tutorial/dependencies/index.md){.internal-link target=_blank}. If a dependency is a standard `def` function instead of `async def`, it is run in the external threadpool."
+        },
+        {
+          "id": "async:span-4",
+          "start_char": 13805,
+          "end_char": 13928,
+          "quote": "the work in a computer is done by a <abbr title=\"Central Processing Unit\">CPU</abbr>, they call these problems \"CPU bound\"."
+        }
+      ],
+      "origin": {
+        "url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/docs/en/docs/async.md",
+        "license_url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/LICENSE",
+        "license_path": "evals/public/licenses/fastapi.txt",
+        "license_sha256": "4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "background-tasks",
+      "kind": "source",
+      "workspace_id": "public-research",
+      "title": "FastAPI 0.115.0 background tasks",
+      "path": "evals/public/sources/background-tasks.txt",
+      "revision_id": "public-revision-background-tasks",
+      "generation_id": "public-generation-background-tasks",
+      "sha256": "d59a2e7da8f947e53a509efda0acf74dee093799710878dfc7abf09e3e4de89a",
+      "spans": [
+        {
+          "id": "background-tasks:span-1",
+          "start_char": 93,
+          "end_char": 274,
+          "quote": "This is useful for operations that need to happen after a request, but that the client doesn't really have to be waiting for the operation to complete before receiving the response."
+        },
+        {
+          "id": "background-tasks:span-2",
+          "start_char": 1236,
+          "end_char": 1336,
+          "quote": "It can be an `async def` or normal `def` function, **FastAPI** will know how to handle it correctly."
+        },
+        {
+          "id": "background-tasks:span-3",
+          "start_char": 2497,
+          "end_char": 2582,
+          "quote": "all the background tasks are merged together and are run in the background afterwards"
+        },
+        {
+          "id": "background-tasks:span-4",
+          "start_char": 5114,
+          "end_char": 5212,
+          "quote": "they allow you to run background tasks in multiple processes, and especially, in multiple servers."
+        }
+      ],
+      "origin": {
+        "url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/docs/en/docs/tutorial/background-tasks.md",
+        "license_url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/LICENSE",
+        "license_path": "evals/public/licenses/fastapi.txt",
+        "license_sha256": "4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "cors",
+      "kind": "source",
+      "workspace_id": "public-research",
+      "title": "FastAPI 0.115.0 cors",
+      "path": "evals/public/sources/cors.txt",
+      "revision_id": "public-revision-cors",
+      "generation_id": "public-generation-cors",
+      "sha256": "8ef62d49193d8cce86697211badd2a71e720b3d56cdde6266c516f432c152b76",
+      "spans": [
+        {
+          "id": "cors:span-1",
+          "start_char": 377,
+          "end_char": 529,
+          "quote": "An origin is the combination of protocol (`http`, `https`), domain (`myapp.com`, `localhost`, `localhost.tiangolo.com`), and port (`80`, `443`, `8080`)."
+        },
+        {
+          "id": "cors:span-2",
+          "start_char": 1684,
+          "end_char": 1803,
+          "quote": "excluding everything that involves credentials: Cookies, Authorization headers like those used with Bearer Tokens, etc."
+        },
+        {
+          "id": "cors:span-3",
+          "start_char": 4242,
+          "end_char": 4332,
+          "quote": "These are any `OPTIONS` request with `Origin` and `Access-Control-Request-Method` headers."
+        },
+        {
+          "id": "cors:span-4",
+          "start_char": 2475,
+          "end_char": 2568,
+          "quote": "The default parameters used by the `CORSMiddleware` implementation are restrictive by default"
+        }
+      ],
+      "origin": {
+        "url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/docs/en/docs/tutorial/cors.md",
+        "license_url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/LICENSE",
+        "license_path": "evals/public/licenses/fastapi.txt",
+        "license_sha256": "4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "dependencies",
+      "kind": "source",
+      "workspace_id": "public-research",
+      "title": "FastAPI 0.115.0 dependencies",
+      "path": "evals/public/sources/dependencies.txt",
+      "revision_id": "public-revision-dependencies",
+      "generation_id": "public-generation-dependencies",
+      "sha256": "2006b0ac81e499dd8c5326091d8d52bd386219335645d4ced91b7cd704ab12b0",
+      "spans": [
+        {
+          "id": "dependencies:span-1",
+          "start_char": 4995,
+          "end_char": 5113,
+          "quote": "You **don't call it** directly (don't add the parenthesis at the end), you just pass it as a parameter to `Depends()`."
+        },
+        {
+          "id": "dependencies:span-2",
+          "start_char": 769,
+          "end_char": 917,
+          "quote": "* Have shared logic (the same code logic again and again).\n* Share database connections.\n* Enforce security, authentication, role requirements, etc."
+        }
+      ],
+      "origin": {
+        "url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/docs/en/docs/tutorial/dependencies/index.md",
+        "license_url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/LICENSE",
+        "license_path": "evals/public/licenses/fastapi.txt",
+        "license_sha256": "4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "lifespan",
+      "kind": "source",
+      "workspace_id": "public-research",
+      "title": "FastAPI 0.115.0 lifespan",
+      "path": "evals/public/sources/lifespan.txt",
+      "revision_id": "public-revision-lifespan",
+      "generation_id": "public-generation-lifespan",
+      "sha256": "62159a3e168e271e9663a3b4ff6ab923a0dcadb2fe50fb0a93f7641865ec8c36",
+      "spans": [
+        {
+          "id": "lifespan:span-1",
+          "start_char": 894,
+          "end_char": 934,
+          "quote": "loading a shared machine learning model."
+        },
+        {
+          "id": "lifespan:span-2",
+          "start_char": 3218,
+          "end_char": 3321,
+          "quote": "The first part of the function, before the `yield`, will be executed **before** the application starts."
+        },
+        {
+          "id": "lifespan:span-3",
+          "start_char": 4802,
+          "end_char": 4906,
+          "quote": "If you provide a `lifespan` parameter, `startup` and `shutdown` event handlers will no longer be called."
+        }
+      ],
+      "origin": {
+        "url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/docs/en/docs/advanced/events.md",
+        "license_url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/LICENSE",
+        "license_path": "evals/public/licenses/fastapi.txt",
+        "license_sha256": "4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "middleware",
+      "kind": "source",
+      "workspace_id": "public-research",
+      "title": "FastAPI 0.115.0 middleware",
+      "path": "evals/public/sources/middleware.txt",
+      "revision_id": "public-revision-middleware",
+      "generation_id": "public-generation-middleware",
+      "sha256": "39312bca2729f695d6636572651e5143605c7d5d2fa6a218597dd0c195910e94",
+      "spans": [
+        {
+          "id": "middleware:span-1",
+          "start_char": 67,
+          "end_char": 240,
+          "quote": "A \"middleware\" is a function that works with every **request** before it is processed by any specific *path operation*. And also with every **response** before returning it."
+        },
+        {
+          "id": "middleware:span-2",
+          "start_char": 849,
+          "end_char": 890,
+          "quote": "they will run *after* all the middleware."
+        },
+        {
+          "id": "middleware:span-3",
+          "start_char": 1878,
+          "end_char": 1914,
+          "quote": "using the parameter `expose_headers`"
+        }
+      ],
+      "origin": {
+        "url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/docs/en/docs/tutorial/middleware.md",
+        "license_url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/LICENSE",
+        "license_path": "evals/public/licenses/fastapi.txt",
+        "license_sha256": "4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "pgvector",
+      "kind": "source",
+      "workspace_id": "public-research",
+      "title": "pgvector 0.8.0 README",
+      "path": "evals/public/sources/pgvector.txt",
+      "revision_id": "public-revision-pgvector",
+      "generation_id": "public-generation-pgvector",
+      "sha256": "0875e580d4854a4dfb153c9877114d112e085d790992e49338c7de568e87be86",
+      "spans": [
+        {
+          "id": "pgvector:span-1",
+          "start_char": 5183,
+          "end_char": 5274,
+          "quote": "By default, pgvector performs exact nearest neighbor search, which provides perfect recall."
+        },
+        {
+          "id": "pgvector:span-2",
+          "start_char": 12340,
+          "end_char": 12416,
+          "quote": "With approximate indexes, filtering is applied *after* the index is scanned."
+        },
+        {
+          "id": "pgvector:span-3",
+          "start_char": 5795,
+          "end_char": 5836,
+          "quote": "there isn’t a training step like IVFFlat."
+        },
+        {
+          "id": "pgvector:span-4",
+          "start_char": 7158,
+          "end_char": 7264,
+          "quote": "A higher value of `ef_construction` provides better recall at the cost of index build time / insert speed."
+        },
+        {
+          "id": "pgvector:span-5",
+          "start_char": 19792,
+          "end_char": 19873,
+          "quote": "In production environments, create indexes concurrently to avoid blocking writes."
+        },
+        {
+          "id": "pgvector:span-6",
+          "start_char": 26668,
+          "end_char": 26819,
+          "quote": "The query needs to have an `ORDER BY` and `LIMIT`, and the `ORDER BY` must be the result of a distance operator (not an expression) in ascending order."
+        }
+      ],
+      "origin": {
+        "url": "https://github.com/pgvector/pgvector/blob/2627c5ff775ae6d7aef0c430121ccf857842d2f2/README.md",
+        "license_url": "https://github.com/pgvector/pgvector/blob/2627c5ff775ae6d7aef0c430121ccf857842d2f2/LICENSE",
+        "license_path": "evals/public/licenses/pgvector.txt",
+        "license_sha256": "7449dc28f1492a706dc19d88669bc8f2695baf49234d4784b1e0e092938f0a00",
+        "license": "PostgreSQL"
+      }
+    },
+    {
+      "id": "response-model",
+      "kind": "source",
+      "workspace_id": "public-research",
+      "title": "FastAPI 0.115.0 response model",
+      "path": "evals/public/sources/response-model.txt",
+      "revision_id": "public-revision-response-model",
+      "generation_id": "public-generation-response-model",
+      "sha256": "17cbf8c0d800f42d9628014ac5d94c72654bdad98fc02bef94259f8048465ab4",
+      "spans": [
+        {
+          "id": "response-model:span-1",
+          "start_char": 1311,
+          "end_char": 1394,
+          "quote": "It will **limit and filter** the output data to what is defined in the return type."
+        },
+        {
+          "id": "response-model:span-2",
+          "start_char": 916,
+          "end_char": 982,
+          "quote": "it will return a server error instead of returning incorrect data."
+        },
+        {
+          "id": "response-model:span-3",
+          "start_char": 18407,
+          "end_char": 18551,
+          "quote": "Use the *path operation decorator's* parameter `response_model` to define response models and especially to ensure private data is filtered out."
+        }
+      ],
+      "origin": {
+        "url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/docs/en/docs/tutorial/response-model.md",
+        "license_url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/LICENSE",
+        "license_path": "evals/public/licenses/fastapi.txt",
+        "license_sha256": "4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "testing",
+      "kind": "source",
+      "workspace_id": "public-research",
+      "title": "FastAPI 0.115.0 testing",
+      "path": "evals/public/sources/testing.txt",
+      "revision_id": "public-revision-testing",
+      "generation_id": "public-generation-testing",
+      "sha256": "f086ecee3ddda59ab3d105120cd3aa304de2aa6928b2c72074f1831bab501ae7",
+      "spans": [
+        {
+          "id": "testing:span-1",
+          "start_char": 1322,
+          "end_char": 1390,
+          "quote": "Notice that the testing functions are normal `def`, not `async def`."
+        },
+        {
+          "id": "testing:span-2",
+          "start_char": 530,
+          "end_char": 654,
+          "quote": "To use `TestClient`, first install <a href=\"https://www.python-httpx.org\" class=\"external-link\" target=\"_blank\">`httpx`</a>."
+        },
+        {
+          "id": "testing:span-3",
+          "start_char": 941,
+          "end_char": 994,
+          "quote": "Create functions with a name that starts with `test_`"
+        },
+        {
+          "id": "testing:span-4",
+          "start_char": 871,
+          "end_char": 939,
+          "quote": "Create a `TestClient` by passing your **FastAPI** application to it."
+        }
+      ],
+      "origin": {
+        "url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/docs/en/docs/tutorial/testing.md",
+        "license_url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/LICENSE",
+        "license_path": "evals/public/licenses/fastapi.txt",
+        "license_sha256": "4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "websockets",
+      "kind": "source",
+      "workspace_id": "public-research",
+      "title": "FastAPI 0.115.0 websockets",
+      "path": "evals/public/sources/websockets.txt",
+      "revision_id": "public-revision-websockets",
+      "generation_id": "public-generation-websockets",
+      "sha256": "7de3260622baa8cbcba15861f74e5b52a0e5f1708461f2be01be53e5cfca8448",
+      "spans": [
+        {
+          "id": "websockets:span-1",
+          "start_char": 3894,
+          "end_char": 3926,
+          "quote": "we raise a `WebSocketException`."
+        },
+        {
+          "id": "websockets:span-2",
+          "start_char": 4903,
+          "end_char": 4984,
+          "quote": "the `await websocket.receive_text()` will raise a `WebSocketDisconnect` exception"
+        },
+        {
+          "id": "websockets:span-3",
+          "start_char": 5710,
+          "end_char": 5853,
+          "quote": "as everything is handled in memory, in a single list, it will only work while the process is running, and will only work with a single process."
+        }
+      ],
+      "origin": {
+        "url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/docs/en/docs/advanced/websockets.md",
+        "license_url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/LICENSE",
+        "license_path": "evals/public/licenses/fastapi.txt",
+        "license_sha256": "4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "yield-dependencies",
+      "kind": "source",
+      "workspace_id": "public-research",
+      "title": "FastAPI 0.115.0 yield dependencies",
+      "path": "evals/public/sources/yield-dependencies.txt",
+      "revision_id": "public-revision-yield-dependencies",
+      "generation_id": "public-generation-yield-dependencies",
+      "sha256": "d6dc642ea8ae0d5e02f9e4ad581a82c89a2b8bb5a39f79487128fae50f204ca8",
+      "spans": [
+        {
+          "id": "yield-dependencies:span-1",
+          "start_char": 2209,
+          "end_char": 2316,
+          "quote": "you can use `finally` to make sure the exit steps are executed, no matter if there was an exception or not."
+        },
+        {
+          "id": "yield-dependencies:span-2",
+          "start_char": 5987,
+          "end_char": 6041,
+          "quote": "FastAPI won't be able to notice there was an exception"
+        },
+        {
+          "id": "yield-dependencies:span-3",
+          "start_char": 11695,
+          "end_char": 11781,
+          "quote": "you should create the resources for background tasks inside the background task itself"
+        },
+        {
+          "id": "yield-dependencies:span-4",
+          "start_char": 6955,
+          "end_char": 6998,
+          "quote": "you should re-raise the original exception."
+        }
+      ],
+      "origin": {
+        "url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/docs/en/docs/tutorial/dependencies/dependencies-with-yield.md",
+        "license_url": "https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/LICENSE",
+        "license_path": "evals/public/licenses/fastapi.txt",
+        "license_sha256": "4ec89ffc81485b97fec584b2d4a961032eeffe834453894fd9c1274906cc744e",
+        "license": "MIT"
+      }
+    },
+    {
+      "id": "isolated-vector",
+      "kind": "source",
+      "workspace_id": "public-isolated",
+      "title": "pgvector 0.8.0 README",
+      "path": "evals/public/sources/pgvector.txt",
+      "revision_id": "public-revision-isolated",
+      "generation_id": "public-generation-isolated",
+      "sha256": "0875e580d4854a4dfb153c9877114d112e085d790992e49338c7de568e87be86",
+      "spans": [],
+      "origin": {
+        "url": "https://github.com/pgvector/pgvector/blob/2627c5ff775ae6d7aef0c430121ccf857842d2f2/README.md",
+        "license_url": "https://github.com/pgvector/pgvector/blob/2627c5ff775ae6d7aef0c430121ccf857842d2f2/LICENSE",
+        "license_path": "evals/public/licenses/pgvector.txt",
+        "license_sha256": "7449dc28f1492a706dc19d88669bc8f2695baf49234d4784b1e0e092938f0a00",
+        "license": "PostgreSQL"
+      }
+    }
+  ],
+  "collections": {
+    "web": [
+      "async",
+      "background-tasks",
+      "cors",
+      "dependencies",
+      "lifespan",
+      "middleware",
+      "response-model",
+      "testing",
+      "websockets",
+      "yield-dependencies"
+    ]
+  },
+  "tags": {
+    "database": [
+      "pgvector"
+    ]
+  }
+}

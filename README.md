@@ -37,7 +37,7 @@ Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The 
 - Reproducible synthetic keyword retrieval evaluation with fifty scoped questions, exact gold-span metrics, a reviewed baseline and regression checks. Run `make eval-retrieval`; opt-in real local model evaluation uses `make eval-hybrid` / `make eval-semantic`. The larger `make eval-retrieval-stress` suite runs in ordinary checks; `make eval-hybrid-stress` / `make eval-semantic-stress` use the local model. See [the evaluation guide](evals/README.md).
 - Shared API/worker Python project, versioned migration, deterministic provider fakes, private local blob adapter, synthetic PDF/page-locator and workspace-filtered pgvector spikes, and CI configuration.
 
-**M1 implementation and local acceptance are complete, with hosted identity kept provider-neutral by user decision. M0 hosted choices/spike limits and the remaining product milestones stay open.** M2 implementation and local acceptance are complete for bounded synthetic text/PDF capture, lexical research and source versioning; see [M2 acceptance](docs/18-m2-acceptance.md). Generated citations/answers, generation, export archives, account erasure, backup restore replay, dark theme, and hosted deployment are not implemented. Keep local mode restricted to synthetic data. See [M1 acceptance and identity operations](docs/17-m1-acceptance.md), [ADR 0008](decisions/0008-provider-neutral-identity.md), and [the build status](docs/16-build-status.md).
+**M1 implementation and local acceptance are complete, with hosted identity kept provider-neutral by user decision. M0 hosted choices/spike limits and the remaining product milestones stay open.** M2 implementation and local acceptance are complete for bounded synthetic text/PDF capture, lexical research and source versioning; see [M2 acceptance](docs/18-m2-acceptance.md). Generated citations/answers, generation, export archives, account erasure, backup restore replay, dark theme, and hosted deployment are not implemented. Keep local mode restricted to synthetic data and the licensed public evaluation fixtures. See [M1 acceptance and identity operations](docs/17-m1-acceptance.md), [ADR 0008](decisions/0008-provider-neutral-identity.md), and [the build status](docs/16-build-status.md).
 
 Existing local checkouts must run `make parser-build migrate` and restart API/worker processes. The worker backfills keyword indexes for readable sources and current notes. Docker Desktop (Linux containers with cgroup v2 and default seccomp) must remain running. The parser image build downloads only its pinned runtime/dependency; extraction has no network access.
 
@@ -54,7 +54,7 @@ At `/search`, choose **Words & meaning** or **Meaning**. The worker embeds curre
 
 Meaning indexing status is available in Search → Meaning index status, with manual refresh and a bounded retry for exhausted current-model work. Source list/reader readiness refers to the active reader generation. Start the shared worker to process queued work; an accepted retry means queued, not completed. The status screen does not invoke the embedding model.
 
-M3 acceptance is still in progress: concurrent synthetic checks now pass integrity and the proposed keyword/hybrid/save timing budgets after search critical-section and keyword-query improvements. Representative quality, realistic inference/indexing load and actual model/deployment cutover remain open. See [M3 acceptance and next work](docs/19-m3-acceptance.md).
+M3 acceptance is still in progress: concurrent synthetic checks now pass integrity and the proposed keyword/hybrid/save timing budgets after search critical-section and keyword-query improvements. The public-document quality diagnostic measures hybrid Recall@10 0.628, below the proposed 0.85 target; label review/quality improvements, realistic inference/indexing load and actual model/deployment cutover remain open. See [M3 acceptance and next work](docs/19-m3-acceptance.md).
 
 ### Checks
 
@@ -66,6 +66,9 @@ make bench-retrieval       # optional 100,000-chunk synthetic DB/API probe; test
 make bench-retrieval-load  # same corpus, concurrent readers + editor; test vectors
 # Optional sanitized keyword plans after measurements: see evals/README.md (--plans)
 make eval-retrieval-stress # 95 documents / 70 questions; keyword regression gate; no models
+make eval-retrieval-public # licensed public docs / 50 questions; labels await independent review
+make eval-hybrid-public    # same public sample; optional real local model
+make eval-semantic-public  # vector-only comparison on the fixed public sample
 make e2e                   # dedicated test DB; local :8001/:5181 and OIDC :9191/:8002/:5182
 # Focus a browser iteration while retaining isolated fixture setup:
 sh scripts/e2e.sh tests/e2e/search.spec.ts --project chromium

@@ -127,7 +127,8 @@ LONG_DOCUMENTS: list[LongDocument] = [
 
 def load_stress_suite() -> Suite:
     starter = load_suite()
-    corpus = starter.corpus.model_dump()
+    # Preserve the frozen v1 byte identity when v2 adds public-source attribution.
+    corpus = starter.corpus.model_dump(exclude={"documents": {"__all__": {"origin"}}})
     cases = [case.model_dump() for case in starter.cases]
     bodies = {document.path: starter.bodies[document.id] for document in starter.corpus.documents}
 

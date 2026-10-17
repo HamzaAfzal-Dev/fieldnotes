@@ -13,7 +13,7 @@ This selects a hosted web application rather than the local-first desktop altern
 | Authentication                        | Shared session authority: Starlette sessions + Authlib OIDC; provider-neutral by user decision; operator provisioning/revocation implemented. See ADR 0008 | M0 / pre-hosting |
 | Generation provider                   | Unselected; choose after a small evidence-grounding evaluation                             | M4              |
 | Embedding provider and dimensionality | Local FastEmbed BGE-small-en-v1.5, 384 dimensions; immutable profiles (ADR 0016); hosted adapter deferred                                          | M3              |
-| Data region and hosting               | Local synthetic development only; hosted region/vendor deferred before private data       | Pre-hosting     |
+| Data region and hosting               | Local synthetic/licensed public fixtures only; hosted region/vendor deferred before private data       | Pre-hosting     |
 | URL imports                           | Next release by default; optional beta scope only after SSRF gates                         | M2 decision     |
 | OCR                                   | Later; MVP detects image-only PDFs and explains the limitation                             | M2              |
 | Collaboration                         | Later; initial workspace has one owner and private data                                    | Product scope   |
@@ -91,3 +91,7 @@ The user approved larger user-visible feature slices and targeted library reuse.
 ## Search concurrency
 
 [ADR 0017](decisions/0017-two-phase-search.md) separates authorized read-only repeatable-read candidate ranking from the existing guarded snapshot/evidence publication transaction. It addresses measured search/save lock contention while retaining membership/deletion ordering, live filter/current-evidence checks and bounded snapshot serialization. Global mutation/authorization lock modes, model profiles, ranking and cursor contracts remain unchanged.
+
+## Public research quality diagnostic
+
+The existing evaluator now also accepts a separate version-2, explicitly non-synthetic [public technical-document corpus](evals/public/README.md), with immutable upstream source URLs, reproduced licenses, byte hashes and exact evidence labels. No dependencies, hosted processing or application retrieval behavior change. Agent-authored labels need independent review before baseline adoption or representative-quality acceptance; the runner refuses baseline recording for this sample. Existing synthetic baselines retain their byte identity.

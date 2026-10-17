@@ -1,4 +1,4 @@
-"""Versioned synthetic retrieval labels and passage-level scoring; no model judge."""
+"""Versioned retrieval labels and passage-level scoring; no model judge."""
 
 import hashlib
 from dataclasses import dataclass
@@ -31,6 +31,14 @@ class Span(StrictModel):
     quote: str
 
 
+class Origin(StrictModel):
+    url: str = Field(pattern=r"^https://github\.com/[^/]+/[^/]+/blob/[0-9a-f]{40}/.+$")
+    license_url: str = Field(pattern=r"^https://github\.com/[^/]+/[^/]+/blob/[0-9a-f]{40}/.+$")
+    license_path: str
+    license_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    license: Literal["MIT", "PostgreSQL"]
+
+
 class Document(StrictModel):
     id: str = Field(min_length=1, max_length=100)
     kind: Kind
@@ -41,11 +49,12 @@ class Document(StrictModel):
     generation_id: str | None
     sha256: str
     spans: list[Span]
+    origin: Origin | None = None
 
 
 class Corpus(StrictModel):
-    schema_version: Literal["fieldnotes.retrieval-corpus.v1"]
-    synthetic: Literal[True]
+    schema_version: Literal["fieldnotes.retrieval-corpus.v1", "fieldnotes.retrieval-corpus.v2"]
+    synthetic: bool
     documents: list[Document]
     collections: dict[str, list[str]]
     tags: dict[str, list[str]]
@@ -127,30 +136,56 @@ def allows(suite: Suite, case: Case, document: Document) -> bool:
     )
 
 
-def load_suite(root: Path = ROOT) -> Suite:
+def load_suite(root: Path = ROOT, *, dataset: Literal["starter", "public"] = "starter") -> Suite:
     root = root.resolve()
-    corpus_bytes = (root / "evals/corpus.json").read_bytes()
-    cases_bytes = (root / "evals/cases.json").read_bytes()
+    directory = root / ("evals/public" if dataset == "public" else "evals")
+    corpus_bytes = (directory / "corpus.json").read_bytes()
+    cases_bytes = (directory / "cases.json").read_bytes()
     corpus = Corpus.model_validate_json(corpus_bytes)
     cases = Cases.model_validate_json(cases_bytes).cases
+    public = dataset == "public"
+    expected_schema = (
+        "fieldnotes.retrieval-corpus.v2" if public else "fieldnotes.retrieval-corpus.v1"
+    )
+    if corpus.schema_version != expected_schema or corpus.synthetic == public:
+        raise EvaluationError("Corpus origin/schema does not match the selected dataset")
     bodies: dict[str, str] = {}
     fingerprint = hashlib.sha256(corpus_bytes)
     seen_spans: set[str] = set()
     for document in corpus.documents:
         path = (root / document.path).resolve()
-        if not path.is_relative_to(root) or not (
-            path.is_relative_to(root / "examples/sources")
-            or path.is_relative_to(root / "evals/notes")
-        ):
-            raise EvaluationError("Unsafe synthetic fixture path")
+        allowed = (
+            [root / "evals/public/sources"]
+            if public
+            else [root / "examples/sources", root / "evals/notes"]
+        )
+        if not path.is_relative_to(root) or not any(path.is_relative_to(p) for p in allowed):
+            raise EvaluationError("Unsafe evaluation fixture path")
+        if public:
+            origin = document.origin
+            if origin is None or document.kind != "source":
+                raise EvaluationError("Public documents require source attribution")
+            license_path = (root / origin.license_path).resolve()
+            if (
+                not license_path.is_relative_to(root / "evals/public/licenses")
+                or not license_path.is_relative_to(root)
+                or origin.url.split("/")[:7] != origin.license_url.split("/")[:7]
+            ):
+                raise EvaluationError("Unsafe or inconsistent public license attribution")
+            license_bytes = license_path.read_bytes()
+            if hashlib.sha256(license_bytes).hexdigest() != origin.license_sha256:
+                raise EvaluationError("Public license hash changed")
+            fingerprint.update(license_bytes)
+        elif document.origin is not None:
+            raise EvaluationError("Synthetic documents cannot claim public attribution")
         data = path.read_bytes()
         body = data.decode("utf-8")
         if hashlib.sha256(data).hexdigest() != document.sha256:
-            raise EvaluationError("Synthetic fixture hash changed; review the labels")
+            raise EvaluationError("Evaluation fixture hash changed; review the labels")
         try:
             canonical = canonicalize(data)
         except DomainError:
-            raise EvaluationError("Invalid canonical synthetic fixture") from None
+            raise EvaluationError("Invalid canonical evaluation fixture") from None
         if canonical != body:
             raise EvaluationError("Gold offsets require canonical NFC/LF fixture text")
         if document.id in bodies or bool(document.generation_id) != (document.kind == "source"):
@@ -212,7 +247,7 @@ def load_suite(root: Path = ROOT) -> Suite:
             ):
                 raise EvaluationError("Gold evidence falls outside the requested scope")
     if len(cases) < 50 or {c.split for c in cases} != {"tuning", "holdout"}:
-        raise EvaluationError("The versioned starter suite requires fifty cases and both splits")
+        raise EvaluationError("Versioned suites require at least fifty cases and both splits")
     return suite
 
 
@@ -284,7 +319,7 @@ def aggregate(rows: list[dict[str, Any]]) -> dict[str, Any]:
 def quality_report(
     suite: Suite, rows: list[dict[str, Any]], retriever: str, chunker: str
 ) -> dict[str, Any]:
-    return {
+    report = {
         "schema_version": "fieldnotes.retrieval-report.v1",
         "evaluator_version": EVALUATOR,
         "corpus_sha256": suite.corpus_sha256,
@@ -307,6 +342,10 @@ def quality_report(
         },
         "cases": rows,
     }
+    if not suite.corpus.synthetic:
+        report["corpus_kind"] = "public-technical-documents"
+        report["label_review"] = "agent-authored; independent review pending"
+    return report
 
 
 def check_baseline(actual: dict[str, Any], baseline: dict[str, Any]) -> None:

@@ -1,0 +1,46 @@
+# Public technical research corpus
+
+This offline diagnostic tests research over actual published technical writing. It supplements the frozen synthetic suites; it does not establish representative-user acceptance. The fifty questions and exact evidence labels were authored by the implementation agent and frozen before the first retrieval run. **Independent label review is pending.** No ranking, model, query or label was tuned to these measurements.
+
+## Sources and permission
+
+The twelve source records contain eleven distinct, unmodified UTF-8 Markdown documents, stored with `.txt` extensions so repository documentation tooling does not treat upstream links or template directives as project documentation. Original code includes and linked pages are not expanded. One pgvector document is deliberately duplicated into an isolated workspace. All fixture identities, sessions, revisions and workspace memberships are invented; the source writing is real public material.
+
+- Ten FastAPI documentation pages at release 0.115.0, commit `40e33e492dbf4af6172997f4e3238a32e56cbe26`, under the [upstream MIT license](https://github.com/fastapi/fastapi/blob/40e33e492dbf4af6172997f4e3238a32e56cbe26/LICENSE): concurrency, dependencies, yield cleanup, background tasks, CORS, testing, response models, WebSockets, middleware and lifespan.
+- pgvector 0.8.0 README at commit `2627c5ff775ae6d7aef0c430121ccf857842d2f2`, under the [upstream PostgreSQL license](https://github.com/pgvector/pgvector/blob/2627c5ff775ae6d7aef0c430121ccf857842d2f2/LICENSE).
+
+[The corpus catalog](corpus.json) records each immutable upstream URL, source SHA-256, license URL, local license copy and license SHA-256. Both licenses are reproduced under `licenses/`. The loader requires same-repository/same-commit source and license URLs, explicit public origin/schema, bounded repository paths, matching hashes, canonical NFC/LF bytes, exact gold offsets and accessible gold scope. Corpus fingerprints include catalog bytes, source bytes and license bytes. Evaluation never downloads or follows these URLs.
+
+These pinned historical docs are research evidence, not current implementation guidance or dependency recommendations. Redistribution permission applies to this fixture set; it does not authorize importing arbitrary private documents or web crawling.
+
+## Questions, review and execution
+
+[The fifty cases](cases.json) contain 43 answerable and 7 negative questions, split into 20 tuning and 30 holdout cases. They include natural paraphrases, exact identifiers, source/collection/tag restrictions and a second workspace. The existing starter/stress suites retain authored-note, adversarial, Unicode, deletion and profile coverage; this smaller public sample does not replace those checks.
+
+Gold spans identify a specific directly relevant passage rather than every potentially relevant passage. An independent reviewer should check question clarity, complete support, alternative valid evidence, negative scope, split independence and how well these topics reflect intended users. Visible holdout labels are fixed evaluation fixtures, not a blind benchmark. After that review, record a new version and an explicit baseline-adoption decision. The runner currently refuses `--record-baseline` for this dataset.
+
+```sh
+make eval-retrieval-public  # actual PostgreSQL + authenticated API, no model
+make eval-semantic-public  # optional installed local BGE-small model
+make eval-hybrid-public    # same fixed cases, real local model
+```
+
+Run `make semantic-setup` first if the optional model is absent. Ordinary CI never downloads model assets. Each command creates and cleans a disposable loopback database and private temporary originals; reports go to ignored `.data/evals/public-{lexical,semantic,hybrid}-latest.json`. Candidate scope and exact returned evidence are audited independently. Reports contain fixture handles, hashes, offsets and metrics, not source bodies or question text.
+
+The ordinary test suite validates the entire public fixture and runs all fifty keyword queries against real PostgreSQL. It tests source/license tampering, unsafe paths, mutable or mismatched upstream revisions, incorrect origin/schema, missing attribution, inaccessible gold and refusal to overwrite reviewed baselines. Existing synthetic per-case baselines and the exact legacy-query oracle are unchanged.
+
+Parser fidelity is excluded: the runner seeds canonical text and uses the production chunker, index publication, embeddings and search/evidence APIs. Unexpanded Markdown directives differ from a rendered reader. The corpus has 59 chunks, so it is a quality diagnostic with long-document passages, not a capacity benchmark. The three-per-document diversity policy still applies; missing a late gold passage can therefore occur even when a document is retrieved. Retrieval candidates never establish answer support or abstention.
+
+## First observation — 2026-10-18
+
+| Mode | Gold-span Recall@5 / @10 / @20 | MRR@20 | Negative cases with candidates | Scope/provenance violations |
+| --- | --- | --- | --- | --- |
+| lexical | 0.047 / 0.047 / 0.047 | 0.047 | 0 / 7 | 0 / 0 |
+| semantic | 0.651 / 0.651 / 0.651 | 0.502 | 7 / 7 | 0 / 0 |
+| hybrid | 0.628 / 0.628 / 0.628 | 0.512 | 7 / 7 | 0 / 0 |
+
+[The recorded observation](measurement.json) contains fixture/evaluator/chunker/model identities, split metrics and all missed case IDs, without private text or runtime timing. It is a measured observation, not an adopted regression baseline. The raw reports retain exact ranked ranges locally.
+
+Hybrid misses Q02, Q03, Q11, Q12, Q15, Q23, Q24, Q25, Q33, Q34, Q35, Q36, Q37, Q39, Q40 and Q42 at all three cutoffs. The labeled document is present for each of these misses, but its returned passage does not cover the gold span. Adjacent 600-character chunk overlap, suppression of overlapping hits, the three-passages-per-document cap, model ranking and long-chunk vector pooling are candidates for controlled follow-up experiments; these measurements alone do not isolate the cause. Increasing the result cutoff alone did not recover the missing evidence. Keyword matching is strict over query terms, so these mostly natural-language questions are difficult for the existing lexical mode. Seven unsupported questions still receive semantic/hybrid candidates, which cannot be presented as supported answers.
+
+**The proposed 0.85 Recall@10 target is not met.** Keep M3 quality acceptance open. Review labels and alternative evidence first, then measure any retrieval change on the tuning cases while preserving the fixed holdout and both synthetic regression suites. No parser, ranking, model profile, production latency or hosted acceptance claim follows from this run.

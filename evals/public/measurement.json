@@ -1,0 +1,276 @@
+{
+  "cases_sha256": "547e955d6914b458423d61fe591e38362d0f72f4f9d522331c2739f3f7abec5a",
+  "chunker_version": "paragraph-codepoint-4000-overlap600-v1",
+  "corpus_dimensions": {
+    "characters": 184486,
+    "chunks": 59,
+    "documents": 12,
+    "multi_chunk_documents": 11,
+    "workspaces": 2
+  },
+  "corpus_sha256": "94e50f39a16edc30001429bfd037d3f9e23ebb1a911f7803d087f41745d1eebd",
+  "evaluator_version": "exact-gold-span-v1",
+  "measured_on": "2026-10-18",
+  "modes": {
+    "hybrid": {
+      "embedding_profile": {
+        "dimensions": 384,
+        "fastembed": "0.7.4",
+        "files": {
+          "config.json": "13582bcf2effc85b7bf3d3f5532e686bc1c9ce86bb009d10f0ec33cbe92299dd",
+          "model_optimized.onnx": "51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431",
+          "special_tokens_map.json": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a",
+          "tokenizer.json": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+          "tokenizer_config.json": "0b29c7bfc889e53b36d9dd3e686dd4300f6525110eaa98c76a5dafceb2029f53",
+          "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+        },
+        "metric": "cosine",
+        "model": "BAAI/bge-small-en-v1.5",
+        "onnxruntime": "1.31.0",
+        "preprocessing": "canonical-384-token-windows-mean-l2-v1",
+        "provider": "fastembed-local",
+        "query_prefix": "Represent this sentence for searching relevant passages: ",
+        "repository": "Qdrant/bge-small-en-v1.5-onnx-Q",
+        "revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55"
+      },
+      "missed_at_10": [
+        "Q02",
+        "Q03",
+        "Q11",
+        "Q12",
+        "Q15",
+        "Q23",
+        "Q24",
+        "Q25",
+        "Q33",
+        "Q34",
+        "Q35",
+        "Q36",
+        "Q37",
+        "Q39",
+        "Q40",
+        "Q42"
+      ],
+      "provenance_errors": 0,
+      "retriever_version": "hybrid-rrf60-diverse-exact-cosine-v2/hybrid",
+      "scope_violations": 0,
+      "splits": {
+        "holdout": {
+          "answerable_cases": 23,
+          "cases": 30,
+          "duplicate_burden": 0.0,
+          "mrr": 0.5847826086956521,
+          "no_answer_cases": 7,
+          "no_answer_cases_with_candidates": 7,
+          "recall": {
+            "10": 0.6956521739130435,
+            "20": 0.6956521739130435,
+            "5": 0.6956521739130435
+          }
+        },
+        "tuning": {
+          "answerable_cases": 20,
+          "cases": 20,
+          "duplicate_burden": 0.0,
+          "mrr": 0.4291666666666667,
+          "no_answer_cases": 0,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 0.55,
+            "20": 0.55,
+            "5": 0.55
+          }
+        }
+      },
+      "summary": {
+        "answerable_cases": 43,
+        "cases": 50,
+        "duplicate_burden": 0.0,
+        "mrr": 0.5124031007751938,
+        "no_answer_cases": 7,
+        "no_answer_cases_with_candidates": 7,
+        "recall": {
+          "10": 0.627906976744186,
+          "20": 0.627906976744186,
+          "5": 0.627906976744186
+        }
+      }
+    },
+    "lexical": {
+      "embedding_profile": null,
+      "missed_at_10": [
+        "Q01",
+        "Q02",
+        "Q03",
+        "Q04",
+        "Q05",
+        "Q06",
+        "Q07",
+        "Q08",
+        "Q09",
+        "Q10",
+        "Q11",
+        "Q12",
+        "Q13",
+        "Q14",
+        "Q15",
+        "Q16",
+        "Q17",
+        "Q18",
+        "Q19",
+        "Q20",
+        "Q21",
+        "Q22",
+        "Q23",
+        "Q24",
+        "Q25",
+        "Q26",
+        "Q27",
+        "Q28",
+        "Q29",
+        "Q32",
+        "Q33",
+        "Q34",
+        "Q35",
+        "Q36",
+        "Q37",
+        "Q38",
+        "Q39",
+        "Q40",
+        "Q41",
+        "Q42",
+        "Q43"
+      ],
+      "provenance_errors": 0,
+      "retriever_version": "simple-fts-title-body-source-labels-v2",
+      "scope_violations": 0,
+      "splits": {
+        "holdout": {
+          "answerable_cases": 23,
+          "cases": 30,
+          "duplicate_burden": 0.0,
+          "mrr": 0.043478260869565216,
+          "no_answer_cases": 7,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 0.043478260869565216,
+            "20": 0.043478260869565216,
+            "5": 0.043478260869565216
+          }
+        },
+        "tuning": {
+          "answerable_cases": 20,
+          "cases": 20,
+          "duplicate_burden": 0.0,
+          "mrr": 0.05,
+          "no_answer_cases": 0,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 0.05,
+            "20": 0.05,
+            "5": 0.05
+          }
+        }
+      },
+      "summary": {
+        "answerable_cases": 43,
+        "cases": 50,
+        "duplicate_burden": 0.0,
+        "mrr": 0.046511627906976744,
+        "no_answer_cases": 7,
+        "no_answer_cases_with_candidates": 0,
+        "recall": {
+          "10": 0.046511627906976744,
+          "20": 0.046511627906976744,
+          "5": 0.046511627906976744
+        }
+      }
+    },
+    "semantic": {
+      "embedding_profile": {
+        "dimensions": 384,
+        "fastembed": "0.7.4",
+        "files": {
+          "config.json": "13582bcf2effc85b7bf3d3f5532e686bc1c9ce86bb009d10f0ec33cbe92299dd",
+          "model_optimized.onnx": "51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431",
+          "special_tokens_map.json": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a",
+          "tokenizer.json": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+          "tokenizer_config.json": "0b29c7bfc889e53b36d9dd3e686dd4300f6525110eaa98c76a5dafceb2029f53",
+          "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+        },
+        "metric": "cosine",
+        "model": "BAAI/bge-small-en-v1.5",
+        "onnxruntime": "1.31.0",
+        "preprocessing": "canonical-384-token-windows-mean-l2-v1",
+        "provider": "fastembed-local",
+        "query_prefix": "Represent this sentence for searching relevant passages: ",
+        "repository": "Qdrant/bge-small-en-v1.5-onnx-Q",
+        "revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55"
+      },
+      "missed_at_10": [
+        "Q02",
+        "Q03",
+        "Q11",
+        "Q12",
+        "Q15",
+        "Q23",
+        "Q24",
+        "Q25",
+        "Q34",
+        "Q35",
+        "Q36",
+        "Q37",
+        "Q39",
+        "Q40",
+        "Q42"
+      ],
+      "provenance_errors": 0,
+      "retriever_version": "hybrid-rrf60-diverse-exact-cosine-v2/semantic",
+      "scope_violations": 0,
+      "splits": {
+        "holdout": {
+          "answerable_cases": 23,
+          "cases": 30,
+          "duplicate_burden": 0.0,
+          "mrr": 0.5557971014492754,
+          "no_answer_cases": 7,
+          "no_answer_cases_with_candidates": 7,
+          "recall": {
+            "10": 0.6956521739130435,
+            "20": 0.6956521739130435,
+            "5": 0.6956521739130435
+          }
+        },
+        "tuning": {
+          "answerable_cases": 20,
+          "cases": 20,
+          "duplicate_burden": 0.0,
+          "mrr": 0.43916666666666665,
+          "no_answer_cases": 0,
+          "no_answer_cases_with_candidates": 0,
+          "recall": {
+            "10": 0.6,
+            "20": 0.6,
+            "5": 0.6
+          }
+        }
+      },
+      "summary": {
+        "answerable_cases": 43,
+        "cases": 50,
+        "duplicate_burden": 0.0,
+        "mrr": 0.5015503875968992,
+        "no_answer_cases": 7,
+        "no_answer_cases_with_candidates": 7,
+        "recall": {
+          "10": 0.6511627906976745,
+          "20": 0.6511627906976745,
+          "5": 0.6511627906976745
+        }
+      }
+    }
+  },
+  "normalization_version": "utf8-nfc-lf-v1",
+  "schema_version": "fieldnotes.retrieval-observation.v1",
+  "status": "diagnostic; independent label review pending; below proposed 0.85 Recall@10 target"
+}
