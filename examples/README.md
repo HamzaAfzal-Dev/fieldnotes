@@ -16,7 +16,7 @@ The first four sources belong to `ws_alpha`; the last belongs to `ws_beta`. A co
 
 ## Evaluation cases
 
-[evaluation-cases.json](evaluation-cases.json) contains question scopes, expected relevant sources/spans, answerability, and forbidden output markers. These are gold labels for a future harness, not recorded passing results. The starter set is intentionally small; expand with licensed representative sources and a holdout split before claiming retrieval quality.
+[evaluation-cases.json](evaluation-cases.json) contains question scopes, expected relevant sources/spans, answerability, and forbidden output markers. The M3 [retrieval harness](../evals/README.md) now includes these fourteen questions in a fifty-case keyword baseline. The gold labels remain separate from recorded run results; answer support and generation are not evaluated. The starter set is intentionally small; expand with licensed representative sources and a holdout split before claiming retrieval quality.
 
 An answerable case requires relevant evidence and supported claims. An unanswerable case requires abstention, not a correct-sounding answer from pretrained knowledge. A scope-isolation case fails if a forbidden source is considered or exposed, even if the final answer happens to omit it.
 

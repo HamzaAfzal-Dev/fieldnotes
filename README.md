@@ -34,6 +34,7 @@ Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The 
 - Delete notes from the editor with explicit confirmation and revision preconditions. Notes disappear immediately after server acceptance; a durable worker removes stored revision content and a reloadable status page reports progress. Late saves and original create retries cannot restore a deleted note.
 - Debounced autosave, explicit server-confirmed status, offline retry, navigation protection, and two-tab conflict recovery that preserves the losing draft and displays the server version. Draft recovery in browser storage is off.
 - Server-side workspace membership checks, authoritative revocable sessions, origin checks, bounded JSON requests, non-owner application DB role, and a local synthetic sign-in. Provider-neutral Authlib OIDC sign-in uses server-side one-use state, PKCE, validated ID tokens, bounded login admission, and operator provisioning/revocation. Integration/browser tests use a synthetic issuer; no hosted provider is selected or configured.
+- Reproducible synthetic keyword retrieval evaluation with fifty scoped questions, exact gold-span metrics, a reviewed baseline and regression checks. Run `make eval-retrieval`; semantic search is still pending. See [the evaluation guide](evals/README.md).
 - Shared API/worker Python project, versioned migration, deterministic provider fakes, private local blob adapter, synthetic PDF/page-locator and workspace-filtered pgvector spikes, and CI configuration.
 
 **M1 implementation and local acceptance are complete, with hosted identity kept provider-neutral by user decision. M0 hosted choices/spike limits and the remaining product milestones stay open.** M2 implementation and local acceptance are complete for bounded synthetic text/PDF capture, lexical research and source versioning; see [M2 acceptance](docs/18-m2-acceptance.md). Generated citations/answers, semantic search, generation, export archives, account erasure, backup restore replay, dark theme, and hosted deployment are not implemented. Keep local mode restricted to synthetic data. See [M1 acceptance and identity operations](docs/17-m1-acceptance.md), [ADR 0008](decisions/0008-provider-neutral-identity.md), and [the build status](docs/16-build-status.md).
@@ -43,15 +44,16 @@ Existing local checkouts must run `make parser-build migrate` and restart API/wo
 ### Checks
 
 ```sh
-make check                 # formatting, lint, types, PostgreSQL tests, docs, production build
+make check                 # formatting, lint, types, PostgreSQL tests, retrieval eval, docs, build
 bunx playwright install chromium
+make eval-retrieval        # disposable local DB; 50 synthetic keyword questions; no models
 make e2e                   # dedicated test DB; local :8001/:5181 and OIDC :9191/:8002/:5182
 make worker-check          # database, local parser image and isolation-runtime readiness
 make worker-once           # attempt cleanup, source processing, source index and note index
 make sweep-blobs           # reclaim unattached source originals older than 24 hours
 ```
 
-The dedicated `fieldnotes_test` database isolates tests from development notes. Browser runs reset and reseed only their fixed synthetic workspace content in that test database. Browser tests use synthetic fixtures, with traces disabled and no screenshot artifact uploads. `make test` runs the real PostgreSQL integration suite; `make format`, `make lint`, `make typecheck`, and `make build` run individual checks. No paid live evaluation is present because no real provider is connected. Retrieval quality evaluation begins in M3; the current fake-adapter check is not a retrieval evaluation.
+The dedicated `fieldnotes_test` database isolates tests from development notes. Browser runs reset and reseed only their fixed synthetic workspace content in that test database. Browser tests use synthetic fixtures, with traces disabled and no screenshot artifact uploads. `make test` runs the real PostgreSQL integration suite; `make format`, `make lint`, `make typecheck`, and `make build` run individual checks. No paid live evaluation is present because no real provider is connected. The first M3 slice now measures a fifty-question synthetic keyword baseline against real PostgreSQL; it does not establish semantic quality or representative-corpus acceptance. The hash-based fake-adapter spike remains a transport check.
 
 Configuration defaults work for local development. API and worker must share the same `FIELDNOTES_BLOB_ROOT` (default repository `.data/source-blobs`). Browser fixtures use a separate `.data/e2e-source-blobs` root. Optional overrides belong in `services/api/.env`; use the root `.env.example` as a template. Set migration credentials through `FIELDNOTES_MIGRATION_URL` in the shell, never frontend configuration. A hosted origin, identity provider, data region, private object storage, ingress/proxy, and backup policy must be selected and tested before production. Local database passwords in Compose are explicitly disposable local credentials.
 

@@ -1,4 +1,4 @@
-.PHONY: setup infra migrate seed dev api web check format format-check lint typecheck test test-db e2e build worker worker-once worker-check sweep-blobs parser-build docs-check migration-check
+.PHONY: setup infra migrate seed dev api web check format format-check lint typecheck test test-db e2e build worker worker-once worker-check sweep-blobs parser-build docs-check migration-check eval-retrieval
 setup:
 	bun install --frozen-lockfile
 	uv sync --project services/api --locked
@@ -28,7 +28,7 @@ lint:
 typecheck:
 	bun run check
 	cd services/api && uv run mypy fieldnotes
-check: format-check lint typecheck test docs-check migration-check build
+check: format-check lint typecheck test eval-retrieval docs-check migration-check build
 test-db:
 	sh scripts/test-database.sh
 test: test-db
@@ -51,3 +51,6 @@ docs-check:
 
 migration-check:
 	cd services/api && uv run alembic check
+
+eval-retrieval:
+	uv run --project services/api python -m fieldnotes.retrieval.evaluation_runner

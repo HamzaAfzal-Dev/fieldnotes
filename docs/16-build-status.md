@@ -1,4 +1,4 @@
-# Foundation build status — 2026-10-17
+# Foundation build status — 2026-10-18
 
 ## Delivered slice
 
@@ -39,8 +39,8 @@ No FN-01 through FN-13 requirement is marked complete solely from this slice. Fu
 
 ## Verification recorded for this slice
 
-- `make check`: formatting, Ruff, Svelte/TypeScript, mypy, 143 PostgreSQL/provider/spike/configuration tests, portable documentation/fixtures, Alembic schema drift check, and production build pass.
-- `make e2e`: 39 Chromium workflows pass, including automated axe scans of the library and editor, 320 px reflow, mobile drawer focus trap/restore, offline recovery, and two-tab revision conflicts, organization lifecycle/filtering, stale organization drafts, offline assignment retry, and accessible organization forms. Automated accessibility scans are not a full screen-reader or WCAG conformance assessment.
+- `make check`: formatting, Ruff, Svelte/TypeScript, mypy, 160 PostgreSQL/provider/spike/configuration/evaluation tests plus the fifty-case retrieval gate, portable documentation/fixtures, Alembic schema drift check, and production build pass.
+- M2 local acceptance (`make e2e`): 39 Chromium workflows pass, including automated axe scans of the library and editor, 320 px reflow, mobile drawer focus trap/restore, offline recovery, and two-tab revision conflicts, organization lifecycle/filtering, stale organization drafts, offline assignment retry, and accessible organization forms. Automated accessibility scans are not a full screen-reader or WCAG conformance assessment.
 - `make worker-check`: database connectivity passes. Note cleanup and leased source ingest/erasure execute through the shared worker and are covered by integration/browser tests.
 - Built Node server smoke test: HTTP 200, expected nonce-based CSP, and no browser runtime errors. A production reverse proxy and hosted identity remain unverified.
 - Resolved database runtime: PostgreSQL 17.10 with pgvector 0.8.2. Local checks ran on Node 26.12.0 and Python 3.13.16. CI is configured for Node 24, but has not run on a remote repository.
@@ -127,3 +127,11 @@ The sixth slice below adds source replacement/reprocessing with immutable old ev
 Source identity, labels, authored links and note-attached quotations survive original replacement and repeat extraction. New jobs have distinct identities and stale worker/cancel fences. Current source revision and active reader are separate: old reader/search remains usable until complete replacement reader/index publication; failure preserves prior capabilities. Reader/history links download the original pinned to each revision, including earlier PDF pages after a text replacement. Deletion removes all retained originals, generations and indexes through resumable cleanup.
 
 Twelve added PostgreSQL tests and four browser workflows exercise evidence/original continuity, atomic search switch, repeat extraction/replay, stale publication, conflict/draft recovery, revision/PDF provenance, pagination, quota/rollback, all-original cleanup and authorization/deletion races. M2 implementation and local acceptance are complete for the bounded synthetic scope; see [M2 acceptance](18-m2-acceptance.md) and [ADR 0014](../decisions/0014-source-replacement-and-reprocessing.md). M3 begins with versioned embedding profiles and retrieval evaluation; no external provider is selected.
+
+## First M3 slice: measured keyword retrieval baseline
+
+`make eval-retrieval` creates and migrates only a generated disposable local database, seeds five synthetic source documents and two authored notes, and runs fifty frozen questions through the production chunker, candidate branches and authenticated search/evidence APIs under the non-owner role. It audits candidate and final scope, checks exact canonical provenance, and gates per-case recall/MRR against the committed baseline. Ordinary `make check`/CI now runs the evaluation without model credentials. Reports contain stable fixture handles/ranges and identity digests; timing diagnostics are ignored local artifacts.
+
+Measured keyword gold-span Recall@10 is 0.690 and MRR@20 is 0.679 over 42 answerable questions, with 8 negative questions, zero scope/provenance failures and zero duplicate burden. Stronger exact/identifier scores do not hide paraphrase misses. Seventeen added tests cover scorer/gate arithmetic, fixture validation, isolated database access/cleanup, candidate leakage and self-consistent-hash text corruption. Application UI and retrieval ranking are unchanged; the 39-workflow browser evidence above is from M2 acceptance. See [ADR 0015](../decisions/0015-retrieval-evaluation-baseline.md) and [the evaluation guide](../evals/README.md).
+
+M3 remains in progress. Next is immutable embedding profile/provider contracts and deterministic batch/resume, followed by vector/hybrid ranking and approved real-provider evaluation. No embedding model, dimensions, region, retention or live-processing consent has been selected; the synthetic baseline is not representative quality acceptance.

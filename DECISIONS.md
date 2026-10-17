@@ -79,3 +79,7 @@ The user chose to keep hosted sign-in provider-neutral. [ADR 0008](decisions/000
 ## Source replacement and local M2 acceptance
 
 [ADR 0014](decisions/0014-source-replacement-and-reprocessing.md) records immutable replacement originals, repeat extraction jobs with current-job fencing, old reader/search continuity, exact original downloads, published history, retry/conflict controls and all-revision cleanup. [M2 acceptance](docs/18-m2-acceptance.md) records local synthetic workflow acceptance. M3 semantic/hybrid retrieval is next; hosted release, exports/account erasure and backup restore remain later gates.
+
+## M3 retrieval evaluation baseline
+
+[ADR 0015](decisions/0015-retrieval-evaluation-baseline.md) records fifty frozen synthetic questions, exact gold-span recall/MRR, candidate/final scope and provenance audits, isolated database execution and per-case regression checks in `make check`. Initial keyword Recall@10 is 0.690; no semantic model quality is claimed. Embedding profile/provider contracts and deterministic batch/resume are next. M3 remains in progress; real embedding provider/model/dimensions remain unselected.

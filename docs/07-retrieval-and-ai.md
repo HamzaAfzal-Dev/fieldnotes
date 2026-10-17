@@ -123,3 +123,9 @@ Related-item suggestions can start with embedding neighbors and a short explanat
 - Provider timeout/cancel: retain run metadata and safe status; preserve user question/draft.
 - Source or note deleted: invalidate contributing answers and clear generated prose, claims, excerpts, and quotation snapshots from live storage. Retain only content-free unavailable markers; explicit recomputation creates a new run.
 - Unsupported language/extraction quality: explain the limitation and offer direct reading; do not label the entire source meaningless.
+
+## Implemented M3 keyword baseline
+
+`make eval-retrieval` now executes fifty scoped synthetic questions against the production PostgreSQL keyword candidate branches, authenticated search and evidence APIs in an isolated local database. It records exact gold-span Recall@5/10/20, MRR@20, duplicate burden, negative-case candidate counts, tuning/holdout and category summaries, and a small query latency diagnostic. The initial Recall@10 is 0.690 with zero scope/provenance violations. This exposes paraphrase misses without treating hash-derived fake vectors as semantics.
+
+The reviewed baseline and per-case regression policy are in [the evaluation guide](../evals/README.md) and [ADR 0015](../decisions/0015-retrieval-evaluation-baseline.md). Profile/versioned embedding work and vector/hybrid query execution remain unimplemented. Seven synthetic documents do not establish representative retrieval quality, semantic claim support or production performance.

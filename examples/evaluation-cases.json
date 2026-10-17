@@ -1,6 +1,6 @@
 {
   "schema_version": "fieldnotes.evaluation.v1",
-  "status": "unexecuted_gold_cases",
+  "status": "gold_labels",
   "cases": [
     {
       "id": "Q01",

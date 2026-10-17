@@ -92,3 +92,9 @@ Generation latency and parsing time vary materially by provider and document. Re
 Pull requests run formatting, lint, type checks, unit/integration tests, schema/migration checks, deterministic retrieval tests, browser smoke tests, and client-secret scanning. Keep paid live-provider tests separate and require explicit credentials/budgets for them.
 
 A release candidate additionally passes the fixed evaluation set, security gate, backup restore, deletion replay, browser accessibility review, and actual production build. If a gate is intentionally deferred, keep the deployment private and record the limitation; do not describe the unmet requirement as complete.
+
+## Implemented deterministic retrieval gate
+
+The first M3 slice adds `make eval-retrieval`, also run by `make check` and its existing CI workflow. [The evaluation guide](../evals/README.md) describes fifty synthetic tuning/holdout questions over five imported sources and two authored notes, exact span-level scoring, candidate/final workspace/filter audits, provenance validation, isolated PostgreSQL creation/cleanup and the reviewed per-case baseline. `test_retrieval_evaluation.py` tests arithmetic/negative denominators, invalid labels/paths/hashes, quality regression, owner/remote guards, real app-role queries, injected candidate leakage and persisted text corruption.
+
+Initial keyword gold-span Recall@10 is 0.690 and MRR@20 is 0.679 across 42 answerable questions; 8 negative questions returned no candidates. This is not a semantic-model result, answer support/abstention evaluation, representative-corpus pass or production performance benchmark. Embedding/profile tests and a separately authorized real-provider comparison remain later M3 work.

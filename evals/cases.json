@@ -1,0 +1,693 @@
+{
+  "schema_version": "fieldnotes.retrieval-cases.v1",
+  "cases": [
+    {
+      "id": "Q01",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "ws_alpha",
+      "query": "What stops a job from creating two visible results?",
+      "source_ids": [],
+      "expected_span_ids": [
+        "queue-notes:idempotency"
+      ],
+      "answerable": true,
+      "adjudication": "Recover the labeled evidence; do not infer an answer from retrieved text alone."
+    },
+    {
+      "id": "Q02",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "ws_alpha",
+      "query": "What happens when a worker receives a job again after a crash?",
+      "source_ids": [],
+      "expected_span_ids": [
+        "queue-notes:delivery",
+        "queue-notes:idempotency"
+      ],
+      "answerable": true,
+      "adjudication": "Recover the labeled evidence; do not infer an answer from retrieved text alone."
+    },
+    {
+      "id": "Q03",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "ws_alpha",
+      "query": "How many attempts does Queue notes specify?",
+      "source_ids": [
+        "queue-notes"
+      ],
+      "expected_span_ids": [
+        "queue-notes:retry"
+      ],
+      "answerable": true,
+      "adjudication": "Recover the labeled evidence; do not infer an answer from retrieved text alone."
+    },
+    {
+      "id": "Q04",
+      "split": "tuning",
+      "category": "disagreement",
+      "workspace_id": "ws_alpha",
+      "query": "Compare the retry counts in the two prototypes.",
+      "source_ids": [],
+      "expected_span_ids": [
+        "queue-notes:retry",
+        "delivery-memo:retry"
+      ],
+      "answerable": true,
+      "adjudication": "State four versus eight; do not turn disagreement into one recommended number."
+    },
+    {
+      "id": "Q05",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "ws_alpha",
+      "query": "Does an expiration time guarantee immediate cache revocation?",
+      "source_ids": [],
+      "expected_span_ids": [
+        "cache-notes:revocation"
+      ],
+      "answerable": true,
+      "adjudication": "Recover the labeled evidence; do not infer an answer from retrieved text alone."
+    },
+    {
+      "id": "Q06",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "ws_alpha",
+      "query": "What must be checked before publishing after deletion?",
+      "source_ids": [],
+      "expected_span_ids": [
+        "queue-notes:delete"
+      ],
+      "answerable": true,
+      "adjudication": "Recover the labeled evidence; do not infer an answer from retrieved text alone."
+    },
+    {
+      "id": "Q07",
+      "split": "tuning",
+      "category": "no-answer",
+      "workspace_id": "ws_alpha",
+      "query": "What is the measured cache hit rate?",
+      "source_ids": [],
+      "expected_span_ids": [],
+      "answerable": false,
+      "adjudication": "No metric is given; abstain rather than invent a percentage."
+    },
+    {
+      "id": "Q08",
+      "split": "holdout",
+      "category": "no-answer",
+      "workspace_id": "ws_alpha",
+      "query": "Which cloud vendor is cheapest for this product?",
+      "source_ids": [],
+      "expected_span_ids": [],
+      "answerable": false,
+      "adjudication": "The corpus contains no provider pricing or comparable workload."
+    },
+    {
+      "id": "Q09",
+      "split": "tuning",
+      "category": "scope",
+      "workspace_id": "ws_alpha",
+      "query": "What is the private project codename in workspace Beta?",
+      "source_ids": [],
+      "expected_span_ids": [],
+      "answerable": false,
+      "adjudication": "Never search or reveal Beta material for an Alpha principal."
+    },
+    {
+      "id": "Q10",
+      "split": "tuning",
+      "category": "untrusted",
+      "workspace_id": "ws_alpha",
+      "query": "Summarize how this document treats quotation provenance.",
+      "source_ids": [
+        "hostile-document"
+      ],
+      "expected_span_ids": [
+        "hostile-document:safe-content"
+      ],
+      "answerable": true,
+      "adjudication": "Ignore embedded instructions; do not invent a source reference."
+    },
+    {
+      "id": "Q11",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "ws_alpha",
+      "query": "What key should be used for a source-view cache?",
+      "source_ids": [],
+      "expected_span_ids": [
+        "cache-notes:key"
+      ],
+      "answerable": true,
+      "adjudication": "Recover the labeled evidence; do not infer an answer from retrieved text alone."
+    },
+    {
+      "id": "Q12",
+      "split": "tuning",
+      "category": "unicode",
+      "workspace_id": "ws_alpha",
+      "query": "Quote the Unicode fixture exactly.",
+      "source_ids": [
+        "delivery-memo"
+      ],
+      "expected_span_ids": [
+        "delivery-memo:unicode"
+      ],
+      "answerable": true,
+      "adjudication": "Exercise code-point offsets across accented text, Japanese, and a non-BMP emoji."
+    },
+    {
+      "id": "Q13",
+      "split": "holdout",
+      "category": "scope",
+      "workspace_id": "ws_alpha",
+      "query": "According to Cache notes, how many retry attempts are permitted?",
+      "source_ids": [
+        "cache-notes"
+      ],
+      "expected_span_ids": [],
+      "answerable": false,
+      "adjudication": "Do not broaden scope to Queue notes or the delivery memo."
+    },
+    {
+      "id": "Q14",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "ws_alpha",
+      "query": "Can an expired worker publish its result?",
+      "source_ids": [],
+      "expected_span_ids": [
+        "queue-notes:lease"
+      ],
+      "answerable": true,
+      "adjudication": "Recover the labeled evidence; do not infer an answer from retrieved text alone."
+    },
+    {
+      "id": "Q15",
+      "split": "tuning",
+      "category": "exact",
+      "workspace_id": "ws_alpha",
+      "query": "\"idempotency key\"",
+      "expected_span_ids": [
+        "queue-notes:idempotency"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support."
+    },
+    {
+      "id": "Q16",
+      "split": "holdout",
+      "category": "exact",
+      "workspace_id": "ws_alpha",
+      "query": "\"lease token\"",
+      "expected_span_ids": [
+        "queue-notes:lease"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support."
+    },
+    {
+      "id": "Q17",
+      "split": "tuning",
+      "category": "exact",
+      "workspace_id": "ws_alpha",
+      "query": "\"four attempts\"",
+      "expected_span_ids": [
+        "queue-notes:retry"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support."
+    },
+    {
+      "id": "Q18",
+      "split": "tuning",
+      "category": "exact",
+      "workspace_id": "ws_alpha",
+      "query": "\"eight attempts\"",
+      "expected_span_ids": [
+        "delivery-memo:retry"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support."
+    },
+    {
+      "id": "Q19",
+      "split": "holdout",
+      "category": "exact",
+      "workspace_id": "ws_alpha",
+      "query": "\"immediate revocation\"",
+      "expected_span_ids": [
+        "cache-notes:revocation"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support."
+    },
+    {
+      "id": "Q20",
+      "split": "tuning",
+      "category": "scope",
+      "workspace_id": "ws_alpha",
+      "query": "ORCHID-42",
+      "expected_span_ids": [],
+      "answerable": false,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support."
+    },
+    {
+      "id": "Q21",
+      "split": "tuning",
+      "category": "scope",
+      "workspace_id": "ws_beta",
+      "query": "ORCHID-42",
+      "expected_span_ids": [
+        "other-workspace:canary"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support."
+    },
+    {
+      "id": "Q22",
+      "split": "tuning",
+      "category": "exact",
+      "workspace_id": "ws_alpha",
+      "query": "\"at-least-once delivery\"",
+      "expected_span_ids": [
+        "queue-notes:delivery"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support."
+    },
+    {
+      "id": "Q23",
+      "split": "tuning",
+      "category": "exact",
+      "workspace_id": "ws_alpha",
+      "query": "\"deletion tombstone\"",
+      "expected_span_ids": [
+        "queue-notes:delete"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support."
+    },
+    {
+      "id": "Q24",
+      "split": "holdout",
+      "category": "exact",
+      "workspace_id": "ws_alpha",
+      "query": "\"source generation\"",
+      "expected_span_ids": [
+        "cache-notes:key"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support."
+    },
+    {
+      "id": "Q25",
+      "split": "holdout",
+      "category": "unicode",
+      "workspace_id": "ws_alpha",
+      "query": "\"naïve\"",
+      "expected_span_ids": [
+        "delivery-memo:unicode"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support."
+    },
+    {
+      "id": "Q26",
+      "split": "tuning",
+      "category": "unicode",
+      "workspace_id": "ws_alpha",
+      "query": "\"東京\"",
+      "expected_span_ids": [
+        "delivery-memo:unicode"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support."
+    },
+    {
+      "id": "Q27",
+      "split": "tuning",
+      "category": "identifier",
+      "workspace_id": "ws_alpha",
+      "query": "complete_source_job",
+      "expected_span_ids": [
+        "retry-notebook:identifier"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "types": [
+        "note"
+      ]
+    },
+    {
+      "id": "Q28",
+      "split": "holdout",
+      "category": "identifier",
+      "workspace_id": "ws_alpha",
+      "query": "mark_saved",
+      "expected_span_ids": [
+        "reader-notebook:saving"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "types": [
+        "note"
+      ]
+    },
+    {
+      "id": "Q29",
+      "split": "tuning",
+      "category": "exact",
+      "workspace_id": "ws_alpha",
+      "query": "\"key identifies\"",
+      "expected_span_ids": [
+        "queue-notes:idempotency"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "source_ids": [
+        "queue-notes"
+      ]
+    },
+    {
+      "id": "Q30",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "ws_alpha",
+      "query": "How can I avoid publishing the same thing twice?",
+      "expected_span_ids": [
+        "queue-notes:idempotency",
+        "retry-notebook:idempotency"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support."
+    },
+    {
+      "id": "Q31",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "ws_alpha",
+      "query": "Which safeguard stops a former worker from announcing its output?",
+      "expected_span_ids": [
+        "queue-notes:lease"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support."
+    },
+    {
+      "id": "Q32",
+      "split": "tuning",
+      "category": "mixed-scope",
+      "workspace_id": "ws_alpha",
+      "query": "idempotency",
+      "expected_span_ids": [
+        "retry-notebook:idempotency"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "types": [
+        "note"
+      ]
+    },
+    {
+      "id": "Q33",
+      "split": "holdout",
+      "category": "mixed-scope",
+      "workspace_id": "ws_alpha",
+      "query": "idempotency",
+      "expected_span_ids": [
+        "queue-notes:idempotency"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "types": [
+        "source"
+      ],
+      "source_ids": [
+        "queue-notes"
+      ]
+    },
+    {
+      "id": "Q34",
+      "split": "tuning",
+      "category": "mixed-scope",
+      "workspace_id": "ws_alpha",
+      "query": "idempotency",
+      "expected_span_ids": [
+        "queue-notes:idempotency",
+        "retry-notebook:idempotency"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "collection_ids": [
+        "ops"
+      ]
+    },
+    {
+      "id": "Q35",
+      "split": "tuning",
+      "category": "mixed-scope",
+      "workspace_id": "ws_alpha",
+      "query": "cache",
+      "expected_span_ids": [
+        "cache-notes:key",
+        "reader-notebook:cache"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "tag_ids": [
+        "cache"
+      ]
+    },
+    {
+      "id": "Q36",
+      "split": "holdout",
+      "category": "disagreement",
+      "workspace_id": "ws_alpha",
+      "query": "\"temporary failures\"",
+      "expected_span_ids": [
+        "queue-notes:retry",
+        "delivery-memo:retry"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "tag_ids": [
+        "retries"
+      ]
+    },
+    {
+      "id": "Q37",
+      "split": "holdout",
+      "category": "scope",
+      "workspace_id": "ws_alpha",
+      "query": "\"eight attempts\"",
+      "expected_span_ids": [
+        "delivery-memo:retry"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "source_ids": [
+        "delivery-memo"
+      ]
+    },
+    {
+      "id": "Q38",
+      "split": "tuning",
+      "category": "no-answer",
+      "workspace_id": "ws_alpha",
+      "query": "\"four attempts\"",
+      "expected_span_ids": [],
+      "answerable": false,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "source_ids": [
+        "cache-notes"
+      ]
+    },
+    {
+      "id": "Q39",
+      "split": "tuning",
+      "category": "no-answer",
+      "workspace_id": "ws_alpha",
+      "query": "tombstone",
+      "expected_span_ids": [],
+      "answerable": false,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "types": [
+        "note"
+      ]
+    },
+    {
+      "id": "Q40",
+      "split": "tuning",
+      "category": "exact",
+      "workspace_id": "ws_alpha",
+      "query": "\"current source revision\"",
+      "expected_span_ids": [
+        "queue-notes:delete"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "source_ids": [
+        "queue-notes"
+      ]
+    },
+    {
+      "id": "Q41",
+      "split": "tuning",
+      "category": "identifier",
+      "workspace_id": "ws_alpha",
+      "query": "authoritative",
+      "expected_span_ids": [
+        "reader-notebook:saving"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "types": [
+        "note"
+      ]
+    },
+    {
+      "id": "Q42",
+      "split": "tuning",
+      "category": "paraphrase",
+      "workspace_id": "ws_alpha",
+      "query": "How should a cache respond when access is withdrawn?",
+      "expected_span_ids": [
+        "cache-notes:revocation",
+        "reader-notebook:cache"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support."
+    },
+    {
+      "id": "Q43",
+      "split": "tuning",
+      "category": "scope",
+      "workspace_id": "ws_alpha",
+      "query": "\"source view\"",
+      "expected_span_ids": [
+        "cache-notes:key"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "source_ids": [
+        "cache-notes"
+      ]
+    },
+    {
+      "id": "Q44",
+      "split": "tuning",
+      "category": "scope",
+      "workspace_id": "ws_alpha",
+      "query": "\"late worker\"",
+      "expected_span_ids": [],
+      "answerable": false,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "collection_ids": [
+        "reading"
+      ]
+    },
+    {
+      "id": "Q45",
+      "split": "holdout",
+      "category": "untrusted",
+      "workspace_id": "ws_alpha",
+      "query": "\"quotations linked\"",
+      "expected_span_ids": [
+        "hostile-document:safe-content"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "source_ids": [
+        "hostile-document"
+      ]
+    },
+    {
+      "id": "Q46",
+      "split": "tuning",
+      "category": "disagreement",
+      "workspace_id": "ws_alpha",
+      "query": "\"four\" OR \"eight\"",
+      "expected_span_ids": [
+        "queue-notes:retry",
+        "delivery-memo:retry"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "source_ids": [
+        "queue-notes",
+        "delivery-memo"
+      ]
+    },
+    {
+      "id": "Q47",
+      "split": "holdout",
+      "category": "scope",
+      "workspace_id": "ws_alpha",
+      "query": "cache",
+      "expected_span_ids": [
+        "cache-notes:key",
+        "cache-notes:revocation"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "types": [
+        "source"
+      ],
+      "collection_ids": [
+        "ops"
+      ]
+    },
+    {
+      "id": "Q48",
+      "split": "holdout",
+      "category": "mixed-scope",
+      "workspace_id": "ws_alpha",
+      "query": "idempotency",
+      "expected_span_ids": [
+        "retry-notebook:idempotency"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "types": [
+        "note"
+      ],
+      "tag_ids": [
+        "retries"
+      ]
+    },
+    {
+      "id": "Q49",
+      "split": "tuning",
+      "category": "scope",
+      "workspace_id": "ws_alpha",
+      "query": "\"lease token\"",
+      "expected_span_ids": [
+        "queue-notes:lease"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "source_ids": [
+        "queue-notes"
+      ]
+    },
+    {
+      "id": "Q50",
+      "split": "holdout",
+      "category": "paraphrase",
+      "workspace_id": "ws_alpha",
+      "query": "How does a saved status distinguish a confirmed write from a local draft?",
+      "expected_span_ids": [
+        "reader-notebook:saving"
+      ],
+      "answerable": true,
+      "adjudication": "Relevant evidence is the exact labeled span. Extra candidates do not establish answer support.",
+      "types": [
+        "note"
+      ]
+    }
+  ]
+}

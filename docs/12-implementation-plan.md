@@ -36,6 +36,8 @@ Build one vertical workflow at a time. Each milestone ends in usable behavior, r
 
 ## M3 — Semantic and hybrid retrieval
 
+**Status:** in progress. The first slice implements a real PostgreSQL keyword evaluation baseline with fifty frozen synthetic questions and scoped exact-evidence metrics; see [ADR 0015](../decisions/0015-retrieval-evaluation-baseline.md). Embedding profiles/provider contracts, durable embedding work, vector/hybrid ranking and real-model evaluation remain.
+
 **Work:** versioned embedding profile, provider fake and chosen real adapter, batch/resume embeddings, vector storage/querying, scope-aware hybrid ranking, deduplication, keyword degradation, fixed evaluation corpus, baseline measurements, and atomic profile/generation switch.
 
 **Exit:** hybrid search meets the agreed labeled-corpus target with no scope leakage. Queries still return labeled keyword results during provider outage. Reindexing keeps a coherent searchable generation and cannot mix embedding spaces.
