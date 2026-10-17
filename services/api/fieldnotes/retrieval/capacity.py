@@ -76,7 +76,13 @@ def distribution(samples: list[float]) -> dict[str, Any]:
 
 
 def run(
-    workspaces: int, documents: int, samples: int, *, users: int = 0, rounds: int = 8
+    workspaces: int,
+    documents: int,
+    samples: int,
+    *,
+    users: int = 0,
+    rounds: int = 8,
+    plans: bool = False,
 ) -> dict[str, Any]:
     if not 2 <= workspaces <= 10 or not 2 <= documents <= 200 or not 2 <= samples <= 100:
         raise EvaluationError(
@@ -251,8 +257,16 @@ def run(
 
                 print("Running concurrent reader/editor phases", file=sys.stderr, flush=True)
                 concurrent = mixed_load(app, users, rounds, workspaces)
+            diagnostics = None
+            if plans:
+                from fieldnotes.retrieval.query_plans import keyword_plans
+
+                with engine.begin() as conn:
+                    conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+                    diagnostics = keyword_plans(conn, "capacity-00")
             return {
                 "schema": "fieldnotes.synthetic-capacity.v1",
+                "keyword_plans": diagnostics,
                 "concurrent_load": concurrent,
                 "synthetic": True,
                 "backend": "deterministic-fake",
@@ -289,11 +303,17 @@ def main() -> None:
     parser.add_argument("--samples", type=int, default=12)
     parser.add_argument("--users", type=int, default=0, help="2–8 concurrent reader/editor tabs")
     parser.add_argument("--rounds", type=int, default=8, help="2–50 bursts per concurrent phase")
+    parser.add_argument("--plans", action="store_true", help="Sanitized synthetic keyword plans")
     parser.add_argument("--output", type=Path, default=Path(".data/evals/capacity-latest.json"))
     args = parser.parse_args()
     try:
         report = run(
-            args.workspaces, args.documents, args.samples, users=args.users, rounds=args.rounds
+            args.workspaces,
+            args.documents,
+            args.samples,
+            users=args.users,
+            rounds=args.rounds,
+            plans=args.plans,
         )
     except EvaluationError as exc:
         print("Capacity probe failed: " + str(exc), file=sys.stderr)

@@ -9,12 +9,14 @@ from fieldnotes.retrieval.evaluation import EvaluationError
 
 
 def test_capacity_probe_uses_real_scoped_search_and_exact_evidence() -> None:
-    report = run(workspaces=2, documents=2, samples=2, users=4, rounds=4)
+    report = run(workspaces=2, documents=2, samples=2, users=4, rounds=4, plans=True)
     assert report["total_chunks"] == 200 and report["scope_checks_passed"]
     assert report["audited_evidence_ranges"] >= 4
     assert report["backend"] == "deterministic-fake"
     assert set(report["timings"]) == {"keyword", "semantic", "hybrid", "indexing", "sources"}
 
+    assert set(report["keyword_plans"]) == {"source", "note"}
+    assert all(value["nodes"] for value in report["keyword_plans"].values())
     concurrent = report["concurrent_load"]
     assert concurrent["reader_tabs"] == 3 and concurrent["editor_tabs"] == 1
     for scope in ["same_workspace", "spread_workspaces"]:
@@ -44,3 +46,35 @@ def test_load_bounds_are_checked_before_database_creation(monkeypatch: Any) -> N
     monkeypatch.setattr("fieldnotes.retrieval.capacity.sandbox", forbidden)
     with pytest.raises(EvaluationError, match="2–8 users"):
         run(workspaces=2, documents=2, samples=2, users=9)
+
+
+def test_query_plan_summary_excludes_private_expressions() -> None:
+    import json
+
+    from fieldnotes.retrieval.query_plans import summarize
+
+    private = "private input sentinel"
+    summary = summarize(
+        {
+            "Planning Time": 1.0,
+            "Execution Time": 2.0,
+            "Query Text": private,
+            "Plan": {
+                "Node Type": "Sort",
+                "Output": [private],
+                "Sort Key": [private],
+                "Plans": [
+                    {
+                        "Node Type": "Index Scan",
+                        "Relation Name": "source_chunks",
+                        "Actual Rows": 3,
+                        "Actual Loops": 7,
+                        "Filter": private,
+                        "Index Cond": private,
+                    }
+                ],
+            },
+        }
+    )
+    assert private not in json.dumps(summary)
+    assert summary["nodes"][1]["rows"] == 3 and summary["nodes"][1]["loops"] == 7
