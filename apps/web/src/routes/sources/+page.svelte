@@ -318,7 +318,10 @@
               )} bytes
             </p>
           </div>
-          <span>{source.state_label}</span></a
+          <span
+            >{source.state_label}{#if source.embedding_profile_id && source.active_generation_id}
+              · Meaning {source.semantic_ready ? 'ready' : 'pending'}{/if}</span
+          ></a
         >{/each}
       {#if next}<button
           class="secondary"

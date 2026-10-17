@@ -82,3 +82,9 @@ Avoid guessed provider prices. Keep a dated cost worksheet with the selected ven
 A float32 vector has `dimensions × 4` bytes of raw values; this excludes DB/index/row overhead and other representations. Measure actual DB size and query memory rather than estimating a full deployment from the raw vector count alone.
 
 Start with concurrency limits and budgets before optimization. Upgrade capacity when measured p95/recall or queue age misses the target under representative load. A larger database is not a remedy for an authorization filter missing from a query.
+
+## Local meaning-index recovery
+
+Search → Meaning index status loads current-profile coverage independently of queries. Refresh after the shared worker runs. When automatic attempts are exhausted, Retry failed indexing queues at most 64 eligible passages and reports the accepted count. Repeat deliberately for larger backlogs; an accepted request is not completed inference. A model change or uncertain response requires a status refresh before another browser retry. Active leases, completed vectors, deleted/historical evidence and revoked authors are excluded. Source list/reader meaning labels describe active-reader coverage; replacement publication requires new vectors. A configured model/readiness count does not perform an inference health check. See [API contracts](08-api-contracts.md) for profile and lease fences. The existing `make embeddings-retry` remains a local operator command; the UI uses the narrower authenticated workspace operation.
+
+`make bench-retrieval` runs a disposable 100,000-chunk synthetic database/API probe without touching development content or invoking a model. It is opt-in because seeding is larger than ordinary tests. See [the workload and limits](../evals/README.md); actual deployments still require representative, concurrent and cold/warm measurements with inference included.

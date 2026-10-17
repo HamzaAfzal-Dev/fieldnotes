@@ -206,24 +206,28 @@ def vector_candidates(
                 AND m.{label}_id=:{parameter})"""
             params[parameter] = value
     # Diversify before the pool bound so one long document cannot consume it.
+    # Materialize scoped ready parents so completeness is checked once per parent,
+    # rather than repeating its embedding joins for each of that parent's chunks.
     # One extra candidate detects truncation; exact search keeps filters in scope.
     return [
         dict(row) | {"target_type": kind}
         for row in conn.execute(
             text(f"""
-      WITH hits AS (
+      WITH eligible AS MATERIALIZED (
+        SELECT p.workspace_id, p.id, p.{pointer} FROM {parent} p
+        WHERE p.workspace_id=:workspace AND p.deleted_at IS NULL {extra}
+          AND NOT EXISTS (SELECT 1 FROM {chunks} x LEFT JOIN {kind}_embeddings y
+            ON y.workspace_id=x.workspace_id AND y.chunk_id=x.id AND y.profile_id=:profile
+            WHERE x.workspace_id=p.workspace_id AND x.{key}=p.id AND x.{version}=p.{pointer}
+              AND x.chunker_version=:chunker AND y.vector IS NULL)
+      ), hits AS (
       SELECT c.id, p.id AS parent_id, c.ordinal, c.start_char, c.end_char,
         1 - (e.vector <=> CAST(:vector AS vector(384))) AS rank
-      FROM {chunks} c JOIN {parent} p ON p.workspace_id=c.workspace_id
+      FROM {chunks} c JOIN eligible p ON p.workspace_id=c.workspace_id
         AND p.id=c.{key} AND p.{pointer}=c.{version}
       JOIN {kind}_embeddings e ON e.workspace_id=c.workspace_id AND e.chunk_id=c.id
         AND e.profile_id=:profile AND e.vector IS NOT NULL
-      WHERE c.workspace_id=:workspace AND p.deleted_at IS NULL AND c.chunker_version=:chunker
-        {extra}
-        AND NOT EXISTS (SELECT 1 FROM {chunks} x LEFT JOIN {kind}_embeddings y
-          ON y.workspace_id=x.workspace_id AND y.chunk_id=x.id AND y.profile_id=:profile
-          WHERE x.workspace_id=c.workspace_id AND x.{key}=p.id AND x.{version}=c.{version}
-            AND x.chunker_version=:chunker AND y.vector IS NULL)
+      WHERE c.workspace_id=:workspace AND c.chunker_version=:chunker
       ), diverse AS (
         SELECT *, row_number() OVER (PARTITION BY parent_id
           ORDER BY rank DESC, ordinal) AS parent_position FROM hits
@@ -257,7 +261,8 @@ def semantic_coverage(conn: Connection, workspace: str, profile: str | None) -> 
         row = conn.execute(
             text(f"""
           SELECT count(*) FILTER (WHERE e.vector IS NULL) AS pending,
-            count(*) FILTER (WHERE e.vector IS NULL AND e.attempts=3) AS failed
+            count(*) FILTER (WHERE e.vector IS NULL AND e.attempts=3
+              AND (e.lease_until IS NULL OR e.lease_until<=now())) AS failed
           FROM {chunks} c JOIN {parent} p ON p.workspace_id=c.workspace_id
             AND p.id=c.{key} AND p.{pointer}=c.{version}
           LEFT JOIN {kind}_embeddings e ON e.workspace_id=c.workspace_id

@@ -52,12 +52,15 @@ make dev-semantic           # start API + worker with local meaning indexing ena
 
 At `/search`, choose **Words & meaning** or **Meaning**. The worker embeds current saved notes/readable sources in resumable batches. Keyword results stay available during indexing or model failure; the screen labels the effective mode and pending work. Nothing is sent to a hosted model. Ordinary `make dev` keeps meaning search off unless `FIELDNOTES_EMBEDDING_BACKEND=local` is configured for both API and worker. `make embeddings-retry` resets exhausted local embedding attempts. See [ADR 0016](decisions/0016-local-hybrid-search.md) for profiles, deadlines and limitations.
 
+Meaning indexing status is available in Search → Meaning index status, with manual refresh and a bounded retry for exhausted current-model work. Source list/reader readiness refers to the active reader generation. Start the shared worker to process queued work; an accepted retry means queued, not completed. The status screen does not invoke the embedding model.
+
 ### Checks
 
 ```sh
 make check                 # formatting, lint, types, PostgreSQL tests, retrieval eval, docs, build
 bunx playwright install chromium
 make eval-retrieval        # disposable local DB; 50 synthetic keyword questions; no models
+make bench-retrieval       # optional 100,000-chunk synthetic DB/API probe; test vectors
 make eval-retrieval-stress # 95 documents / 70 questions; keyword regression gate; no models
 make e2e                   # dedicated test DB; local :8001/:5181 and OIDC :9191/:8002/:5182
 # Focus a browser iteration while retaining isolated fixture setup:

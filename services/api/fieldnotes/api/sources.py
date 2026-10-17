@@ -5,7 +5,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Header, Query, Request, Response
 from itsdangerous import BadSignature, URLSafeSerializer
-from sqlalchemy import Engine, literal, select, tuple_
+from sqlalchemy import Connection, Engine, literal, select, tuple_
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 
@@ -39,6 +39,7 @@ from fieldnotes.persistence.schema import (
     sources,
 )
 from fieldnotes.providers.blobs import LocalBlobStore
+from fieldnotes.retrieval.status import configured_profile, semantic_ready
 
 
 def sources_router(
@@ -46,6 +47,21 @@ def sources_router(
 ) -> APIRouter:
     router = APIRouter(prefix="/api/v1/workspaces/{workspace_id}")
     signer = URLSafeSerializer(config.session_secret, salt="source-list-cursor")
+
+    def with_profile(conn: Connection, workspace: str, result: dict[str, Any]) -> dict[str, Any]:
+        profile, _ = configured_profile(config)
+        ready = conn.scalar(
+            select(
+                semantic_ready(
+                    "source",
+                    workspace,
+                    result["id"],
+                    result["active_generation_id"],
+                    profile,
+                )
+            )
+        )
+        return result | {"semantic_ready": bool(ready), "embedding_profile_id": profile}
 
     @router.get("/imports/capabilities")
     def capabilities(request: Request, workspace_id: str) -> Any:
@@ -87,15 +103,19 @@ def sources_router(
         if_match: Annotated[str | None, Header(max_length=100)] = None,
     ) -> Any:
         with engine.begin() as conn:
-            return change_source(
+            return with_profile(
                 conn,
-                store,
-                config,
-                actor(request),
                 workspace_id,
-                source_id,
-                if_match,
-                idempotency_key,
+                change_source(
+                    conn,
+                    store,
+                    config,
+                    actor(request),
+                    workspace_id,
+                    source_id,
+                    if_match,
+                    idempotency_key,
+                ),
             )
 
     async def receive_upload(
@@ -130,28 +150,38 @@ def sources_router(
                         raise DomainError(413, "upload_too_large")
                 with engine.begin() as conn:
                     if source_id:
-                        return change_source(
+                        return with_profile(
+                            conn,
+                            workspace_id,
+                            change_source(
+                                conn,
+                                store,
+                                config,
+                                user_id,
+                                workspace_id,
+                                source_id,
+                                if_match,
+                                idempotency_key,
+                                (file.filename or "", file.content_type or "", bytes(data)),
+                            ),
+                        )
+                    return with_profile(
+                        conn,
+                        workspace_id,
+                        admit_source(
                             conn,
                             store,
                             config,
                             user_id,
                             workspace_id,
-                            source_id,
-                            if_match,
+                            title
+                            if isinstance(title, str)
+                            else (file.filename or "Imported source"),
+                            file.filename or "",
+                            file.content_type or "",
+                            bytes(data),
                             idempotency_key,
-                            (file.filename or "", file.content_type or "", bytes(data)),
-                        )
-                    return admit_source(
-                        conn,
-                        store,
-                        config,
-                        user_id,
-                        workspace_id,
-                        title if isinstance(title, str) else (file.filename or "Imported source"),
-                        file.filename or "",
-                        file.content_type or "",
-                        bytes(data),
-                        idempotency_key,
+                        ),
                     )
         except HTTPException:
             raise DomainError(422, "invalid_import") from None
@@ -168,7 +198,7 @@ def sources_router(
     ) -> Any:
         with engine.begin() as conn:
             authorize(conn, actor(request), workspace_id)
-            query = source_query(workspace_id).order_by(sources.c.id)
+            query = source_query(workspace_id, configured_profile(config)[0]).order_by(sources.c.id)
             for kind, value, table, key in [
                 ("collections", collection_id, source_collections, "collection_id"),
                 ("tags", tag_id, source_tags, "tag_id"),
@@ -203,7 +233,7 @@ def sources_router(
     def get_source(request: Request, workspace_id: str, source_id: str, response: Response) -> Any:
         with engine.begin() as conn:
             authorize(conn, actor(request), workspace_id)
-            result = read_source(conn, workspace_id, source_id)
+            result = read_source(conn, workspace_id, source_id, configured_profile(config)[0])
         response.headers["ETag"] = '"' + result["current_revision_id"] + '"'
         return result
 
@@ -376,15 +406,28 @@ def sources_router(
                 raise DomainError(409, "cleanup_cannot_cancel")
             if read_source(conn, workspace_id, job["source_id"])["job_id"] != job_id:
                 raise DomainError(409, "source_superseded")
-            return change_processing(
-                conn, user_id, workspace_id, job["source_id"], False, config.source_pending_limit
+            return with_profile(
+                conn,
+                workspace_id,
+                change_processing(
+                    conn,
+                    user_id,
+                    workspace_id,
+                    job["source_id"],
+                    False,
+                    config.source_pending_limit,
+                ),
             )
 
     @router.post("/sources/{source_id}/retry", status_code=202)
     def retry(request: Request, workspace_id: str, source_id: str) -> Any:
         with engine.begin() as conn:
-            return change_processing(
-                conn, actor(request), workspace_id, source_id, True, config.source_pending_limit
+            return with_profile(
+                conn,
+                workspace_id,
+                change_processing(
+                    conn, actor(request), workspace_id, source_id, True, config.source_pending_limit
+                ),
             )
 
     @router.delete("/sources/{source_id}", status_code=202)

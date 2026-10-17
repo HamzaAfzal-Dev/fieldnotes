@@ -77,3 +77,23 @@ The runner scores the first twenty results and audits both raw candidate branche
 All runs had zero scope/provenance violations and zero returned duplicate burden. Hybrid Recall@10 was 0.934 on tuning and 0.955 on holdout. Hybrid misses remain on Q04 (partial disagreement coverage) and Q55/Q56/Q58 (archive decisions); the report retains those failures. This is a repeatable stress diagnostic, not representative research data, a semantic-support/abstention evaluation or a production capacity pass. Real-model modes were run concurrently locally; their ignored timing reports are diagnostics, not a controlled latency comparison. The proposed representative-corpus target remains unaccepted by these synthetic measurements alone.
 
 Vector retriever `hybrid-rrf60-diverse-exact-cosine-v2` limits each document to three candidates **before** the global branch limit. One extra row detects whether candidates were cut off. This prevents a long document from exhausting the entire pool while preserving exact filtered cosine search. RRF still uses up to fifty entries per branch and constant 60. The search response/page labels any branch truncation and preserves it across cursors. Keyword ranking and the original regression baseline are unchanged.
+
+## Synthetic capacity probe
+
+`make bench-retrieval` creates a generated disposable loopback database, migrates it, and builds ten workspaces with 200 documents each: 100 imported Markdown sources and 100 authored notes per workspace, each 170,600 canonical characters and fifty production chunks. Total: 100,000 chunks and 341,200,000 canonical characters; overlap is included in stored chunk text. Existing development/test databases are not reset. Temporary originals and the database are removed on exit. Chunk/vector constraints remain enabled and normal writes/reads use the non-owner role.
+
+The probe bulk-populates normalized 384-dimensional deterministic test vectors, tied within each workspace. It measures actual authenticated in-process keyword/semantic/hybrid search and status/source-list HTTP requests, not embedding job throughput or model inference. Search alternates broad and single-source scope, audits returned workspace/source scope and exact evidence ranges, and denies foreign workspace reads/filters. It excludes one warm-up per route and reports twelve sequential warm-cache samples with nearest-rank p50/p95. Timing includes the API and database; HTTP transport/network and browser rendering are excluded. Raw metadata-only results go to ignored `.data/evals/capacity-latest.json`. A failed run exits nonzero without replacing that artifact.
+
+For a small diagnostic, run `uv run --inexact --project services/api python -m fieldnotes.retrieval.capacity --workspaces 2 --documents 2 --samples 2 --output .data/evals/capacity-smoke.json`. The same small probe runs in ordinary PostgreSQL tests. Repetitive synthetic text, tied fake vectors and sequential warm requests cannot establish semantic quality, cold-cache performance, concurrent-user capacity, model latency or hosted acceptance. Use the real-model quality suites separately.
+
+Measured on 2026-10-18: Apple M1, eight logical CPUs, 8 GiB host memory; Docker Desktop reported eight CPUs and 4,108,828,672 bytes of memory. PostgreSQL 17.10/pgvector ran locally in Docker; Python 3.13.16/API ran on macOS arm64. Other local development processes remained running. Seeding took 182.09 seconds; this is fixture construction with guarded bulk vector publication, not ingestion or embedding throughput.
+
+| Route/mode | Samples | p50 ms | p95 ms |
+| --- | ---: | ---: | ---: |
+| Keyword search | 12 | 29.15 | 345.34 |
+| Semantic search, test vectors | 12 | 84.72 | 545.88 |
+| Hybrid search, test vectors | 12 | 78.11 | 574.39 |
+| Index status | 12 | 135.33 | 269.36 |
+| Source list, first 50 | 12 | 21.40 | 23.93 |
+
+The run audited 22 distinct returned immutable evidence ranges and passed workspace/source-scope denial checks. Broad and source-scoped requests share each mode's distribution; twelve samples are a small diagnostic, not a confidence interval or service guarantee. Vector eligibility now materializes scoped ready parents so the complete-generation predicate runs once per document rather than once per chunk. This preserves exact cosine ranking, filters, complete-profile eligibility and candidate diversity without ANN or schema changes. The real-model seventy-question hybrid regression retained Recall@10 0.942/MRR@20 0.867 with zero scope/provenance violations. These separate results establish neither real-model end-to-end latency at capacity nor representative/concurrent/hosted acceptance.

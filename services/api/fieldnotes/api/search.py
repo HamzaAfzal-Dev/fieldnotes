@@ -11,6 +11,7 @@ from fieldnotes.config import Settings
 from fieldnotes.domain.access import DomainError, authorize
 from fieldnotes.domain.search import evidence, search, validate_filters
 from fieldnotes.providers.embeddings import EmbeddingUnavailable, get_embedder
+from fieldnotes.retrieval.status import configured_profile, indexing_status, retry_failed
 
 
 class Filters(BaseModel):
@@ -40,9 +41,38 @@ class SearchInput(BaseModel):
     cursor: str | None = Field(default=None, max_length=2048)
 
 
+class RetryIndexInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    embedding_profile_id: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+
 def search_router(engine: Engine, actor: Callable[[Request], str], settings: Settings) -> APIRouter:
     router = APIRouter(prefix="/api/v1/workspaces/{workspace_id}")
     signer = URLSafeSerializer(settings.session_secret, salt="lexical-search-cursor-v1")
+
+    @router.get("/indexing")
+    def status(request: Request, workspace_id: str) -> Any:
+        with engine.begin() as conn:
+            principal = actor(request)
+            authorize(conn, principal, workspace_id)
+            profile, backend = configured_profile(settings)
+            return indexing_status(conn, principal, workspace_id, profile, backend)
+
+    @router.post("/indexing/retry", status_code=202)
+    def retry_index(request: Request, workspace_id: str, payload: RetryIndexInput) -> Any:
+        with engine.begin() as conn:
+            principal = actor(request)
+            authorize(conn, principal, workspace_id)
+            profile, backend = configured_profile(settings)
+            if profile is None:
+                raise DomainError(409, "semantic_not_configured")
+            if profile != payload.embedding_profile_id:
+                raise DomainError(409, "embedding_profile_changed")
+            changed = retry_failed(conn, principal, workspace_id, profile)
+            return {
+                "requeued_chunks": changed,
+                **indexing_status(conn, principal, workspace_id, profile, backend),
+            }
 
     @router.post("/search")
     def find(request: Request, workspace_id: str, payload: SearchInput) -> Any:

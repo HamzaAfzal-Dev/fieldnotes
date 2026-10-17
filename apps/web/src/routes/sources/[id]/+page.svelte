@@ -222,6 +222,12 @@
     </div>
     <section class="source-status" aria-label="Source processing">
       <p role="status">{source.state_label}</p>
+      {#if source.embedding_profile_id && source.active_generation_id}
+        <p>
+          Meaning index {source.semantic_ready ? 'ready' : 'pending'} ·
+          <a href="/search#meaning-index-status">Check index status</a>
+        </p>
+      {/if}
       {#if source.error_message}<p>{source.error_message}</p>{/if}
       <div class="source-actions">
         {#if source.processing}<button

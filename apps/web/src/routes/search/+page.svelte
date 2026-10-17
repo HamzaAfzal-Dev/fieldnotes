@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getContext, onMount, onDestroy } from 'svelte';
+  import IndexingStatus from '#lib/IndexingStatus.svelte';
   import { MagnifyingGlass, ArrowUpRight } from 'phosphor-svelte';
   import {
     api,
@@ -136,6 +137,7 @@
       <p>Search your sources and authored notes by wording or meaning.</p>
     </div>
   </div>
+  <IndexingStatus {workspace} />
   <form
     class="keyword-form"
     aria-label="Workspace search"

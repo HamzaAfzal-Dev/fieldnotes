@@ -1,4 +1,4 @@
-.PHONY: setup infra migrate seed dev api web check format format-check lint typecheck test test-db e2e build worker worker-once worker-check sweep-blobs parser-build docs-check migration-check eval-retrieval semantic-setup dev-semantic embeddings-retry eval-hybrid eval-semantic eval-retrieval-stress eval-hybrid-stress eval-semantic-stress
+.PHONY: bench-retrieval setup infra migrate seed dev api web check format format-check lint typecheck test test-db e2e build worker worker-once worker-check sweep-blobs parser-build docs-check migration-check eval-retrieval semantic-setup dev-semantic embeddings-retry eval-hybrid eval-semantic eval-retrieval-stress eval-hybrid-stress eval-semantic-stress
 setup:
 	bun install --frozen-lockfile
 	uv sync --project services/api --locked
@@ -81,3 +81,7 @@ eval-hybrid-stress:
 
 eval-semantic-stress:
 	uv run --inexact --project services/api python -m fieldnotes.retrieval.evaluation_runner --suite stress --mode semantic
+
+# Opt-in 100,000-chunk synthetic database/API capacity diagnostic; no model inference.
+bench-retrieval:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.capacity

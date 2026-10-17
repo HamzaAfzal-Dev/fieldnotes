@@ -315,3 +315,130 @@ test('meaning modes visibly fall back to keyword results and keep the selected m
     path: testInfo.outputPath('hybrid-fallback-mobile.png'),
   });
 });
+
+test('index status loads independently, recovers offline and reflows on mobile', async ({
+  page,
+}, testInfo) => {
+  await login(page);
+  await page.locator('#meaning-index-status summary').click();
+  await expect(page.locator('#meaning-index-status')).toContainText(
+    'Meaning search is not enabled.',
+  );
+  await page.route('**/api/v1/workspaces/*/indexing', (route) => route.abort());
+  await page
+    .getByRole('button', { name: 'Refresh index status', exact: true })
+    .click();
+  await expect(page.getByRole('alert')).toContainText(
+    'Index status could not be loaded. Search is still available.',
+  );
+  await expect(page.getByLabel('Words or phrase')).toBeEnabled();
+  await page.unroute('**/api/v1/workspaces/*/indexing');
+  await page
+    .getByRole('button', { name: 'Refresh index status', exact: true })
+    .click();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await accessible(page);
+  await page.setViewportSize({ width: 320, height: 820 });
+  await accessible(page);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  await page.screenshot({
+    path: testInfo.outputPath('index-status-disabled-mobile.png'),
+  });
+});
+
+test('index retry presentation requires refreshed profile after a conflict or lost response', async ({
+  page,
+}, testInfo) => {
+  // Presentation-only fixtures complement real PostgreSQL HTTP/worker tests in
+  // test_indexing_status.py. Fake vectors are never enabled in the local app.
+  let profile = 'a'.repeat(64);
+  let failed = 3;
+  let conflict = true;
+  let loseResponse = false;
+  const status = () => ({
+    embedding_profile_id: profile,
+    backend: 'test',
+    documents: 4,
+    ready_documents: 2,
+    waiting_for_keyword: 1,
+    chunks: 12,
+    ready_chunks: 9,
+    pending_chunks: 3,
+    failed_chunks: failed,
+    retryable_chunks: failed,
+  });
+  await page.route('**/api/v1/workspaces/*/indexing', (route) =>
+    route.fulfill({ json: status() }),
+  );
+  await page.route('**/api/v1/workspaces/*/indexing/retry', (route) => {
+    expect(route.request().postDataJSON()).toEqual({
+      embedding_profile_id: profile,
+    });
+    if (conflict) {
+      conflict = false;
+      profile = 'b'.repeat(64);
+      return route.fulfill({
+        status: 409,
+        json: { error: { code: 'embedding_profile_changed' } },
+      });
+    }
+    if (loseResponse) return route.abort();
+    failed = 0;
+    return route.fulfill({
+      status: 202,
+      json: { ...status(), requeued_chunks: 3 },
+    });
+  });
+  await login(page);
+  await page.locator('#meaning-index-status summary').click();
+  await expect(page.locator('#meaning-index-status')).toContainText(
+    'Test embeddings · no meaning matching',
+  );
+  await expect(page.locator('#meaning-index-status')).toContainText('2 of 4');
+  const retry = page.getByRole('button', {
+    name: 'Retry failed indexing',
+    exact: true,
+  });
+  await retry.click();
+  await expect(page.getByRole('alert')).toContainText(
+    'The meaning model changed.',
+  );
+  await expect(retry).toBeDisabled();
+  await page
+    .getByRole('button', { name: 'Refresh index status', exact: true })
+    .click();
+  await expect(retry).toBeEnabled();
+  loseResponse = true;
+  await retry.click();
+  await expect(page.getByRole('alert')).toContainText(
+    'The retry could not be confirmed.',
+  );
+  await expect(retry).toBeDisabled();
+  loseResponse = false;
+  await page
+    .getByRole('button', { name: 'Refresh index status', exact: true })
+    .click();
+  await expect(retry).toBeEnabled();
+  await retry.click();
+  await expect(page.locator('#meaning-index-status')).toContainText(
+    '3 passages queued for another attempt.',
+  );
+  await expect(retry).toBeDisabled();
+  await expect(page.locator('#meaning-index-status')).toContainText(
+    '9 of 12 passages indexed.',
+  );
+  await accessible(page);
+  await page.screenshot({
+    path: testInfo.outputPath('index-status-retry-desktop.png'),
+  });
+  await page.setViewportSize({ width: 320, height: 820 });
+  await accessible(page);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
+  await page.screenshot({
+    path: testInfo.outputPath('index-status-retry-mobile.png'),
+  });
+});

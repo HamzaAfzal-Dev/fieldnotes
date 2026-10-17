@@ -1,7 +1,7 @@
 import json
 from typing import Any
 
-from sqlalchemy import Connection, and_, delete, func, insert, select, update
+from sqlalchemy import Connection, and_, delete, func, insert, literal, select, update
 
 from fieldnotes.config import Settings
 from fieldnotes.domain.access import DomainError
@@ -23,6 +23,7 @@ from fieldnotes.persistence.schema import (
 )
 from fieldnotes.providers.blobs import LocalBlobStore
 from fieldnotes.retrieval.indexing import indexed
+from fieldnotes.retrieval.status import semantic_ready
 
 ACTIVE_JOBS = ["queued", "running", "retry_wait"]
 STATE_LABELS = {
@@ -77,10 +78,18 @@ ERRORS = {
 }
 
 
-def source_query(workspace: str) -> Any:
+def source_query(workspace: str, profile: str | None = None) -> Any:
     return (
         select(
             sources,
+            semantic_ready(
+                "source",
+                sources.c.workspace_id,
+                sources.c.id,
+                sources.c.active_generation_id,
+                profile,
+            ).label("semantic_ready"),
+            literal(profile).label("embedding_profile_id"),
             indexed(
                 sources.c.workspace_id, sources.c.id, sources.c.active_generation_id, "source"
             ).label("lexical_ready"),
@@ -125,12 +134,18 @@ def source_summary(row: Any) -> dict[str, Any]:
     )
     result["error_message"] = ERRORS.get(result["error_code"])
     result["lexical_ready"] = bool(result["lexical_ready"])
-    result["semantic_ready"] = False
+    result["semantic_ready"] = bool(result["semantic_ready"])
     return result
 
 
-def read_source(conn: Connection, workspace: str, source_id: str) -> dict[str, Any]:
-    row = conn.execute(source_query(workspace).where(sources.c.id == source_id)).mappings().first()
+def read_source(
+    conn: Connection, workspace: str, source_id: str, profile: str | None = None
+) -> dict[str, Any]:
+    row = (
+        conn.execute(source_query(workspace, profile).where(sources.c.id == source_id))
+        .mappings()
+        .first()
+    )
     if row is None:
         raise DomainError(404, "not_found")
     return source_summary(row)

@@ -152,6 +152,8 @@ export const sourceSchema = z.object({
   kind: z.enum(['text', 'markdown', 'pdf']),
   current_revision_id: z.string(),
   active_generation_id: z.string().nullable(),
+  semantic_ready: z.boolean(),
+  embedding_profile_id: z.string().nullable(),
   filename: z.string(),
   byte_count: z.number(),
   original_sha256: z.string(),
@@ -312,3 +314,20 @@ export const sourceLinksPageSchema = z.object({
   has_more: z.boolean(),
   next_cursor: z.string().nullable(),
 });
+
+export const indexingStatusSchema = z.object({
+  embedding_profile_id: z.string().nullable(),
+  backend: z.enum(['disabled', 'unavailable', 'local', 'test']),
+  documents: z.number().int().nonnegative(),
+  ready_documents: z.number().int().nonnegative(),
+  waiting_for_keyword: z.number().int().nonnegative(),
+  chunks: z.number().int().nonnegative(),
+  ready_chunks: z.number().int().nonnegative(),
+  pending_chunks: z.number().int().nonnegative(),
+  failed_chunks: z.number().int().nonnegative(),
+  retryable_chunks: z.number().int().nonnegative(),
+});
+export const indexingRetrySchema = indexingStatusSchema.extend({
+  requeued_chunks: z.number().int().nonnegative(),
+});
+export type IndexingStatus = z.infer<typeof indexingStatusSchema>;
