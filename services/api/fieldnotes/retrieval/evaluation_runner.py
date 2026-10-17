@@ -27,7 +27,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from fieldnotes.api.main import create_app
 from fieldnotes.config import Settings
 from fieldnotes.domain.access import DomainError, authorize
-from fieldnotes.domain.search import RETRIEVER, candidates, validate_filters
+from fieldnotes.domain.search import RETRIEVER, candidates, relaxed_candidates, validate_filters
 from fieldnotes.ingestion.text import NORMALIZATION, PIPELINE
 from fieldnotes.persistence.schema import (
     collections,
@@ -386,6 +386,7 @@ def evaluate(
                 # Inspect both production candidate branches before their diversity/dedup steps.
                 # This separate pass is excluded from the HTTP query latency sample.
                 branch_gold: dict[str, set[str]] = {"keyword": set(), "vector": set()}
+                strict_count = 0
 
                 with engine.begin() as conn:
                     authorize(conn, owner(case.workspace_id), case.workspace_id)
@@ -394,6 +395,7 @@ def evaluate(
                         for candidate in candidates(
                             conn, case.workspace_id, case.query, case.filters(), kind
                         ):
+                            strict_count += 1
                             document = suite.documents.get(candidate["parent_id"])
                             if (
                                 document is None
@@ -429,6 +431,26 @@ def evaluate(
                                         "Vector candidate scope violation on " + case.id
                                     )
                                 branch_gold["vector"].update(candidate_gold(suite, case, candidate))
+                if mode == "hybrid" and strict_count == 0:
+                    branch_gold["relaxed_keyword"] = set()
+                    with engine.begin() as conn:
+                        authorize(conn, owner(case.workspace_id), case.workspace_id)
+                        validate_filters(conn, case.workspace_id, case.filters())
+                        for candidate in relaxed_candidates(
+                            conn, case.workspace_id, case.query, case.filters()
+                        ):
+                            document = suite.documents.get(candidate["parent_id"])
+                            if (
+                                document is None
+                                or candidate["target_type"] != document.kind
+                                or not allows(suite, case, document)
+                            ):
+                                raise EvaluationError(
+                                    "Relaxed candidate scope violation on " + case.id
+                                )
+                            branch_gold["relaxed_keyword"].update(
+                                candidate_gold(suite, case, candidate)
+                            )
                 hits = []
                 for hit in page["items"]:
                     document = suite.documents.get(hit["target_id"])

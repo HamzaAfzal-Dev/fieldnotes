@@ -45,3 +45,7 @@ The search screen now exposes configured-profile readiness and bounded failed-wo
 ## Follow-on v3 evidence selection
 
 [ADR 0018](0018-evidence-preserving-passage-selection.md) supersedes strict overlap suppression for effective semantic/hybrid results: adjacent canonical passages may share context while adding evidence; only fully contained ranges are suppressed. Ranking/candidate limits and the three-per-document cap remain. The non-keyword retriever advances to v3 without re-embedding; keyword behavior and keyword cursors retain compatibility.
+
+## Follow-on v4 empty-keyword hybrid fallback
+
+[ADR 0019](0019-hybrid-empty-keyword-fallback.md) adds bounded broader lexical candidates and balanced interleaving only for usable hybrid searches whose strict keyword branch is empty. Other routes keep their existing scoring/fallback. Non-keyword identity advances to v4, while embedding profiles, model assets, keyword ranking and stored indexes remain unchanged.

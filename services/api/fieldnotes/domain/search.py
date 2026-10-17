@@ -33,6 +33,7 @@ from fieldnotes.retrieval.indexing import Kind, indexed
 from fieldnotes.retrieval.semantic import (
     BRANCH_LIMIT,
     fuse,
+    interleave,
     semantic_coverage,
     vector_candidates,
 )
@@ -264,6 +265,39 @@ class RankedSearch:
     profile: str | None
 
 
+def relaxed_query(conn: Connection, query: str) -> str | None:
+    # Only hybrid's empty lexical branch may broaden a plain-language query.
+    # Explicit web-search syntax must not be silently rewritten.
+    if '"' in query or re.search(r"\bOR\b|(?<!\w)-", query, re.IGNORECASE):
+        return None
+    terms = list(
+        conn.scalars(
+            text("""
+              SELECT DISTINCT lower(token) AS term
+              FROM ts_debug('pg_catalog.english', :query)
+              WHERE cardinality(lexemes)>0 ORDER BY term LIMIT 17
+            """),
+            {"query": query},
+        )
+    )
+    if not 2 <= len(terms) <= 16:
+        return None
+    # Keep original tokens, not English stems: stored vectors use 'simple'.
+    # Values remain bound SQL parameters through candidates/websearch_to_tsquery.
+    return " OR ".join('"' + term.replace('"', '""') + '"' for term in terms)
+
+
+def relaxed_candidates(
+    conn: Connection, workspace: str, query: str, filters: dict[str, Any]
+) -> list[dict[str, Any]]:
+    relaxed = relaxed_query(conn, query)
+    if relaxed is None:
+        return []
+    return candidates(conn, workspace, relaxed, filters, "source") + candidates(
+        conn, workspace, relaxed, filters, "note"
+    )
+
+
 def rank_search(
     conn: Connection,
     actor: str,
@@ -316,10 +350,20 @@ def rank_search(
         semantic += vector_candidates(conn, workspace, filters, "note", profile, vector)
         semantic.sort(key=lambda h: (-h["rank"], h["target_type"], h["parent_id"], h["ordinal"]))
         if semantic:
+            rescued = False
+            if mode == "hybrid" and not hits:
+                hits = relaxed_candidates(conn, workspace, query, filters)
+                rescued = bool(hits)
+                hits.sort(
+                    key=lambda h: (-h["rank"], h["target_type"], h["parent_id"], h["ordinal"])
+                )
             branch_truncated = len(semantic) > BRANCH_LIMIT or (
                 mode == "hybrid" and len(hits) > BRANCH_LIMIT
             )
-            hits = fuse(hits, semantic) if mode == "hybrid" else semantic[:BRANCH_LIMIT]
+            if mode == "hybrid":
+                hits = interleave(hits, semantic) if rescued else fuse(hits, semantic)
+            else:
+                hits = semantic[:BRANCH_LIMIT]
             effective_mode = mode
         else:
             degraded_reason = "semantic_index_not_ready"

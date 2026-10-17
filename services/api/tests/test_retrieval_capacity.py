@@ -13,7 +13,15 @@ def test_capacity_probe_uses_real_scoped_search_and_exact_evidence() -> None:
     assert report["total_chunks"] == 200 and report["scope_checks_passed"]
     assert report["audited_evidence_ranges"] >= 4
     assert report["backend"] == "deterministic-fake"
-    assert set(report["timings"]) == {"keyword", "semantic", "hybrid", "indexing", "sources"}
+    assert set(report["timings"]) == {
+        "keyword",
+        "semantic",
+        "hybrid",
+        "hybrid_rescue",
+        "indexing",
+        "sources",
+    }
+    assert report["rescue_query_has_no_strict_matches"]
 
     assert set(report["keyword_plans"]) == {"source", "note"}
     assert all(value["nodes"] for value in report["keyword_plans"].values())

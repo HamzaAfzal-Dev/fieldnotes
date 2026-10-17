@@ -1,0 +1,292 @@
+{
+  "candidate_gold_by_missed_case": {
+    "Q16": {
+      "keyword": [],
+      "relaxed_keyword": [
+        "async:span-2"
+      ],
+      "vector": [
+        "async:span-2"
+      ]
+    },
+    "Q25": {
+      "keyword": [],
+      "relaxed_keyword": [],
+      "vector": []
+    },
+    "Q35": {
+      "keyword": [],
+      "vector": []
+    },
+    "Q39": {
+      "keyword": [],
+      "relaxed_keyword": [],
+      "vector": []
+    },
+    "Q40": {
+      "keyword": [],
+      "relaxed_keyword": [],
+      "vector": [
+        "pgvector:span-6"
+      ]
+    },
+    "Q42": {
+      "keyword": [],
+      "vector": []
+    }
+  },
+  "cases_sha256": "547e955d6914b458423d61fe591e38362d0f72f4f9d522331c2739f3f7abec5a",
+  "chunker_version": "paragraph-codepoint-4000-overlap600-v1",
+  "corpus_dimensions": {
+    "characters": 184486,
+    "chunks": 59,
+    "documents": 12,
+    "multi_chunk_documents": 11,
+    "workspaces": 2
+  },
+  "corpus_sha256": "94e50f39a16edc30001429bfd037d3f9e23ebb1a911f7803d087f41745d1eebd",
+  "embedding_profile": {
+    "dimensions": 384,
+    "fastembed": "0.7.4",
+    "files": {
+      "config.json": "13582bcf2effc85b7bf3d3f5532e686bc1c9ce86bb009d10f0ec33cbe92299dd",
+      "model_optimized.onnx": "51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431",
+      "special_tokens_map.json": "5d5b662e421ea9fac075174bb0688ee0d9431699900b90662acd44b2a350503a",
+      "tokenizer.json": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+      "tokenizer_config.json": "0b29c7bfc889e53b36d9dd3e686dd4300f6525110eaa98c76a5dafceb2029f53",
+      "vocab.txt": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+    },
+    "metric": "cosine",
+    "model": "BAAI/bge-small-en-v1.5",
+    "onnxruntime": "1.31.0",
+    "preprocessing": "canonical-384-token-windows-mean-l2-v1",
+    "provider": "fastembed-local",
+    "query_prefix": "Represent this sentence for searching relevant passages: ",
+    "repository": "Qdrant/bge-small-en-v1.5-onnx-Q",
+    "revision": "aa8f8b060edb00e03bfdd08813a2949946c8ba55"
+  },
+  "evaluator_version": "exact-gold-span-v1",
+  "lost_at_10": [
+    "Q16",
+    "Q40"
+  ],
+  "measured_on": "2026-10-18",
+  "missed_at_10": [
+    "Q16",
+    "Q25",
+    "Q35",
+    "Q39",
+    "Q40",
+    "Q42"
+  ],
+  "normalization_version": "utf8-nfc-lf-v1",
+  "previous_observation": "selection-v3-measurement.json",
+  "provenance_errors": 0,
+  "recovered_at_10": [
+    "Q23",
+    "Q24",
+    "Q36"
+  ],
+  "retriever_version": "hybrid-rrf60-rescue-interleave-exact-cosine-v4/hybrid",
+  "schema_version": "fieldnotes.retrieval-observation.v1",
+  "scope_violations": 0,
+  "splits": {
+    "holdout": {
+      "answerable_cases": 23,
+      "cases": 30,
+      "duplicate_burden": 0.3516666666666666,
+      "mrr": 0.5978260869565217,
+      "no_answer_cases": 7,
+      "no_answer_cases_with_candidates": 7,
+      "recall": {
+        "10": 0.8695652173913043,
+        "20": 0.8695652173913043,
+        "5": 0.8695652173913043
+      }
+    },
+    "tuning": {
+      "answerable_cases": 20,
+      "cases": 20,
+      "duplicate_burden": 0.3675,
+      "mrr": 0.5838095238095238,
+      "no_answer_cases": 0,
+      "no_answer_cases_with_candidates": 0,
+      "recall": {
+        "10": 0.85,
+        "20": 0.85,
+        "5": 0.8
+      }
+    }
+  },
+  "status": "public diagnostic numerical target met; independent label/tradeoff review pending",
+  "summary": {
+    "answerable_cases": 43,
+    "cases": 50,
+    "duplicate_burden": 0.358,
+    "mrr": 0.5913067552602437,
+    "no_answer_cases": 7,
+    "no_answer_cases_with_candidates": 7,
+    "recall": {
+      "10": 0.8604651162790697,
+      "20": 0.8604651162790697,
+      "5": 0.8372093023255814
+    }
+  },
+  "synthetic_capacity": {
+    "backend": "deterministic-fake",
+    "chunks_per_workspace": 10000,
+    "limitations": "Six samples per route, warm-cache, alternating workspace/source scope, in-process HTTP, fake vectors; excludes inference and deployment. Other local checks ran during this diagnostic.",
+    "rescue_query_has_no_strict_matches": true,
+    "scope_checks_passed": true,
+    "timings": {
+      "hybrid": {
+        "p50_ms": 69.29,
+        "p95_ms": 361.5,
+        "samples": 6
+      },
+      "hybrid_rescue": {
+        "p50_ms": 81.05,
+        "p95_ms": 379.72,
+        "samples": 6
+      },
+      "indexing": {
+        "p50_ms": 120.52,
+        "p95_ms": 125.42,
+        "samples": 6
+      },
+      "keyword": {
+        "p50_ms": 34.29,
+        "p95_ms": 226.92,
+        "samples": 6
+      },
+      "semantic": {
+        "p50_ms": 76.49,
+        "p95_ms": 387.6,
+        "samples": 6
+      },
+      "sources": {
+        "p50_ms": 19.34,
+        "p95_ms": 21.73,
+        "samples": 6
+      }
+    },
+    "total_chunks": 100000,
+    "workspaces": 10
+  },
+  "synthetic_stress": {
+    "cases_sha256": "ab98e3535201e147eca805596ae30e571823a470e7ab568b9d6b98c5f76b810a",
+    "corpus_sha256": "35f19d4d0094ff0feb2f4cd1027f340ce7c31e0317ae7f2e648bf55b978e9972",
+    "provenance_errors": 0,
+    "retriever_version": "hybrid-rrf60-rescue-interleave-exact-cosine-v4/hybrid",
+    "scope_violations": 0,
+    "splits": {
+      "holdout": {
+        "answerable_cases": 22,
+        "cases": 24,
+        "duplicate_burden": 0.09513888888888888,
+        "mrr": 0.9469696969696969,
+        "no_answer_cases": 2,
+        "no_answer_cases_with_candidates": 2,
+        "recall": {
+          "10": 1.0,
+          "20": 1.0,
+          "5": 1.0
+        }
+      },
+      "tuning": {
+        "answerable_cases": 38,
+        "cases": 46,
+        "duplicate_burden": 0.04818840579710145,
+        "mrr": 0.9078947368421053,
+        "no_answer_cases": 8,
+        "no_answer_cases_with_candidates": 8,
+        "recall": {
+          "10": 0.9868421052631579,
+          "20": 0.9868421052631579,
+          "5": 0.9868421052631579
+        }
+      }
+    },
+    "summary": {
+      "answerable_cases": 60,
+      "cases": 70,
+      "duplicate_burden": 0.06428571428571428,
+      "mrr": 0.9222222222222223,
+      "no_answer_cases": 10,
+      "no_answer_cases_with_candidates": 10,
+      "recall": {
+        "10": 0.9916666666666667,
+        "20": 0.9916666666666667,
+        "5": 0.9916666666666667
+      }
+    }
+  },
+  "tuning_control": {
+    "before": {
+      "answerable_cases": 20,
+      "cases": 20,
+      "duplicate_burden": 0.395,
+      "mrr": 0.5308333333333334,
+      "no_answer_cases": 0,
+      "no_answer_cases_with_candidates": 0,
+      "recall": {
+        "10": 0.8,
+        "20": 0.8,
+        "5": 0.8
+      }
+    },
+    "broader_keyword_interleaved": {
+      "answerable_cases": 20,
+      "cases": 20,
+      "duplicate_burden": 0.3675,
+      "mrr": 0.5838095238095238,
+      "no_answer_cases": 0,
+      "no_answer_cases_with_candidates": 0,
+      "recall": {
+        "10": 0.85,
+        "20": 0.85,
+        "5": 0.8
+      }
+    },
+    "broader_keyword_rrf60_trial": {
+      "answerable_cases": 20,
+      "cases": 20,
+      "duplicate_burden": 0.37,
+      "mrr": 0.5758333333333334,
+      "no_answer_cases": 0,
+      "no_answer_cases_with_candidates": 0,
+      "recall": {
+        "10": 0.8,
+        "20": 0.8,
+        "5": 0.75
+      }
+    },
+    "reciprocal_rank_regressions": [
+      {
+        "after": 0.5,
+        "before": 1.0,
+        "id": "Q01"
+      },
+      {
+        "after": 0.5,
+        "before": 1.0,
+        "id": "Q09"
+      },
+      {
+        "after": 0.2,
+        "before": 0.3333333333333333,
+        "id": "Q17"
+      },
+      {
+        "after": 0.5,
+        "before": 1.0,
+        "id": "Q27"
+      },
+      {
+        "after": 0.14285714285714285,
+        "before": 0.25,
+        "id": "Q29"
+      }
+    ]
+  }
+}

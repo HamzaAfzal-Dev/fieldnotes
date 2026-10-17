@@ -18,7 +18,7 @@ from fieldnotes.persistence.schema import (
 from fieldnotes.providers.embeddings import Embedder, EmbeddingUnavailable, normalized
 from fieldnotes.retrieval.chunks import VERSION
 
-RETRIEVER = "hybrid-rrf60-diverse-exact-cosine-v3"
+RETRIEVER = "hybrid-rrf60-rescue-interleave-exact-cosine-v4"
 BRANCH_LIMIT = 50
 
 
@@ -250,6 +250,24 @@ def fuse(lexical: list[dict[str, Any]], semantic: list[dict[str, Any]]) -> list[
     return sorted(
         hits.values(), key=lambda h: (-h["rank"], h["target_type"], h["parent_id"], h["ordinal"])
     )
+
+
+def interleave(
+    lexical: list[dict[str, Any]], semantic: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    # A new lexical-only hypothesis must survive branch agreement bias in RRF.
+    # Alternate the two bounded rankings; final evidence/diversity guards still apply.
+    result: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for index in range(BRANCH_LIMIT):
+        for branch in [lexical, semantic]:
+            if index < len(branch):
+                hit = branch[index]
+                key = hit["target_type"], hit["id"]
+                if key not in seen:
+                    seen.add(key)
+                    result.append(hit)
+    return result
 
 
 def semantic_coverage(conn: Connection, workspace: str, profile: str | None) -> dict[str, int]:

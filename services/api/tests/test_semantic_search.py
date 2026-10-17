@@ -529,20 +529,20 @@ def test_adjacent_passages_preserve_unique_evidence_and_pagination(
 def test_selection_version_invalidates_meaning_cursors_only(
     tenant: dict[str, Any], fake: Any, monkeypatch: Any
 ) -> None:
+    from fieldnotes.retrieval.semantic import RETRIEVER
+
     for number in range(2):
         new_note(tenant, f"Version {number}", f"common immutable evidence {number}")
         assert index_one(tenant["engine"], "note", tenant["workspace"])
     while embed_one(tenant["engine"], fake, "note", tenant["workspace"]):
         pass
     monkeypatch.setattr(
-        "fieldnotes.domain.search.SEMANTIC_RETRIEVER", "hybrid-rrf60-diverse-exact-cosine-v2"
+        "fieldnotes.domain.search.SEMANTIC_RETRIEVER", "hybrid-rrf60-diverse-exact-cosine-v3"
     )
     meaning = find(tenant, "common", mode="hybrid", limit=1).json()
     keyword = find(tenant, "common", mode="keyword", limit=1).json()
     assert meaning["next_cursor"] and keyword["next_cursor"]
-    monkeypatch.setattr(
-        "fieldnotes.domain.search.SEMANTIC_RETRIEVER", "hybrid-rrf60-diverse-exact-cosine-v3"
-    )
+    monkeypatch.setattr("fieldnotes.domain.search.SEMANTIC_RETRIEVER", RETRIEVER)
     assert (
         find(tenant, "common", mode="hybrid", limit=1, cursor=meaning["next_cursor"]).status_code
         == 400

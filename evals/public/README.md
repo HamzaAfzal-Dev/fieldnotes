@@ -69,3 +69,24 @@ uv run --inexact --project services/api python -m fieldnotes.retrieval.evaluatio
 This writes `public-hybrid-tuning-latest.json` and records `evaluated_split=tuning`; the full corpus/case digests still identify the fixed complete files. `--split holdout` is also available for explicit measurement. Partial synthetic baseline evaluation is refused.
 
 **Overall Recall@10 is still below 0.85 and independent label review is pending.** The 0.870 holdout result alone does not close quality acceptance. Model candidates on all seven negative questions still establish neither support nor abstention. Representative load and real-model cutover remain separate M3 gates.
+
+## Hybrid empty-keyword fallback — 2026-10-18
+
+[ADR 0019](../../decisions/0019-hybrid-empty-keyword-fallback.md) adds broader lexical candidates only when usable vectors exist but there are no strict keyword candidates across either type. It reuses PostgreSQL stopword analysis, preserves 2–16 original tokens and skips explicit phrase/OR/negative syntax. Broader lexical/vector rankings alternate before the unchanged three-passages-per-document and exact evidence guards. Strict-match hybrid queries retain RRF60. Semantic-only, keyword, model-outage fallback, immutable chunks and model profiles are unchanged.
+
+The fixed tuning set measured Recall@10 0.80 with broader lexical candidates plus RRF60; agreement still suppressed useful lexical-only hypotheses. Interleaving measures 0.85, versus v3's 0.80, and MRR@20 0.584 versus 0.531. The policy was then frozen for full evaluation. No source byte, question, gold span or model profile changed, and previous observations remain intact. The visible holdout has been measured before and is not a blind benchmark.
+
+| Measurement | v3 | v4 |
+| --- | --- | --- |
+| Public Recall@5 | 0.814 | 0.837 |
+| Public Recall@10 / @20 | 0.837 / 0.837 | 0.860 / 0.860 |
+| Public MRR@20 | 0.601 | 0.591 |
+| Tuning Recall@10 | 0.800 | 0.850 |
+| Holdout Recall@10 | 0.870 | 0.870 |
+| Holdout MRR@20 | 0.662 | 0.598 |
+| Negative cases with model candidates | 7 / 7 | 7 / 7 |
+| Scope/provenance failures | 0 / 0 | 0 / 0 |
+
+The proposed 0.85 recall number is met on this public sample. This is a tradeoff, not a uniform quality improvement: Q23, Q24 and Q36 recover evidence, while Q16 and Q40 lose their previous coverage within ten results. Five tuning cases lose reciprocal rank (Q01, Q09, Q17, Q27 and Q29); the [new observation](hybrid-v4-measurement.json) records exact before/after values. Full MRR falls slightly and holdout MRR falls more. All six remaining misses (Q16, Q25, Q35, Q39, Q40 and Q42) and audited candidate coverage remain recorded. Q16/Q40 demonstrate that broader hypotheses and the per-document cap can displace existing candidates. Independent label/support/alternative-evidence review and a decision on this recall/ranking tradeoff are still required before representative-quality acceptance or baseline adoption.
+
+The separate seventy-question synthetic hybrid run retains Recall@10 0.992 and improves MRR@20 from 0.883 to 0.922, with zero scope/provenance failures and all ten negative questions still receiving candidates. Ordinary CI still uses deterministic fakes and the unchanged keyword baselines; real-model quality runs remain explicit opt-ins. There is no claim of answer support, abstention, representative-user coverage or production load acceptance.

@@ -14,13 +14,16 @@ from fastapi.testclient import TestClient
 from sqlalchemy import insert, text
 
 from fieldnotes.api.main import create_app
+from fieldnotes.domain.access import authorize
+from fieldnotes.domain.search import candidates
 from fieldnotes.persistence.schema import embedding_profiles, now
 from fieldnotes.providers.embeddings import get_embedder
 from fieldnotes.retrieval.evaluation import Corpus, Document, EvaluationError, Suite
-from fieldnotes.retrieval.evaluation_runner import cookie, sandbox, seed
+from fieldnotes.retrieval.evaluation_runner import cookie, owner, sandbox, seed
 
 CHUNKS_PER_DOCUMENT = 50
 BODY_LENGTH = 4000 + (CHUNKS_PER_DOCUMENT - 1) * 3400
+RESCUE_QUERY = "How does durable publication reject duplicate messages?"
 
 
 def synthetic_body(identifier: str) -> str:
@@ -161,11 +164,25 @@ def run(
                 raise EvaluationError("Synthetic chunk count differs from requested capacity")
             timings: dict[str, Any] = {}
             audited_evidence = set()
+            with engine.begin() as conn:
+                authorize(conn, owner("capacity-00"), "capacity-00")
+                filters = {
+                    "types": ["source", "note"],
+                    "source_ids": [],
+                    "tag_ids": [],
+                    "collection_ids": [],
+                }
+                if any(
+                    candidates(conn, "capacity-00", RESCUE_QUERY, filters, kind)
+                    for kind in ["source", "note"]
+                ):
+                    raise EvaluationError("Rescue capacity fixture unexpectedly has strict matches")
             with TestClient(app, headers={"Origin": settings.origin}) as client:
                 client.cookies.set("fieldnotes_session", cookie("capacity-00"))
                 path = "/api/v1/workspaces/capacity-00"
                 # One warm-up per route/mode excluded; sequential warm-cache requests.
-                for mode in ["keyword", "semantic", "hybrid"]:
+                for scenario in ["keyword", "semantic", "hybrid", "hybrid_rescue"]:
+                    mode = "hybrid" if scenario == "hybrid_rescue" else scenario
                     durations = []
                     for number in range(samples + 1):
                         filters = (
@@ -175,7 +192,9 @@ def run(
                         response = client.post(
                             path + "/search",
                             json={
-                                "query": "durable publication",
+                                "query": RESCUE_QUERY
+                                if scenario == "hybrid_rescue"
+                                else "durable publication",
                                 "mode": mode,
                                 "filters": filters,
                             },
@@ -217,7 +236,7 @@ def run(
                                         "Capacity evidence did not match its immutable range"
                                     )
                                 audited_evidence.add(key)
-                    timings[mode] = distribution(durations)
+                    timings[scenario] = distribution(durations)
                 for route in ["indexing", "sources"]:
                     durations = []
                     for number in range(samples + 1):
@@ -284,6 +303,7 @@ def run(
                 "timings": timings,
                 "audited_evidence_ranges": len(audited_evidence),
                 "scope_checks_passed": True,
+                "rescue_query_has_no_strict_matches": True,
                 "limitations": (
                     "Sequential timing section: warm-cache in-process HTTP. "
                     "Alternating broad/source-scoped queries. "

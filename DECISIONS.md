@@ -99,3 +99,7 @@ The existing evaluator now also accepts a separate version-2, explicitly non-syn
 ## Evidence-preserving meaning-search selection
 
 [ADR 0018](decisions/0018-evidence-preserving-passage-selection.md) records retaining adjacent partially overlapping semantic/hybrid passages when they add immutable evidence, while suppressing contained ranges and retaining the three-per-document cap. The non-keyword retriever version advances to v3; model profiles/indexes and keyword behavior stay compatible. The public evaluator now supports tuning-only diagnostics and exact gold coverage in audited candidate branches; partial synthetic regression runs are refused.
+
+## Hybrid fallback for natural-language queries
+
+[ADR 0019](decisions/0019-hybrid-empty-keyword-fallback.md) records bounded broader keyword candidates only when hybrid has usable vector results and its strict keyword branch is empty. It reuses PostgreSQL stopword analysis with original terms, skips explicit syntax, and interleaves broader lexical/vector rankings before existing evidence/diversity checks. Other modes, keyword-outage fallback and strict-match fusion remain compatible. Non-keyword cursor identity advances to v4 without re-embedding or a new dependency.
