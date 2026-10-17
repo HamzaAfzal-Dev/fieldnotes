@@ -9,7 +9,7 @@ from sqlalchemy.exc import DBAPIError
 
 from fieldnotes.config import Settings
 from fieldnotes.domain.access import DomainError, authorize
-from fieldnotes.domain.search import evidence, search, validate_filters
+from fieldnotes.domain.search import evidence, rank_search, search, validate_filters
 from fieldnotes.providers.embeddings import EmbeddingUnavailable, get_embedder
 from fieldnotes.retrieval.status import configured_profile, indexing_status, retry_failed
 
@@ -98,7 +98,29 @@ def search_router(engine: Engine, actor: Callable[[Request], str], settings: Set
             except EmbeddingUnavailable:
                 reason = "embedding_unavailable"
         try:
+            ranked = None
+            if payload.cursor is None:
+                with (
+                    engine.connect().execution_options(isolation_level="REPEATABLE READ") as conn,
+                    conn.begin(),
+                ):
+                    conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+                    ranked = rank_search(
+                        conn,
+                        principal,
+                        workspace_id,
+                        payload.query,
+                        payload.filters.model_dump(),
+                        payload.limit,
+                        payload.mode,
+                        profile,
+                        vector,
+                        reason,
+                    )
             with engine.begin() as conn:
+                # A logout/expiry during ranking or inference must not publish a result.
+                if actor(request) != principal:
+                    raise DomainError(401, "authentication_required")
                 return search(
                     conn,
                     signer,
@@ -109,9 +131,7 @@ def search_router(engine: Engine, actor: Callable[[Request], str], settings: Set
                     payload.limit,
                     payload.cursor,
                     payload.mode,
-                    profile,
-                    vector,
-                    reason,
+                    ranked=ranked,
                 )
         except DBAPIError as exc:
             if getattr(exc.orig, "sqlstate", None) == "57014":

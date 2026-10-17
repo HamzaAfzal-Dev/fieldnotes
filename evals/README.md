@@ -119,4 +119,21 @@ Measured on 2026-10-18 with the same Apple M1/8 GiB macOS host and local Postgre
 | Note save | 8 | 19.41 / 764.02 | 19.23 / 26.38 |
 | Saved-note read | 8 | 175.29 / 1515.09 | 13.59 / 16.64 |
 
-**The shared-workspace phase missed all three proposed keyword/hybrid/save p95 targets.** The separate-workspace phase met them in this sample. Zero integrity errors is not latency acceptance. The current `authorize` helper takes an exclusive membership row lock, and search additionally holds the workspace lock across candidate queries, snapshot publication and evidence assembly. This orders access/deletion correctly but serializes same-workspace searches with save/read transactions. Narrowing that critical section, with explicit revocation/deletion/snapshot-bound tests, is the next performance task. Do not weaken access checks or treat a hardware-sensitive timing threshold as a substitute for those correctness tests.
+**The shared-workspace phase missed all three proposed keyword/hybrid/save p95 targets.** The separate-workspace phase met them in this sample. Zero integrity errors is not latency acceptance. The current `authorize` helper takes an exclusive membership row lock, and search additionally holds the workspace lock across candidate queries, snapshot publication and evidence assembly. This orders access/deletion correctly but serializes same-workspace searches with save/read transactions. That measurement motivated the critical-section change and explicit revocation/deletion/snapshot-bound tests recorded in the follow-up below. Do not weaken access checks or treat a hardware-sensitive timing threshold as a substitute for those correctness tests.
+
+## Search critical-section follow-up
+
+[ADR 0017](../decisions/0017-two-phase-search.md) now ranks fresh searches in an authorized read-only repeatable-read transaction and retains the ordinary locks only for final access/filter/evidence checks and snapshot publication. The same four-tab/eight-round `make bench-retrieval-load` workload was rerun on 2026-10-18 over 100,000 chunks, with fixture construction taking 150.08 seconds. The Apple M1/8 GiB host and local PostgreSQL setup remained in use; development services, project checks and the separate local-model regression were active. These are successive diagnostics rather than an isolated causal benchmark or confidence interval.
+
+| Operation | Samples per phase | Shared workspace p50 / p95 ms | Four workspaces p50 / p95 ms |
+| --- | ---: | ---: | ---: |
+| Keyword search | 12 | 94.71 / 888.00 | 83.18 / 790.85 |
+| Hybrid search, test vectors | 12 | 446.94 / 1027.12 | 214.56 / 1084.91 |
+| Evidence open | 24 | 71.61 / 250.83 | 19.21 / 31.77 |
+| Source reader, 1,000 characters | 24 | 29.13 / 163.36 | 20.72 / 43.68 |
+| Note save | 8 | 36.38 / 44.17 | 34.50 / 90.54 |
+| Saved-note read | 8 | 22.14 / 92.02 | 30.01 / 85.33 |
+
+Each phase again observed four in-flight requests and completed 88 measured requests, 56 integrity audits, one rejected stale overwrite and eight scope denials with zero unexpected errors. The shared-workspace save p95 changed from 764.02 to 44.17 ms and hybrid p95 from 1533.51 to 1027.12 ms. Save and hybrid samples met their proposed budgets in both phases. **Keyword p95 still missed the proposed 750 ms target in both phases.** Remaining query cost and host contention need measurement on representative workloads; the result does not close M3 performance acceptance.
+
+Deterministic PostgreSQL tests establish the concurrency mechanism separately from those noisy timings: a save finishes while candidate ranking is paused, candidate branches share one read snapshot, changed/deleted/replaced/unassigned evidence is filtered at publication, membership/session/filter loss prevents a response, final publication still owns the original locks, concurrent snapshots stay bounded to twenty, and statement failures roll back snapshots and return write-capable pooled connections. Candidate IDs remain internal, scoped and content-free; no stale private excerpts are cached between phases.

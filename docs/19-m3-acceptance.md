@@ -9,7 +9,7 @@ M3 is **in progress**. Local semantic/hybrid retrieval and recovery work; the av
 | Frozen quality regression | Fifty-question starter suite plus 95-document/seventy-question stress suite; hybrid stress Recall@10 0.942, MRR@20 0.867, zero scope/provenance failures | Synthetic checks pass; representative quality remains open |
 | Sequential capacity | 10,000 chunks/workspace and 100,000 total; test-vector hybrid p95 574 ms in the recorded sequential run | Diagnostic passes scope/integrity; excludes inference and concurrency |
 | Concurrent reader/editor integrity | Four tabs, one shared workspace then four separate workspaces; real authenticated search/evidence/reader/save/read requests | Two phases pass integrity, revision conflicts and scope denials |
-| Concurrent latency | Shared-workspace keyword p95 1436 ms, hybrid 1534 ms, save 764 ms in the recorded burst sample | Proposed 750/1500/500 ms targets missed; requires follow-up |
+| Concurrent latency | After ADR 0017: shared-workspace keyword p95 888 ms, hybrid 1027 ms, save 44 ms; separate-workspace keyword p95 791 ms | Save/hybrid samples meet proposed budgets; keyword still misses 750 ms in both phases |
 | Profile migration | Incompatible deterministic profile staging, partial-build exclusion, switch/rollback, pinned cursors and all-profile erasure for sources/notes | Contract checks pass; second real-model/deployment cutover remains open |
 | Representative deployment load | Actual model inference, background indexing, production HTTP, cold/warm starts and selected hardware/region | Not validated |
 
@@ -17,7 +17,7 @@ M3 is **in progress**. Local semantic/hybrid retrieval and recovery work; the av
 
 ## Next implementation and validation work
 
-1. Reduce the measured same-workspace search/save contention while preserving ordered access revocation, deletion visibility, coherent current-evidence selection and bounded snapshots. Reproduce the original lock behavior with deterministic real PostgreSQL concurrency tests, then rerun the same mixed-load command and record failures as well as improvements.
+1. Investigate the remaining concurrent keyword-query latency on representative data and inspect query plans before changing ranking/indexes. The search/save critical-section change is implemented by [ADR 0017](../decisions/0017-two-phase-search.md): deterministic PostgreSQL tests prove save progress during ranking and retain revocation/deletion/current-evidence/snapshot fences. The same mixed-load rerun met the save and hybrid budgets but still missed the keyword target.
 2. Evaluate a permissioned representative corpus and questions, then run realistic concurrent/full-inference/background-indexing/cold-start measurements. Keep this separate from the small synthetic/fake-vector CI gate.
 3. Exercise a second actual model/profile cutover and rollback in the eventual deployment environment. Hosted provider/region/retention choices remain pre-hosting decisions.
 

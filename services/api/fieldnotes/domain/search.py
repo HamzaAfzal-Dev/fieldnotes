@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import unicodedata
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any, Literal
 from urllib.parse import urlencode
@@ -15,6 +16,7 @@ from fieldnotes.domain.access import DomainError
 from fieldnotes.domain.organization import lock_workspace
 from fieldnotes.persistence.schema import (
     collections,
+    memberships,
     note_chunks,
     notes,
     now,
@@ -232,6 +234,120 @@ def coverage(conn: Connection, workspace: str) -> dict[str, int]:
     return result
 
 
+def request_identity(query: str, filters: dict[str, Any], limit: int, mode: str) -> tuple[str, str]:
+    query = unicodedata.normalize("NFC", query.strip())
+    if not query or any(ord(c) < 32 for c in query):
+        raise DomainError(422, "invalid_query")
+    return query, hashlib.sha256(
+        json.dumps(
+            [query, filters, limit, RETRIEVER, VERSION, mode]
+            + ([SEMANTIC_RETRIEVER] if mode != "keyword" else []),
+            sort_keys=True,
+        ).encode()
+    ).hexdigest()
+
+
+@dataclass(frozen=True)
+class RankedSearch:
+    workspace: str
+    actor: str
+    fingerprint: str
+    entries: list[dict[str, Any]]
+    truncated: bool
+    effective_mode: str
+    degraded_reason: str | None
+    profile: str | None
+
+
+def rank_search(
+    conn: Connection,
+    actor: str,
+    workspace: str,
+    query: str,
+    filters: dict[str, Any],
+    limit: int,
+    mode: str = "keyword",
+    profile: str | None = None,
+    vector: list[float] | None = None,
+    degraded_reason: str | None = None,
+) -> RankedSearch:
+    # Speculative read only. No private result or snapshot escapes until search()
+    # reauthorizes and rechecks live evidence under the ordinary publication locks.
+    if (
+        conn.scalar(
+            select(memberships.c.user_id).where(
+                memberships.c.user_id == actor,
+                memberships.c.workspace_id == workspace,
+                memberships.c.status == "active",
+            )
+        )
+        is None
+    ):
+        raise DomainError(404, "not_found")
+    query, fingerprint = request_identity(query, filters, limit, mode)
+    validate_filters(conn, workspace, filters)
+    conn.execute(text("SET LOCAL statement_timeout = '2000ms'"))
+    tree = conn.scalar(
+        text("SELECT querytree(websearch_to_tsquery('simple', :query))"), {"query": query}
+    )
+    hits = (
+        []
+        if tree in {"", "T"}
+        else candidates(conn, workspace, query, filters, "source")
+        + candidates(conn, workspace, query, filters, "note")
+    )
+    hits.sort(
+        key=lambda item: (
+            -item["rank"],
+            item["target_type"],
+            item["parent_id"],
+            item["ordinal"],
+        )
+    )
+    effective_mode = "keyword"
+    branch_truncated = False
+    if mode != "keyword" and vector is not None and profile is not None:
+        semantic = vector_candidates(conn, workspace, filters, "source", profile, vector)
+        semantic += vector_candidates(conn, workspace, filters, "note", profile, vector)
+        semantic.sort(key=lambda h: (-h["rank"], h["target_type"], h["parent_id"], h["ordinal"]))
+        if semantic:
+            branch_truncated = len(semantic) > BRANCH_LIMIT or (
+                mode == "hybrid" and len(hits) > BRANCH_LIMIT
+            )
+            hits = fuse(hits, semantic) if mode == "hybrid" else semantic[:BRANCH_LIMIT]
+            effective_mode = mode
+        else:
+            degraded_reason = "semantic_index_not_ready"
+    chosen: list[dict[str, Any]] = []
+    for hit in hits:
+        if (
+            sum(
+                item["target_type"] == hit["target_type"] and item["parent_id"] == hit["parent_id"]
+                for item in chosen
+            )
+            >= 3
+        ):
+            continue
+        if any(
+            item["target_type"] == hit["target_type"]
+            and item["parent_id"] == hit["parent_id"]
+            and item["start_char"] < hit["end_char"]
+            and hit["start_char"] < item["end_char"]
+            for item in chosen
+        ):
+            continue
+        chosen.append(hit)
+        if len(chosen) > MAX_RESULTS:
+            break
+    truncated = branch_truncated or len(chosen) > MAX_RESULTS or len(hits) >= 601
+    entries = [
+        {"id": item["id"], "target_type": item["target_type"]} for item in chosen[:MAX_RESULTS]
+    ]
+    return RankedSearch(
+        workspace, actor, fingerprint, entries, truncated, effective_mode, degraded_reason, profile
+    )
+
+
 def search(
     conn: Connection,
     signer: URLSafeSerializer,
@@ -242,22 +358,14 @@ def search(
     limit: int,
     cursor: str | None,
     mode: str = "keyword",
-    profile: str | None = None,
-    vector: list[float] | None = None,
-    degraded_reason: str | None = None,
+    *,
+    ranked: RankedSearch | None = None,
 ) -> dict[str, Any]:
     lock_workspace(conn, actor, workspace)
-    query = unicodedata.normalize("NFC", query.strip())
-    if not query or any(ord(c) < 32 for c in query):
-        raise DomainError(422, "invalid_query")
+    query, fingerprint = request_identity(query, filters, limit, mode)
     validate_filters(conn, workspace, filters)
-    fingerprint = hashlib.sha256(
-        json.dumps(
-            [query, filters, limit, RETRIEVER, VERSION, mode]
-            + ([SEMANTIC_RETRIEVER] if mode != "keyword" else []),
-            sort_keys=True,
-        ).encode()
-    ).hexdigest()
+    if cursor is None:
+        conn.execute(text("SET LOCAL statement_timeout = '2000ms'"))
     timestamp = now()
     conn.execute(
         delete(search_snapshots).where(
@@ -294,66 +402,18 @@ def search(
         degraded_reason = snapshot["degraded_reason"]
         profile = snapshot["embedding_profile_id"]
     else:
-        conn.execute(text("SET LOCAL statement_timeout = '2000ms'"))
-        tree = conn.scalar(
-            text("SELECT querytree(websearch_to_tsquery('simple', :query))"), {"query": query}
+        if ranked is None or (ranked.workspace, ranked.actor, ranked.fingerprint) != (
+            workspace,
+            actor,
+            fingerprint,
+        ):
+            raise DomainError(400, "invalid_search_candidates")
+        entries, truncated = ranked.entries, ranked.truncated
+        effective_mode, degraded_reason, profile = (
+            ranked.effective_mode,
+            ranked.degraded_reason,
+            ranked.profile,
         )
-        hits = (
-            []
-            if tree in {"", "T"}
-            else candidates(conn, workspace, query, filters, "source")
-            + candidates(conn, workspace, query, filters, "note")
-        )
-        hits.sort(
-            key=lambda item: (
-                -item["rank"],
-                item["target_type"],
-                item["parent_id"],
-                item["ordinal"],
-            )
-        )
-        effective_mode = "keyword"
-        branch_truncated = False
-        if mode != "keyword" and vector is not None and profile is not None:
-            semantic = vector_candidates(conn, workspace, filters, "source", profile, vector)
-            semantic += vector_candidates(conn, workspace, filters, "note", profile, vector)
-            semantic.sort(
-                key=lambda h: (-h["rank"], h["target_type"], h["parent_id"], h["ordinal"])
-            )
-            if semantic:
-                branch_truncated = len(semantic) > BRANCH_LIMIT or (
-                    mode == "hybrid" and len(hits) > BRANCH_LIMIT
-                )
-                hits = fuse(hits, semantic) if mode == "hybrid" else semantic[:BRANCH_LIMIT]
-                effective_mode = mode
-            else:
-                degraded_reason = "semantic_index_not_ready"
-        chosen: list[dict[str, Any]] = []
-        for hit in hits:
-            if (
-                sum(
-                    item["target_type"] == hit["target_type"]
-                    and item["parent_id"] == hit["parent_id"]
-                    for item in chosen
-                )
-                >= 3
-            ):
-                continue
-            if any(
-                item["target_type"] == hit["target_type"]
-                and item["parent_id"] == hit["parent_id"]
-                and item["start_char"] < hit["end_char"]
-                and hit["start_char"] < item["end_char"]
-                for item in chosen
-            ):
-                continue
-            chosen.append(hit)
-            if len(chosen) > MAX_RESULTS:
-                break
-        truncated = branch_truncated or len(chosen) > MAX_RESULTS or len(hits) >= 601
-        entries = [
-            {"id": item["id"], "target_type": item["target_type"]} for item in chosen[:MAX_RESULTS]
-        ]
         snapshot_id = uid()
         old = list(
             conn.scalars(

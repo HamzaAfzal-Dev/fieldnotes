@@ -54,7 +54,7 @@ At `/search`, choose **Words & meaning** or **Meaning**. The worker embeds curre
 
 Meaning indexing status is available in Search → Meaning index status, with manual refresh and a bounded retry for exhausted current-model work. Source list/reader readiness refers to the active reader generation. Start the shared worker to process queued work; an accepted retry means queued, not completed. The status screen does not invoke the embedding model.
 
-M3 acceptance is still in progress: concurrent synthetic checks pass integrity, but shared-workspace latency misses the proposed budgets. See [M3 acceptance and next work](docs/19-m3-acceptance.md).
+M3 acceptance is still in progress: concurrent synthetic checks pass integrity; search ranking now runs independently of saves, and the rerun met save/hybrid budgets while keyword latency remains above target. See [M3 acceptance and next work](docs/19-m3-acceptance.md).
 
 ### Checks
 

@@ -87,3 +87,7 @@ The user chose to keep hosted sign-in provider-neutral. [ADR 0008](decisions/000
 ## Delivery cadence and local hybrid retrieval
 
 The user approved larger user-visible feature slices and targeted library reuse. Batch infrastructure/API/UI/acceptance into one feature, use focused checks while editing and run all required checks at completion. Keep the selected stack and durable worker; routine choices need no separate ADR. [ADR 0016](decisions/0016-local-hybrid-search.md) records the consequential new profile/storage/provider contract, optional FastEmbed model, pgvector-python integration and local-only processing.
+
+## Search concurrency
+
+[ADR 0017](decisions/0017-two-phase-search.md) separates authorized read-only repeatable-read candidate ranking from the existing guarded snapshot/evidence publication transaction. It addresses measured search/save lock contention while retaining membership/deletion ordering, live filter/current-evidence checks and bounded snapshot serialization. Global mutation/authorization lock modes, model profiles, ranking and cursor contracts remain unchanged.
