@@ -131,3 +131,7 @@ The user requested Codex perform the quality review and use this machine for dep
 ## Answer repair and recovery
 
 [ADR 0026](decisions/0026-bounded-answer-repair-and-recovery.md) adds unchecked-by-default one-shot validation repair within a shared deadline/reserved budget, plus one explicit recovery of a failed/cancelled original run using pinned evidence and fresh consent. Unknown usage is charged only for possibly attempted calls, and no uncertain work is automatically retried. Semantic-support evaluation and final M4 acceptance remain open.
+
+## Source-reviewed answer quality
+
+[ADR 0027](decisions/0027-source-reviewed-answer-evaluation.md) freezes a synthetic 50-question local evaluation, retains exact evidence/output/review hashes and scores every claim and limitation separately from citation checks. All six holdout gates fail. Ordinary CI verifies artifact integrity without inference; the explicit quality gate remains nonzero. The evaluation group is delivered, while final M4 acceptance is blocked by quality remediation and a fresh unseen holdout. This is agent review, not independent human or private-beta approval.

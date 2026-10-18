@@ -1,6 +1,6 @@
 # Local answer generation
 
-Fieldnotes can generate experimental drafts from selected passages using a pinned local Qwen 1.7B model. No model key or paid service is needed. Keep use within the project's synthetic/licensed-public scope while M4 support evaluation and private-beta gates remain open.
+Fieldnotes can generate experimental drafts from selected passages using a pinned local Qwen 1.7B model. No model key or paid service is needed. Keep use within the project's synthetic/licensed-public scope while M4 quality acceptance and private-beta gates remain open.
 
 ## Setup and run
 
@@ -56,7 +56,7 @@ The evidence selector also offers selected imported sources or the workspace (so
 
 Hybrid retrieval reuses the existing local meaning model with keyword fallback. The run displays its effective mode, ranked candidate count, context/candidate-limit notice and exact pinned passages. It considers at most fifty candidates and passes up to eight whole passages within context bounds. This does not read all saved content or guarantee coverage of disagreements. Missing indexes and bounded retrieval can miss evidence. If no matches are found, the stored insufficient-evidence result uses no generation tokens; the accepted request still counts daily. Retrieval errors do not become no-match results.
 
-Exact request retries reopen the same stored packet without searching again. Later edits, replacements and index changes cannot retarget citations. Deleting contributing evidence, deleting any explicitly selected source, or revoking the requester invalidates and clears the stored run. See [ADR 0025](../decisions/0025-scoped-answer-retrieval.md). Optional repair/recovery is described below; claim-support/disagreement/negative evaluation and final acceptance remain open.
+Exact request retries reopen the same stored packet without searching again. Later edits, replacements and index changes cannot retarget citations. Deleting contributing evidence, deleting any explicitly selected source, or revoking the requester invalidates and clears the stored run. See [ADR 0025](../decisions/0025-scoped-answer-retrieval.md). Optional repair/recovery is described below; the completed source-context evaluation fails the local quality gate and final acceptance requires quality remediation; see [the evaluation](../evals/answers/README.md).
 
 ## Optional repair and explicit recovery
 
@@ -72,4 +72,10 @@ An explicit real-runtime check uses an isolated synthetic test workspace and two
 FIELDNOTES_LIVE_REPAIR=1 uv run --inexact --project services/api pytest services/api/tests/test_answer_repair_live.py -q
 ```
 
-The service must already be running. It writes a content-free observation under `.data/evals/local-repair-smoke.json`. Ordinary CI skips this test and uses deterministic providers. The [retained observation](../evals/local-repair-smoke.json) reports two real calls, 1,062 measured tokens and 10.5 seconds. The probe does not measure natural failure rate or semantic support. See [ADR 0026](../decisions/0026-bounded-answer-repair-and-recovery.md). Two M4 delivery groups remain: claim-support/disagreement/negative-case evaluation and final acceptance.
+The service must already be running. It writes a content-free observation under `.data/evals/local-repair-smoke.json`. Ordinary CI skips this test and uses deterministic providers. The [retained observation](../evals/local-repair-smoke.json) reports two real calls, 1,062 measured tokens and 10.5 seconds. The probe does not measure natural failure rate or semantic support. See [ADR 0026](../decisions/0026-bounded-answer-repair-and-recovery.md). The claim-support/disagreement/negative-case evaluation is complete and fails the frozen local quality gate; final M4 acceptance remains blocked by quality remediation. See [the evaluation report](../evals/answers/report.md).
+
+## M4 source-context quality evaluation
+
+The [50-case answer protocol](../evals/answers/README.md) retains real pinned local model observations and explicit Codex agent judgments for every claim and limitation. All six frozen holdout gates fail; [the report](../evals/answers/report.md) records 29/34 supported claims, 0/9 correct formal abstentions and 2/6 preserved comparisons. Final M4 acceptance needs quality remediation. The examined holdout is retained as a regression; a future acceptance requires a fresh unseen holdout.
+
+`make eval-answers-check` and ordinary `make check` verify immutable synthetic artifacts offline. `make eval-answers-gate` separately enforces quality and currently exits nonzero (the Python gate exits 1). `make eval-answers-live` is a separate opt-in loopback inference job with an explicit evaluation budget and safe resume, independent of workspace quotas. Structural validity, semantic judgments and lifecycle/database checks remain distinct. This evidence uses fixed oracle packets, repair disabled and authoring-agent review; it does not establish retrieval quality, independent human assessment or private-beta readiness.

@@ -28,7 +28,7 @@ lint:
 typecheck:
 	bun run check
 	cd services/api && uv run --inexact mypy fieldnotes
-check: format-check lint typecheck test eval-retrieval eval-retrieval-stress docs-check migration-check build
+check: format-check lint typecheck test eval-retrieval eval-retrieval-stress eval-answers-check docs-check migration-check build
 test-db:
 	sh scripts/test-database.sh
 test: test-db
@@ -141,3 +141,15 @@ generation-serve:
 .PHONY: validate-generation
 validate-generation:
 	uv run --inexact --project services/api python -m fieldnotes.retrieval.generation_validation --output .data/evals/local-generation-smoke.json
+
+# Offline artifact integrity is distinct from the intentionally failing quality gate.
+.PHONY: eval-answers-check eval-answers-gate eval-answers-live
+eval-answers-check:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_review verify
+
+eval-answers-gate:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_review verify --require-pass
+
+# Opt-in real loopback model job; synthetic evidence only, separate explicit budget.
+eval-answers-live:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_evaluation generate --resume --output .data/evals/answers-run.json --max-reserved-tokens 200000
