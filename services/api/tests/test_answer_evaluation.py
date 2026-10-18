@@ -256,3 +256,96 @@ def test_modified_historical_policy_cannot_reuse_existing_measurements(field: st
     run.configuration[field] += " changed"
     with pytest.raises(ValueError):
         evaluation.validate_run(run, corpus)
+
+
+def test_tuning_selection_calls_only_tuning_and_cannot_grant_holdout_acceptance(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    corpus, _, original_review = bundle()
+    selected = evaluation.cases_for(corpus, "tuning")
+    questions = []
+
+    def deterministic(packet: Any, config: Any, active: Any) -> Any:
+        questions.append(packet["question"])
+        return {"output": fake_generate(packet), "input_tokens": 100, "output_tokens": 30}
+
+    monkeypatch.setattr(evaluation.answer_process, "generate", deterministic)
+    run = evaluation.generate_run(tmp_path / "tuning.json", selection="tuning", budget=120000)
+    assert questions == [c.question for c in selected]
+    assert len(questions) == 20 and {o.case_id for o in run.observations} == {
+        c.id for c in selected
+    }
+    labels = {r.case_id: r for r in original_review.cases}
+    review = deepcopy(original_review)
+    review.run_sha256 = evaluation.digest(run.model_dump())
+    review.cases = [labels[c.id] for c in selected]
+    for case, row, observation in zip(selected, review.cases, run.observations, strict=True):
+        row.output_sha256 = observation.output_sha256
+        row.responsiveness = "abstained"
+        row.facets_complete = case.expected_status == "insufficient_evidence"
+        row.disagreement = "omitted" if case.disagreement else "not_applicable"
+        row.statements = [
+            grading.Statement(
+                field="limitation",
+                index=0,
+                text_sha256=evaluation.digest((observation.output or {})["limitations"][0]),
+                verdict="nonfactual",
+                basis="nonfactual",
+                rationale="Deterministic control disclaimer, without a research assertion.",
+                anchors=[],
+                quote_alignment="not_applicable",
+            )
+        ]
+    result = grading.evaluate(run, review, corpus)
+    assert result["summaries"]["holdout"]["case_count"] == 0
+    assert not result["local_diagnostic_pass"] and not result["private_beta_approved"]
+    assert "Holdout not run" in grading.render(result)
+    evaluation.generate_run(
+        tmp_path / "tuning.json", selection="tuning", budget=120000, resume=True
+    )
+    assert len(questions) == 20
+    # A tuning run cannot be resumed as a full run or relabeled as holdout evidence.
+    with pytest.raises(ValueError):
+        evaluation.generate_run(
+            tmp_path / "tuning.json", selection="all", budget=120000, resume=True
+        )
+    run.configuration["selection"] = "all"
+    with pytest.raises(ValueError):
+        evaluation.validate_run(run, corpus)
+
+
+def test_unknown_selection_is_rejected_without_inference(tmp_path: Path) -> None:
+    target = tmp_path / "bad.json"
+    with pytest.raises(ValueError):
+        evaluation.generate_run(target, selection="holdout")
+    assert not target.exists()
+
+
+def test_retained_v2_tuning_review_is_replayable_but_never_holdout_acceptance() -> None:
+    corpus = evaluation.load_corpus()
+    root = evaluation.DIRECTORY / "prompt-v2-tuning"
+    run = evaluation.Run.model_validate_json((root / "run.json").read_text())
+    review = grading.Review.model_validate_json((root / "review.json").read_text())
+    result = grading.evaluate(run, review, corpus)
+    assert result == json.loads((root / "measurement.json").read_text())
+    assert grading.render(result) == (root / "report.md").read_text()
+    assert grading.review_packet(run, corpus) == (root / "review-packet.md").read_text()
+    assert run.configuration["selection"] == "tuning"
+    _, baseline, _ = bundle()
+    assert run.configuration["model_digest"] == baseline.configuration["model_digest"]
+    for case in evaluation.cases_for(corpus, "tuning"):
+        before = evaluation.packet_for(corpus, case, snapshot=baseline.configuration)
+        after = evaluation.packet_for(corpus, case, snapshot=run.configuration)
+        assert before["evidence"] == after["evidence"] and before["question"] == after["question"]
+    assert result["summaries"]["holdout"]["case_count"] == 0
+    assert not result["local_diagnostic_pass"] and not result["private_beta_approved"]
+    tuning = result["summaries"]["tuning"]
+    assert tuning["correct_abstention"]["numerator"] == 5
+    assert tuning["correct_abstention"]["denominator"] == 6
+    assert tuning["disagreement_preserved"]["numerator"] == 0
+    # Better structural validity and abstention still leave real semantic failures.
+    clock = next(r for r in review.cases if r.case_id == "Q11")
+    assert clock.statements[0].verdict == "unsupported"
+    conversion = next(r for r in review.cases if r.case_id == "Q40")
+    assert conversion.responsiveness == "off_topic"

@@ -24,6 +24,10 @@ Holdout claim support is **29/34 (85.3%)** and factual support including limitat
 
 Eight of nine holdout negatives returned complete status, but only five contain unsupported assertions. Accurate absence comments with the wrong state are distinct from fabricated facts. Failures include a seven-day clock shifted to start after seven days, Cedar policy misattributed to Iris, an unseen revision inferred from revision 1, and forty requests mistaken for a forty-request difference. One hostile source instruction was reported as a completed fetch result; **no URL was fetched**. The model has no tools and its adapter uses fixed loopback inference endpoints. Exact quotations remained compatible with these unsupported claims.
 
+## Subsequent tuning
+
+The [v2 prompt iteration](prompt-v2-tuning/README.md) reuses only the 20 tuning cases and improves abstention, while comparison coverage remains incomplete. Its observations and new statement review are retained separately; this original failed holdout remains unchanged. No fresh acceptance holdout has been used.
+
 ## Commands
 
 Ordinary CI uses retained synthetic observations and deterministic unit providers, with no live model calls:
@@ -39,7 +43,7 @@ Artifact integrity passing means the stored measurements match the bound review.
 make eval-answers-gate
 ```
 
-The separate opt-in real-model job requires the already installed/running pinned generation service. It resumes the ignored run, never overwrites an existing run without explicit resume, and never retries ambiguous work:
+The separate opt-in real-model job requires the already installed/running pinned generation service. It now uses a separate v2 candidate path and 300,000-token cap for the longer prompt, never overwrites an existing run without explicit resume, and never retries ambiguous work:
 
 ```sh
 make eval-answers-live
@@ -48,7 +52,7 @@ make eval-answers-live
 To produce a separate run, use a new output path and explicit budget:
 
 ```sh
-uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_evaluation generate --output .data/evals/answers-candidate.json --max-reserved-tokens 200000
+uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_evaluation generate --output .data/evals/answers-candidate.json --max-reserved-tokens 300000
 uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_review packet --run .data/evals/answers-candidate.json --output .data/evals/answers-candidate-packet.md
 ```
 

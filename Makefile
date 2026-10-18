@@ -28,7 +28,7 @@ lint:
 typecheck:
 	bun run check
 	cd services/api && uv run --inexact mypy fieldnotes
-check: format-check lint typecheck test eval-retrieval eval-retrieval-stress eval-answers-check docs-check migration-check build
+check: format-check lint typecheck test eval-retrieval eval-retrieval-stress eval-answers-check eval-answers-tuning-check docs-check migration-check build
 test-db:
 	sh scripts/test-database.sh
 test: test-db
@@ -152,4 +152,11 @@ eval-answers-gate:
 
 # Opt-in real loopback model job; synthetic evidence only, separate explicit budget.
 eval-answers-live:
-	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_evaluation generate --resume --output .data/evals/answers-run.json --max-reserved-tokens 200000
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_evaluation generate --resume --output .data/evals/answers-v2-candidate.json --max-reserved-tokens 300000
+
+.PHONY: eval-answers-tuning eval-answers-tuning-check
+eval-answers-tuning:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_evaluation generate --selection tuning --resume --output .data/evals/answer-v2-tuning.json --max-reserved-tokens 120000
+
+eval-answers-tuning-check:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_review verify --run evals/answers/prompt-v2-tuning/run.json --review evals/answers/prompt-v2-tuning/review.json --output evals/answers/prompt-v2-tuning/measurement.json --report evals/answers/prompt-v2-tuning/report.md

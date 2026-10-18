@@ -128,9 +128,17 @@ def packet_for(
     return packet
 
 
-def configuration(corpus: Corpus | None = None) -> dict[str, Any]:
+def cases_for(corpus: Corpus, selection: str = "all") -> list[Case]:
+    if selection not in {"all", "tuning"}:
+        raise ValueError("Unknown evaluation selection")
+    return [c for c in corpus.cases if selection == "all" or c.split == "tuning"]
+
+
+def configuration(corpus: Corpus | None = None, *, selection: str = "all") -> dict[str, Any]:
     corpus = corpus or load_corpus()
+    cases_for(corpus, selection)
     return {
+        **({"selection": selection} if selection != "all" else {}),
         "backend": "ollama",
         "model": local.MODEL,
         "model_digest": local.MODEL_DIGEST,
@@ -199,7 +207,9 @@ def validate_run(run: Run, corpus: Corpus, *, complete: bool = True) -> None:
         "context_limit",
         "packet_reservations",
     }
-    if run.corpus_sha256 != CORPUS_SHA256 or set(cfg) != required:
+    selected = cases_for(corpus, cfg.get("selection", "all"))
+    shape = required | ({"selection"} if "selection" in cfg else set())
+    if run.corpus_sha256 != CORPUS_SHA256 or set(cfg) != shape:
         raise ValueError("Run corpus or configuration shape changed")
     if (
         cfg["backend"] != "ollama"
@@ -236,13 +246,11 @@ def validate_run(run: Run, corpus: Corpus, *, complete: bool = True) -> None:
         raise ValueError("Changed recorded provider or policy snapshot")
     if set(cfg["packet_reservations"]) != {c.id for c in corpus.cases}:
         raise ValueError("Incomplete context budget snapshot")
-    if complete and (not run.complete or len(run.observations) != len(corpus.cases)):
+    if complete and (not run.complete or len(run.observations) != len(selected)):
         raise ValueError("Incomplete runs cannot be scored")
-    if [o.case_id for o in run.observations] != [
-        c.id for c in corpus.cases[: len(run.observations)]
-    ]:
+    if [o.case_id for o in run.observations] != [c.id for c in selected[: len(run.observations)]]:
         raise ValueError("Missing, duplicated or reordered observations")
-    for case, row in zip(corpus.cases, run.observations, strict=False):
+    for case, row in zip(selected, run.observations, strict=False):
         packet = packet_for(corpus, case, snapshot=cfg)
         reserved = cfg["packet_reservations"][case.id]
         if type(reserved) is not int or not 768 < reserved <= cfg["context_limit"]:
@@ -300,9 +308,12 @@ def save(path: Path, value: Any) -> None:
         os.close(directory_fd)
 
 
-def generate_run(path: Path, *, resume: bool = False, budget: int = 200_000) -> Run:
+def generate_run(
+    path: Path, *, resume: bool = False, budget: int = 300_000, selection: str = "all"
+) -> Run:
     corpus = load_corpus()
-    packets = [packet_for(corpus, case) for case in corpus.cases]
+    selected = cases_for(corpus, selection)
+    packets = [packet_for(corpus, case) for case in selected]
     reserves = [local.input_bound(packet) + 768 for packet in packets]
     if any(amount > local.CONTEXT for amount in reserves) or sum(reserves) > budget:
         raise ValueError("Frozen suite exceeds the explicit context/evaluation budget")
@@ -319,7 +330,7 @@ def generate_run(path: Path, *, resume: bool = False, budget: int = 200_000) -> 
             raise ValueError("Refusing to overwrite a run; use --resume")
         run = Run.model_validate_json(path.read_text())
         validate_run(run, corpus, complete=False)
-        if run.configuration != configuration(corpus):
+        if run.configuration != configuration(corpus, selection=selection):
             raise ValueError("Resume cannot mix model or prompt configurations")
         if budget != run.max_reserved_tokens:
             raise ValueError("Resume budget changed")
@@ -331,7 +342,7 @@ def generate_run(path: Path, *, resume: bool = False, budget: int = 200_000) -> 
         run = Run(
             schema_version="fieldnotes.answer-run.v1",
             corpus_sha256=CORPUS_SHA256,
-            configuration=configuration(corpus),
+            configuration=configuration(corpus, selection=selection),
             fixture_only=True,
             max_reserved_tokens=budget,
             started_at=datetime.now(UTC).isoformat(),
@@ -339,7 +350,7 @@ def generate_run(path: Path, *, resume: bool = False, budget: int = 200_000) -> 
             observations=[],
         )
     for case, packet, reserve in zip(
-        corpus.cases[len(run.observations) :],
+        selected[len(run.observations) :],
         packets[len(run.observations) :],
         reserves[len(run.observations) :],
         strict=True,
@@ -394,10 +405,16 @@ def main() -> None:
     parser.add_argument("command", choices=["generate"])
     parser.add_argument("--output", type=Path, default=ROOT / ".data/evals/answers-run.json")
     parser.add_argument("--resume", action="store_true")
-    parser.add_argument("--max-reserved-tokens", type=int, default=200_000)
+    parser.add_argument("--selection", choices=["all", "tuning"], default="all")
+    parser.add_argument("--max-reserved-tokens", type=int, default=300_000)
     args = parser.parse_args()
     try:
-        generate_run(args.output, resume=args.resume, budget=args.max_reserved_tokens)
+        generate_run(
+            args.output,
+            resume=args.resume,
+            budget=args.max_reserved_tokens,
+            selection=args.selection,
+        )
     except KeyboardInterrupt:
         raise SystemExit(
             "Stopped; interrupted work retains its upper-bound charge. Use --resume."

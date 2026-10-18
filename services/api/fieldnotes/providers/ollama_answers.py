@@ -25,7 +25,7 @@ MODEL = "qwen3:1.7b"
 RUNTIME_VERSION = "0.40.4"
 MODEL_DIGEST = "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7"
 CONTEXT = 8192
-VERSION = "qwen3-raw-evidence-v1"
+VERSION = "qwen3-raw-evidence-v2"
 
 
 class GenerationUnavailable(Exception):
@@ -50,10 +50,12 @@ def raw_prompt(packet: dict[str, Any]) -> str:
         ],
     }
     system = (
-        POLICY + "\nReturn only JSON matching this schema. Use 1–3 short claims, each "
-        "citing E1, E2 etc. A claim about missing information is not an answer: return "
-        "insufficient_evidence with claims=[] instead. Do not infer unstated facts. "
-        "exact_quote must be a verbatim substring of a cited passage, or null.\n"
+        POLICY + "\nReturn only JSON matching this schema. Use at most three short "
+        "claims, with citation IDs such as E1 from the actual evidence. "
+        "If you cannot answer, use this shape: "
+        '{"status":"insufficient_evidence","claims":[],"limitations":["Requested '
+        'information is absent from the supplied evidence."]}. '
+        "If you can answer, use status=complete and limitations=[].\n"
         + encoded(AnswerOutput.model_json_schema())
     )
     if packet.get("repair") == REPAIR_CODE:
@@ -218,10 +220,14 @@ def setup() -> None:
     with serving():
         if (MODEL_ROOT / "profile.json").exists():
             expected = {"model": MODEL, "digest": MODEL_DIGEST, "protocol": VERSION}
-            if json.loads((MODEL_ROOT / "profile.json").read_text()) != expected:
+            installed = json.loads((MODEL_ROOT / "profile.json").read_text())
+            legacy = expected | {"protocol": "qwen3-raw-evidence-v1"}
+            if installed not in (expected, legacy):
                 raise GenerationUnavailable("Refusing to replace an installed generation profile")
             with httpx.Client(timeout=5, trust_env=False) as client:
                 verify_model(client)
+            # Prompt-only upgrade: the verified runtime and model bytes are unchanged.
+            (MODEL_ROOT / "profile.json").write_text(encoded(expected) + "\n")
             print("Existing pinned generation model verified; no download required.", flush=True)
             return
         print(

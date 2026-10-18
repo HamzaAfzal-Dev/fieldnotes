@@ -3,6 +3,11 @@ import { test, expect } from '@playwright/test';
 const workspace = '/api/v1/workspaces/local-workspace';
 const headers = { Origin: 'http://localhost:5183' };
 
+// Dynamic quota skips must also revoke the session created by this test.
+test.afterEach(async ({ page }) => {
+  await page.request.post('/api/v1/auth/logout', { headers });
+});
+
 test('built deployment preserves same-origin auth, saves, real indexing and exact evidence', async ({
   page,
 }) => {
@@ -107,6 +112,11 @@ test('built deployment processes an opt-in answer with its actual durable worker
     await page.request.get(workspace + '/answers')
   ).json();
   const real = provider.backend === 'ollama';
+  test.skip(
+    provider.daily_requests + (real ? 2 : 1) > provider.daily_request_limit ||
+      (real && provider.daily_units + 2 * 8192 > provider.daily_unit_limit),
+    'Persistent daily request/token capacity is insufficient; usage is preserved.',
+  );
   const created = await page.request.post(workspace + '/notes', {
     headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() },
     data: { title: word, markdown_body: body },
@@ -145,12 +155,18 @@ test('built deployment processes an opt-in answer with its actual durable worker
           : 'I choose to run the local deterministic test',
       )
       .check();
+    const admission = page.waitForResponse(
+      (r) =>
+        r.request().method() === 'POST' &&
+        new URL(r.url()).pathname === workspace + '/answers',
+    );
     await page
       .getByRole('button', {
         name: real ? 'Generate draft' : 'Start test run',
         exact: true,
       })
       .click();
+    expect((await admission).status()).toBe(202);
     await expect(page.locator('#run-heading')).toHaveText(
       real ? 'Draft ready' : 'Insufficient evidence',
       { timeout: 90_000 },
@@ -183,6 +199,54 @@ test('built deployment processes an opt-in answer with its actual durable worker
       await page
         .locator('.answer-result')
         .screenshot({ path: testInfo.outputPath('local-ai-draft.png') });
+
+      // The same real evidence must produce a durable abstention for an absent fact.
+      await page.getByLabel('Find passages', { exact: true }).fill(word);
+      await page
+        .getByRole('button', { name: 'Find evidence', exact: true })
+        .click();
+      await passage.locator('input[type=checkbox]').check();
+      await page
+        .getByLabel('Your question', { exact: true })
+        .fill('How many credits does storing the Cedar trial logs cost?');
+      await page.getByLabel('I choose to generate a local AI draft').check();
+      const absentResponse = page.waitForResponse(
+        (r) =>
+          r.request().method() === 'POST' &&
+          new URL(r.url()).pathname === workspace + '/answers',
+      );
+      await page
+        .getByRole('button', { name: 'Generate draft', exact: true })
+        .click();
+      const absentAdmission = await absentResponse;
+      expect(absentAdmission.status()).toBe(202);
+      const absent = await absentAdmission.json();
+      await expect(page.locator('#run-heading')).toHaveText(
+        'Insufficient evidence',
+        {
+          timeout: 90_000,
+        },
+      );
+      const abstention = await (
+        await page.request.get(workspace + '/answers/' + absent.id)
+      ).json();
+      expect(abstention.prompt_version).toBe('qwen3-raw-evidence-v2');
+      expect(abstention.output.status).toBe('insufficient_evidence');
+      expect(abstention.output.claims).toEqual([]);
+      expect(abstention.output.limitations).toHaveLength(1);
+      expect(abstention.input_tokens).toBeGreaterThan(0);
+      expect(abstention.output_tokens).toBeGreaterThan(0);
+      expect(abstention.used_units).toBe(
+        abstention.input_tokens + abstention.output_tokens,
+      );
+      expect(abstention.support_state).toBe('not_evaluated');
+      await page.reload();
+      await expect(page.locator('#run-heading')).toHaveText(
+        'Insufficient evidence',
+      );
+      await expect(page.locator('.pinned-evidence blockquote')).toHaveText(
+        body,
+      );
     }
   } finally {
     const current = await page.request.get(workspace + '/notes/' + saved.id);
@@ -215,6 +279,11 @@ test('built source-scope run retrieves through the real index and durable worker
   const mode = await providerResponse.json();
   expect(['fake', 'ollama']).toContain(mode.backend);
   const real = mode.backend === 'ollama';
+  test.skip(
+    mode.daily_requests + 1 > mode.daily_request_limit ||
+      (real && mode.daily_units + 8192 > mode.daily_unit_limit),
+    'Persistent daily request/token capacity is insufficient; usage is preserved.',
+  );
   const word = 'scopedeploy' + Date.now();
   const title = 'Synthetic scoped deployment ' + word;
   const body =
@@ -275,7 +344,9 @@ test('built source-scope run retrieves through the real index and durable worker
         exact: true,
       })
       .click({ timeout: 10_000 });
-    const accepted = await (await response).json();
+    const admission = await response;
+    expect(admission.status()).toBe(202);
+    const accepted = await admission.json();
     expect(accepted.retrieval.kind).toBe('sources');
     expect(accepted.retrieval.source_ids).toEqual([source.id]);
     expect(accepted.retrieval.effective_mode).toBe('hybrid');
@@ -356,6 +427,11 @@ test('built recovery creates one real run from the original pinned evidence', as
   const provider = await providerResponse.json();
   expect(['fake', 'ollama']).toContain(provider.backend);
   const real = provider.backend === 'ollama';
+  test.skip(
+    provider.daily_requests + 2 > provider.daily_request_limit ||
+      (real && provider.daily_units + 2 * 8192 > provider.daily_unit_limit),
+    'Recovery needs two request slots and bounded token capacity; usage is preserved.',
+  );
   const word = 'recoverydeploy' + Date.now();
   const body = 'The Cedar trial retains its logs for seven days. ' + word;
   const created = await page.request.post(workspace + '/notes', {

@@ -4,7 +4,9 @@ import json
 import subprocess
 import sys
 import time
+from contextlib import nullcontext
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -395,3 +397,85 @@ def test_repair_inference_uses_remaining_absolute_deadline(monkeypatch: Any) -> 
     with pytest.raises(local.GenerationUnavailable):
         answer_process.generate(packet(), Settings(), lambda: True, deadline=before - 1)
     assert len(children) == 1
+
+
+@pytest.mark.parametrize("legacy", [True, False])
+def test_prompt_only_setup_reuses_verified_assets_without_download(
+    tmp_path: Path,
+    monkeypatch: Any,
+    legacy: bool,
+) -> None:
+    installed = {
+        "model": local.MODEL,
+        "digest": local.MODEL_DIGEST,
+        "protocol": "qwen3-raw-evidence-v1" if legacy else local.VERSION,
+    }
+    manifest = tmp_path / "profile.json"
+    manifest.write_text(json.dumps(installed))
+    monkeypatch.setattr(local, "MODEL_ROOT", tmp_path)
+    monkeypatch.setattr(local, "serving", lambda: nullcontext(None))
+    monkeypatch.setattr(
+        local.subprocess, "run", lambda *a, **kw: pytest.fail("Unexpected download")
+    )
+    calls = transport(monkeypatch, response())
+    local.setup()
+    assert json.loads(manifest.read_text()) == installed | {"protocol": local.VERSION}
+    assert [r.url.path for r in calls] == ["/api/version", "/api/tags"]
+
+
+@pytest.mark.parametrize("changed", ["digest", "protocol"])
+def test_setup_does_not_adopt_unrecognized_assets_or_protocol(
+    tmp_path: Path,
+    monkeypatch: Any,
+    changed: str,
+) -> None:
+    installed = {"model": local.MODEL, "digest": local.MODEL_DIGEST, "protocol": local.VERSION}
+    installed[changed] = "unrecognized"
+    manifest = tmp_path / "profile.json"
+    manifest.write_text(json.dumps(installed))
+    before = manifest.read_bytes()
+    monkeypatch.setattr(local, "MODEL_ROOT", tmp_path)
+    monkeypatch.setattr(local, "serving", lambda: nullcontext(None))
+    with pytest.raises(local.GenerationUnavailable):
+        local.setup()
+    assert manifest.read_bytes() == before
+
+
+@pytest.mark.parametrize("changed", ["prompt", "profile"])
+def test_previous_prompt_cannot_authorize_or_execute_new_generation(
+    tenant: dict[str, Any],
+    monkeypatch: Any,
+    changed: str,
+) -> None:
+    t = tenant
+    _, handle = setup(t)
+    t["settings"].answer_backend = "ollama"
+    baseline = json.loads((local.ROOT / "evals/answers/run.json").read_text())["configuration"]
+    old_profile = baseline["provider_id"]
+    assert answers.provider_id(t["settings"]) != old_profile
+    rejected = start(t, handle, provider_id=old_profile)
+    assert (
+        rejected.status_code == 409
+        and rejected.json()["error"]["code"] == "answer_provider_changed"
+    )
+    queued = start(t, handle, provider_id=answers.provider_id(t["settings"])).json()
+    with t["admin"].begin() as conn:
+        conn.execute(
+            update(answer_runs)
+            .where(answer_runs.c.id == queued["id"])
+            .values(
+                **(
+                    {"prompt_version": baseline["prompt_version"]}
+                    if changed == "prompt"
+                    else {"provider": old_profile}
+                )
+            )
+        )
+    monkeypatch.setattr(answer_process, "generate", lambda *a, **kw: pytest.fail("Stale inference"))
+    assert answers.process_one(t["engine"], t["settings"], workspace=t["workspace"])
+    final = get(t, queued["id"])
+    assert (
+        final["status"] == "failed"
+        and stored(t, queued["id"])["error_code"] == "answer_configuration_changed"
+    )
+    assert final["used_units"] == 0 and final["reserved_units"] == 0

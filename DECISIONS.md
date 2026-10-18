@@ -135,3 +135,7 @@ The user requested Codex perform the quality review and use this machine for dep
 ## Source-reviewed answer quality
 
 [ADR 0027](decisions/0027-source-reviewed-answer-evaluation.md) freezes a synthetic 50-question local evaluation, retains exact evidence/output/review hashes and scores every claim and limitation separately from citation checks. All six holdout gates fail. Ordinary CI verifies artifact integrity without inference; the explicit quality gate remains nonzero. The evaluation group is delivered, while final M4 acceptance is blocked by quality remediation and a fresh unseen holdout. This is agent review, not independent human or private-beta approval.
+
+## Question-specific prompt remediation
+
+[ADR 0028](decisions/0028-question-specific-answer-prompt.md) versions the local prompt/profile to v2, isolates tuning-only inference and reuses verified model assets. On the same 20 tuning questions, output validity improves to 20/20 and correct abstention to 5/6, but comparison coverage remains 0/4. The [retained tuning record](evals/answers/prompt-v2-tuning/README.md) preserves every actual statement review. The v1 failed holdout is unchanged; fresh holdout acceptance remains pending further quality remediation.

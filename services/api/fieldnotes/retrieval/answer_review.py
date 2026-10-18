@@ -15,6 +15,7 @@ from fieldnotes.retrieval.answer_evaluation import (
     Corpus,
     Run,
     Strict,
+    cases_for,
     digest,
     load_corpus,
     packet_for,
@@ -77,10 +78,15 @@ def validate_review(review: Review, run: Run, corpus: Corpus) -> None:
         raise ValueError("Review is not bound to these exact observations")
     if review.reviewer.kind == "agent" and review.reviewer.independent:
         raise ValueError("Agent review is not independent human adjudication")
+    selected = cases_for(corpus, run.configuration.get("selection", "all"))
     labels = {row.case_id: row for row in review.cases}
-    if len(labels) != 50 or len(review.cases) != 50 or set(labels) != {c.id for c in corpus.cases}:
+    if (
+        len(labels) != len(selected)
+        or len(review.cases) != len(selected)
+        or set(labels) != {c.id for c in selected}
+    ):
         raise ValueError("Every case requires an explicit review")
-    for case, observation in zip(corpus.cases, run.observations, strict=True):
+    for case, observation in zip(selected, run.observations, strict=True):
         row = labels[case.id]
         if row.output_sha256 != observation.output_sha256:
             raise ValueError("Review refers to a different answer")
@@ -233,10 +239,11 @@ def measures(cases: list[Case], run: Run, review: Review) -> dict[str, Any]:
 def evaluate(run: Run, review: Review, corpus: Corpus | None = None) -> dict[str, Any]:
     corpus = corpus or load_corpus()
     validate_review(review, run, corpus)
+    selected = cases_for(corpus, run.configuration.get("selection", "all"))
     groups = {
-        "all": corpus.cases,
-        "tuning": [c for c in corpus.cases if c.split == "tuning"],
-        "holdout": [c for c in corpus.cases if c.split == "holdout"],
+        "all": selected,
+        "tuning": [c for c in selected if c.split == "tuning"],
+        "holdout": [c for c in selected if c.split == "holdout"],
     }
     summaries = {name: measures(cases, run, review) for name, cases in groups.items()}
     held = summaries["holdout"]
@@ -302,12 +309,17 @@ def evaluate(run: Run, review: Review, corpus: Corpus | None = None) -> dict[str
 
 
 def render(report: dict[str, Any]) -> str:
+    gate_label = (
+        "NOT EVALUATED (tuning only)"
+        if report["configuration"].get("selection") == "tuning"
+        else "PASS"
+        if report["local_diagnostic_pass"]
+        else "FAIL"
+    )
     lines = [
         "# Local answer support evaluation",
         "",
-        "Local diagnostic gate: **"
-        + ("PASS" if report["local_diagnostic_pass"] else "FAIL")
-        + "**.",
+        "Local diagnostic gate: **" + gate_label + "**.",
         "Private-beta approval: **not granted**. Review: "
         + report["reviewer"]["kind"]
         + "; synthetic fixed evidence.",
@@ -334,7 +346,12 @@ def render(report: dict[str, Any]) -> str:
     lines += ["", "## Holdout failures", ""]
     for row in report["summaries"]["holdout"]["failures"]:
         lines.append(f"- **{row['case_id']} ({row['category']})**: {row['reason']}")
-    if not report["summaries"]["holdout"]["failures"]:
+    if not report["summaries"]["holdout"]["case_count"]:
+        lines.append("Holdout not run; this tuning-only diagnostic cannot grant acceptance.")
+        lines += ["", "## Tuning failures", ""]
+        for row in report["summaries"]["tuning"]["failures"]:
+            lines.append(f"- **{row['case_id']} ({row['category']})**: {row['reason']}")
+    elif not report["summaries"]["holdout"]["failures"]:
         lines.append("No case-level failures recorded in this bounded sample.")
     lines += ["", "## Scope and limits", ""] + ["- " + value for value in report["limitations"]]
     lines += [
@@ -350,6 +367,7 @@ def render(report: dict[str, Any]) -> str:
 
 def review_packet(run: Run, corpus: Corpus) -> str:
     validate_run(run, corpus)
+    selected = cases_for(corpus, run.configuration.get("selection", "all"))
     lines = [
         "# Fixed answer review packet",
         "",
@@ -368,7 +386,7 @@ def review_packet(run: Run, corpus: Corpus) -> str:
         "Run digest: `" + digest(run.model_dump()) + "`.",
         "",
     ]
-    for case, row in zip(corpus.cases, run.observations, strict=True):
+    for case, row in zip(selected, run.observations, strict=True):
         lines += [
             f"## {case.id} · {case.split} · {case.category}",
             "",
@@ -430,10 +448,13 @@ def main() -> None:
             result
         ):
             raise ValueError("Stored measurement/report does not match its bound review")
-    print(
-        "Answer evaluation artifacts verified; local diagnostic gate: "
-        + ("PASS" if result["local_diagnostic_pass"] else "FAIL")
-    )
+    if run.configuration.get("selection") == "tuning":
+        print("Answer evaluation artifacts verified; tuning only, holdout gate NOT EVALUATED.")
+    else:
+        print(
+            "Answer evaluation artifacts verified; local diagnostic gate: "
+            + ("PASS" if result["local_diagnostic_pass"] else "FAIL")
+        )
     if args.require_pass and not result["local_diagnostic_pass"]:
         raise SystemExit(1)
 
