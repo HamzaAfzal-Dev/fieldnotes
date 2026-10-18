@@ -22,10 +22,16 @@ from fieldnotes.config import Settings
 from fieldnotes.retrieval.indexing import index_one
 from fieldnotes.domain.answers import process_one
 from fieldnotes.domain.deletions import cleanup_one
-config=Settings(environment='test', database_url='postgresql+psycopg://fieldnotes:local-app-only@127.0.0.1:55432/fieldnotes_test', answer_backend='fake')
+from fieldnotes.ingestion.jobs import process_one as source_one
+from fieldnotes.providers.blobs import LocalBlobStore
+from pathlib import Path
+config=Settings(environment='test', database_url='postgresql+psycopg://fieldnotes:local-app-only@127.0.0.1:55432/fieldnotes_test', answer_backend='fake',blob_root=Path('.data/e2e-source-blobs'))
 engine=create_engine(config.database_url,hide_parameters=True)
 for attempt in range(100):
     worked=process_one(engine,config,workspace='local-workspace') if ${answers ? 'True' : 'False'} else index_one(engine,'note','local-workspace')
+    if not ${answers ? 'True' : 'False'}:
+        worked=source_one(engine,LocalBlobStore(config.blob_root),config,'local-workspace') or worked
+        worked=index_one(engine,'source','local-workspace') or worked
     worked=cleanup_one(engine,'local-workspace') or worked
     if not worked: break
 else: raise RuntimeError('Synthetic work did not drain')
@@ -231,4 +237,116 @@ test('provider changes require fresh consent before creating a run', async ({
   ).not.toBeChecked();
   const after = await (await page.request.get(workspace + '/answers')).json();
   expect(after.daily_requests).toBe(previous.daily_requests);
+});
+
+test('workspace question retrieves and pins evidence without selecting passages', async ({
+  page,
+}, testInfo) => {
+  const { note, body } = await prepare(page);
+  const word = body.match(/answertrail\d+/)![0];
+  await page.getByLabel('Look for evidence in').selectOption('workspace');
+  await expect(
+    page.getByLabel('I choose to run the local deterministic test'),
+  ).not.toBeChecked();
+  await expect(page.getByLabel('Find passages', { exact: true })).toHaveCount(
+    0,
+  );
+  await page.getByLabel('Your question', { exact: true }).fill(word);
+  await page.getByLabel('I choose to run the local deterministic test').check();
+  await page
+    .getByRole('button', { name: 'Start test run', exact: true })
+    .click();
+  await expect(page.locator('#run-heading')).toHaveText('Queued');
+  await expect(page.locator('.answer-result')).toContainText(
+    'Workspace retrieval',
+  );
+  await expect(page.locator('.pinned-evidence blockquote')).toHaveText(body);
+  await page.reload();
+  await expect(page.locator('.answer-result')).toContainText(
+    'Workspace retrieval',
+  );
+  work(true);
+  await page.getByRole('button', { name: 'Refresh run', exact: true }).click();
+  await expect(page.locator('#run-heading')).toHaveText(
+    'Insufficient evidence',
+  );
+  await page.setViewportSize({ width: 320, height: 780 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  await page.evaluate(() => {
+    (document.activeElement as HTMLElement)?.blur();
+  });
+  await page.screenshot({
+    path: testInfo.outputPath('workspace-answers-mobile.png'),
+    fullPage: true,
+  });
+  await page.request.delete(workspace + '/notes/' + note.id, {
+    headers: { ...headers, 'If-Match': `"${note.revision_id}"` },
+  });
+  work();
+});
+
+test('source selection excludes matching notes and empty scope results never call the worker', async ({
+  page,
+}) => {
+  const { body } = await prepare(page);
+  const word = body.match(/answertrail\d+/)![0];
+  const imported = await page.request.post(workspace + '/imports', {
+    headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() },
+    multipart: {
+      title: 'Scoped source ' + word,
+      file: {
+        name: 'scope.md',
+        mimeType: 'text/markdown',
+        buffer: Buffer.from(word + ' imported evidence only.'),
+      },
+    },
+  });
+  expect(imported.status()).toBe(202);
+  const source = await imported.json();
+  work();
+  await page.getByLabel('Look for evidence in').selectOption('sources');
+  await page.getByLabel('Scoped source ' + word).check();
+  await page.getByLabel('Your question', { exact: true }).fill(word);
+  await page.getByLabel('I choose to run the local deterministic test').check();
+  await page
+    .getByRole('button', { name: 'Start test run', exact: true })
+    .click();
+  await expect(page.locator('#run-heading')).toHaveText('Queued');
+  await expect(page.locator('.answer-result')).toContainText(
+    'Retrieval within 1 selected source',
+  );
+  await expect(page.locator('.pinned-evidence blockquote')).toHaveText(
+    word + ' imported evidence only.',
+  );
+  await page.getByRole('button', { name: 'Cancel run', exact: true }).click();
+  await expect(page.locator('#run-heading')).toHaveText('Cancelled');
+  await page
+    .getByLabel('Your question', { exact: true })
+    .fill('nomatchingphrase' + Date.now());
+  await page.getByLabel('I choose to run the local deterministic test').check();
+  await page
+    .getByRole('button', { name: 'Start test run', exact: true })
+    .click();
+  await expect(page.locator('#run-heading')).toHaveText(
+    'Insufficient evidence',
+  );
+  await expect(page.locator('.answer-result')).toContainText(
+    'No matching indexed evidence',
+  );
+  await expect(page.locator('.pinned-evidence')).toHaveCount(0);
+  await page.request.delete(workspace + '/sources/' + source.id, {
+    headers: { ...headers, 'If-Match': `"${source.current_revision_id}"` },
+  });
+  work();
 });

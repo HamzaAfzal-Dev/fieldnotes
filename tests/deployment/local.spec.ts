@@ -199,3 +199,145 @@ test('built deployment processes an opt-in answer with its actual durable worker
     await page.request.post('/api/v1/auth/logout', { headers });
   }
 });
+
+test('built source-scope run retrieves through the real index and durable worker', async ({
+  page,
+}) => {
+  // Includes separately bounded real indexing and generation stages.
+  test.setTimeout(210_000);
+  await page.goto('/answers');
+  await page.getByRole('button', { name: 'Open local workspace' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'A question, with evidence.' }),
+  ).toBeVisible();
+  const providerResponse = await page.request.get(workspace + '/answers');
+  expect(providerResponse.status()).toBe(200);
+  const mode = await providerResponse.json();
+  expect(['fake', 'ollama']).toContain(mode.backend);
+  const real = mode.backend === 'ollama';
+  const word = 'scopedeploy' + Date.now();
+  const title = 'Synthetic scoped deployment ' + word;
+  const body =
+    'The Cedar trial retains its logs for seven days. Café 学習. ' + word;
+  const imported = await page.request.post(workspace + '/imports', {
+    headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() },
+    multipart: {
+      title,
+      file: {
+        name: 'scoped-proof.md',
+        mimeType: 'text/markdown',
+        buffer: Buffer.from(body),
+      },
+    },
+  });
+  expect(imported.status()).toBe(202);
+  const source = await imported.json();
+  try {
+    await expect
+      .poll(
+        async () => {
+          const row = await (
+            await page.request.get(workspace + '/sources/' + source.id)
+          ).json();
+          return row.semantic_ready;
+        },
+        { timeout: 90_000 },
+      )
+      .toBe(true);
+    await test.step('Choose source scope', async () => {
+      await page.getByLabel('Look for evidence in').selectOption('sources');
+    });
+    await page.getByLabel(title).check();
+    await page
+      .getByLabel('Your question', { exact: true })
+      .fill('How many days does the Cedar trial retain its logs?');
+    await page
+      .getByLabel(
+        real
+          ? 'I choose to generate a local AI draft'
+          : 'I choose to run the local deterministic test',
+      )
+      .check({ timeout: 10_000 });
+    await expect(
+      page.getByRole('button', {
+        name: real ? 'Generate draft' : 'Start test run',
+        exact: true,
+      }),
+    ).toBeEnabled({ timeout: 10_000 });
+    const response = page.waitForResponse(
+      (r) =>
+        r.request().method() === 'POST' &&
+        new URL(r.url()).pathname === workspace + '/answers',
+    );
+    await page
+      .getByRole('button', {
+        name: real ? 'Generate draft' : 'Start test run',
+        exact: true,
+      })
+      .click({ timeout: 10_000 });
+    const accepted = await (await response).json();
+    expect(accepted.retrieval.kind).toBe('sources');
+    expect(accepted.retrieval.source_ids).toEqual([source.id]);
+    expect(accepted.retrieval.effective_mode).toBe('hybrid');
+    expect(accepted.retrieval.embedding_profile_id).toMatch(/^[a-f0-9]{64}$/);
+    expect(
+      accepted.evidence.map((item: { target_id: string }) => item.target_id),
+    ).toEqual([source.id]);
+    await expect(page.locator('#run-heading')).toHaveText(
+      real ? 'Draft ready' : 'Insufficient evidence',
+      { timeout: 90_000 },
+    );
+    await expect(page.locator('.pinned-evidence blockquote')).toHaveText(body);
+    await expect(page.locator('.answer-result')).toContainText(
+      'Retrieval within 1 selected source',
+    );
+    const final = await (
+      await page.request.get(workspace + '/answers/' + accepted.id)
+    ).json();
+    expect(final.retrieval).toEqual(accepted.retrieval);
+    if (real) {
+      expect(final.input_tokens).toBeGreaterThan(0);
+      expect(final.used_units).toBe(final.input_tokens + final.output_tokens);
+      expect(
+        final.output.claims.some((claim: { text: string }) =>
+          /seven days|7 days/i.test(claim.text),
+        ),
+      ).toBe(true);
+    }
+    await page.reload();
+    await expect(page.locator('.answer-result')).toContainText(
+      'Retrieval within 1 selected source',
+    );
+    const current = await (
+      await page.request.get(workspace + '/sources/' + source.id)
+    ).json();
+    expect(
+      (
+        await page.request.delete(workspace + '/sources/' + source.id, {
+          headers: {
+            ...headers,
+            'If-Match': `"${current.current_revision_id}"`,
+          },
+        })
+      ).status(),
+    ).toBe(202);
+    const stale = await (
+      await page.request.get(workspace + '/answers/' + accepted.id)
+    ).json();
+    expect(stale.status).toBe('stale');
+    expect(stale.retrieval).toBeNull();
+    expect(stale.evidence).toEqual([]);
+  } finally {
+    const current = await page.request.get(
+      workspace + '/sources/' + source.id,
+      { timeout: 5000 },
+    );
+    if (current.status() === 200) {
+      const row = await current.json();
+      await page.request.delete(workspace + '/sources/' + source.id, {
+        headers: { ...headers, 'If-Match': `"${row.current_revision_id}"` },
+      });
+    }
+    await page.request.post('/api/v1/auth/logout', { headers });
+  }
+});

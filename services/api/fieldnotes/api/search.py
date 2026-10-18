@@ -9,7 +9,7 @@ from sqlalchemy.exc import DBAPIError
 
 from fieldnotes.config import Settings
 from fieldnotes.domain.access import DomainError, authorize
-from fieldnotes.domain.search import evidence, rank_search, search, validate_filters
+from fieldnotes.domain.search import RankedSearch, evidence, rank_search, search, validate_filters
 from fieldnotes.providers.embeddings import EmbeddingUnavailable, get_embedder
 from fieldnotes.retrieval.status import configured_profile, indexing_status, retry_failed
 
@@ -46,6 +46,52 @@ class RetryIndexInput(BaseModel):
     embedding_profile_id: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
+def retrieve(
+    engine: Engine, principal: str, workspace_id: str, payload: SearchInput, settings: Settings
+) -> RankedSearch | None:
+    """Speculative ranking; callers must reauthorize and resolve live evidence."""
+    vector = None
+    profile = None
+    reason = None
+    if payload.mode != "keyword" and payload.cursor is None:
+        # Authorize the requested scope before inference; no transaction or locks
+        # are held while the bounded local subprocess runs. Search reauthorizes.
+        with engine.begin() as conn:
+            authorize(conn, principal, workspace_id)
+            validate_filters(conn, workspace_id, payload.filters.model_dump())
+        try:
+            embedder = get_embedder(settings)
+            if embedder is None:
+                reason = "semantic_disabled"
+            else:
+                profile = embedder.profile_id
+                vector = embedder.embed([payload.query.strip()], query=True)[0]
+                if embedder.descriptor["provider"] == "deterministic-fake":
+                    reason = "deterministic_fake"
+        except EmbeddingUnavailable:
+            reason = "embedding_unavailable"
+    ranked = None
+    if payload.cursor is None:
+        with (
+            engine.connect().execution_options(isolation_level="REPEATABLE READ") as conn,
+            conn.begin(),
+        ):
+            conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+            ranked = rank_search(
+                conn,
+                principal,
+                workspace_id,
+                payload.query,
+                payload.filters.model_dump(),
+                payload.limit,
+                payload.mode,
+                profile,
+                vector,
+                reason,
+            )
+    return ranked
+
+
 def search_router(engine: Engine, actor: Callable[[Request], str], settings: Settings) -> APIRouter:
     router = APIRouter(prefix="/api/v1/workspaces/{workspace_id}")
     signer = URLSafeSerializer(settings.session_secret, salt="lexical-search-cursor-v1")
@@ -77,46 +123,8 @@ def search_router(engine: Engine, actor: Callable[[Request], str], settings: Set
     @router.post("/search")
     def find(request: Request, workspace_id: str, payload: SearchInput) -> Any:
         principal = actor(request)
-        vector = None
-        profile = None
-        reason = None
-        if payload.mode != "keyword" and payload.cursor is None:
-            # Authorize the requested scope before inference; no transaction or locks
-            # are held while the bounded local subprocess runs. Search reauthorizes.
-            with engine.begin() as conn:
-                authorize(conn, principal, workspace_id)
-                validate_filters(conn, workspace_id, payload.filters.model_dump())
-            try:
-                embedder = get_embedder(settings)
-                if embedder is None:
-                    reason = "semantic_disabled"
-                else:
-                    profile = embedder.profile_id
-                    vector = embedder.embed([payload.query.strip()], query=True)[0]
-                    if embedder.descriptor["provider"] == "deterministic-fake":
-                        reason = "deterministic_fake"
-            except EmbeddingUnavailable:
-                reason = "embedding_unavailable"
         try:
-            ranked = None
-            if payload.cursor is None:
-                with (
-                    engine.connect().execution_options(isolation_level="REPEATABLE READ") as conn,
-                    conn.begin(),
-                ):
-                    conn.exec_driver_sql("SET TRANSACTION READ ONLY")
-                    ranked = rank_search(
-                        conn,
-                        principal,
-                        workspace_id,
-                        payload.query,
-                        payload.filters.model_dump(),
-                        payload.limit,
-                        payload.mode,
-                        profile,
-                        vector,
-                        reason,
-                    )
+            ranked = retrieve(engine, principal, workspace_id, payload, settings)
             with engine.begin() as conn:
                 # A logout/expiry during ranking or inference must not publish a result.
                 if actor(request) != principal:

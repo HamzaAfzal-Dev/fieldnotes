@@ -6,6 +6,8 @@
     answerRunSchema,
     answerHistorySchema,
     searchPageSchema,
+    sourcesPageSchema,
+    type Source,
     type AnswerRun,
     type SearchHit,
   } from '#lib/api.ts';
@@ -22,6 +24,45 @@
   let hits = $state<SearchHit[]>([]);
   let selected = $state<string[]>([]);
   let consent = $state(false);
+  let scope = $state<'passages' | 'sources' | 'workspace'>('passages');
+  let sourceChoices = $state<Source[]>([]);
+  let sourceIds = $state<string[]>([]);
+  let sourceCursor = $state<string | null>(null);
+  let sourcesLoaded = $state(false);
+  let sourcesLoading = $state(false);
+  let sourcesError = $state('');
+  async function loadSources(more = false) {
+    if (sourcesLoading) return;
+    sourcesLoading = true;
+    sourcesError = '';
+    if (!more) {
+      sourceIds = [];
+      consent = false;
+    }
+    try {
+      const params = new URLSearchParams();
+      if (more && sourceCursor) params.set('cursor', sourceCursor);
+      const data = await api(
+        `/workspaces/${workspace}/sources?${params}`,
+        sourcesPageSchema,
+        { signal: controller.signal },
+      );
+      if (stopped) return;
+      sourceChoices = more ? [...sourceChoices, ...data.items] : data.items;
+      sourceCursor = data.next_cursor;
+      sourcesLoaded = true;
+    } catch {
+      if (!stopped)
+        sourcesError =
+          'Source choices could not be loaded. Retry to choose sources.';
+    } finally {
+      sourcesLoading = false;
+    }
+  }
+  function changeScope() {
+    consent = false;
+    if (scope === 'sources' && !sourcesLoaded) void loadSources();
+  }
   let searched = $state(false);
   let searching = $state(false);
   let submitting = $state(false);
@@ -50,6 +91,12 @@
   function message(e: unknown) {
     if (e instanceof ApiError) {
       const messages: Record<string, string> = {
+        search_temporarily_unavailable:
+          'Evidence search is busy. Your question is kept; retry this run.',
+        invalid_query:
+          'Use a nonblank, single-line question for source or workspace retrieval.',
+        answer_retrieval_changed:
+          'The evidence changed during retrieval. Retry to find current passages.',
         answer_provider_disabled:
           'Answer processing is disabled. Reading and search remain available.',
         answer_already_active:
@@ -160,17 +207,33 @@
   }
   async function start() {
     if (submitting) return;
+    if (!pendingRequest && scope !== 'passages' && question.length > 1000) {
+      error =
+        'Shorten the question to 1,000 characters for source or workspace retrieval.';
+      await tick();
+      document.getElementById('answer-error')?.focus();
+      return;
+    }
     if (!pendingRequest) {
       pendingRequest = {
         key: crypto.randomUUID(),
         body: JSON.stringify({
           question,
-          evidence: hits
-            .filter((hit) => selected.includes(hit.evidence_id))
-            .map(({ target_type, evidence_id }) => ({
-              target_type,
-              evidence_id,
-            })),
+          ...(scope === 'passages'
+            ? {
+                evidence: hits
+                  .filter((hit) => selected.includes(hit.evidence_id))
+                  .map(({ target_type, evidence_id }) => ({
+                    target_type,
+                    evidence_id,
+                  })),
+              }
+            : {
+                scope: {
+                  kind: scope,
+                  source_ids: scope === 'sources' ? sourceIds : [],
+                },
+              }),
           consent,
           provider_id: history?.provider_id,
         }),
@@ -255,8 +318,8 @@
       <span class="eyebrow">ASK FROM WHAT YOU SAVED</span>
       <h1>A question, with evidence.</h1>
       <p>
-        Choose exact passages before starting a run. Your authored notes stay
-        separate.
+        Choose passages, selected sources, or your workspace. Your authored
+        notes stay separate.
       </p>
     </div>
   </div>
@@ -305,59 +368,122 @@
     >{/if}
   <section aria-labelledby="choose-heading">
     <h2 id="choose-heading">1. Choose evidence</h2>
-    <form
-      onsubmit={(event) => {
-        event.preventDefault();
-        void find();
-      }}
-      class="passage-search"
+    <label for="answer-scope">Look for evidence in</label>
+    <select
+      id="answer-scope"
+      name="answer-scope"
+      bind:value={scope}
+      onchange={changeScope}
+      disabled={!!pendingRequest}
     >
-      <label for="passage-query">Find passages</label>
-      <div class="search-controls">
-        <input
-          id="passage-query"
-          name="passage-query"
-          bind:value={query}
-          required
-          maxlength="1000"
-          autocomplete="off"
-          disabled={!!pendingRequest}
-        /><button class="secondary" disabled={searching || !!pendingRequest}
-          >{searching ? 'Finding…' : 'Find evidence'}</button
+      <option value="passages">Passages I select</option>
+      <option value="sources">Selected sources</option>
+      <option value="workspace">My workspace · sources and notes</option>
+    </select>
+    {#if scope === 'sources'}
+      <p class="muted">
+        Choose up to twenty sources. Retrieval stays within this selection;
+        indexing may still be pending.
+      </p>
+      {#if sourcesError}<p role="alert">{sourcesError}</p>
+        <button
+          class="secondary"
+          onclick={() => loadSources()}
+          disabled={sourcesLoading || !!pendingRequest}
+          >Retry source choices</button
+        >{/if}
+      {#each sourceChoices as source (source.id)}
+        <label class="choice"
+          ><input
+            type="checkbox"
+            bind:group={sourceIds}
+            value={source.id}
+            onchange={() => {
+              consent = false;
+            }}
+            disabled={!!pendingRequest ||
+              (!sourceIds.includes(source.id) && sourceIds.length >= 20)}
+          />
+          <span>{source.title}<small>{source.state_label}</small></span></label
         >
-      </div>
-    </form>
-    <p class="muted" aria-live="polite">
-      {searchNotice ||
-        'Find wording or ideas in saved sources and notes, then choose up to eight passages.'}
-    </p>
-    {#if searched && !hits.length}<p>
-        No matching passages. Try a narrower phrase or index your saved material
-        first.
-      </p>{/if}
-    <div class="passages">
-      {#each hits as hit (hit.evidence_id)}
-        <article class="passage">
-          <label class="choice"
-            ><input
-              type="checkbox"
-              bind:group={selected}
-              value={hit.evidence_id}
-              disabled={!!pendingRequest ||
-                (!selected.includes(hit.evidence_id) && selected.length >= 8)}
-            /><span
-              ><strong>{hit.title}</strong><small
-                >{hit.origin === 'authored'
-                  ? 'Authored note'
-                  : 'Imported source'} · characters {hit.start_char}–{hit.end_char}</small
-              ></span
-            ></label
-          >
-          <p>{hit.excerpt}</p>
-          <a href={hit.evidence_url}>Inspect exact passage</a>
-        </article>
       {/each}
-    </div>
+      {#if sourcesLoading}<p role="status">Loading sources…</p>{/if}
+      {#if sourcesLoaded}<button
+          class="text-button"
+          onclick={() => loadSources()}
+          disabled={sourcesLoading || !!pendingRequest}
+          >Refresh source choices</button
+        >{/if}
+      {#if sourcesLoaded && !sourceChoices.length}<p>
+          No sources saved yet. <a href="/sources">Import a source</a> to use this
+          scope.
+        </p>{/if}
+      {#if sourceCursor}<button
+          class="secondary"
+          onclick={() => loadSources(true)}
+          disabled={sourcesLoading || !!pendingRequest}>More sources</button
+        >{/if}
+    {:else if scope === 'workspace'}
+      <p class="muted">
+        Find relevant passages across saved sources and authored notes. This
+        searches the current index; it does not read every document.
+      </p>
+    {/if}
+    {#if scope === 'passages'}
+      <form
+        onsubmit={(event) => {
+          event.preventDefault();
+          void find();
+        }}
+        class="passage-search"
+      >
+        <label for="passage-query">Find passages</label>
+        <div class="search-controls">
+          <input
+            id="passage-query"
+            name="passage-query"
+            bind:value={query}
+            required
+            maxlength="1000"
+            autocomplete="off"
+            disabled={!!pendingRequest}
+          /><button class="secondary" disabled={searching || !!pendingRequest}
+            >{searching ? 'Finding…' : 'Find evidence'}</button
+          >
+        </div>
+      </form>
+      <p class="muted" aria-live="polite">
+        {searchNotice ||
+          'Find wording or ideas in saved sources and notes, then choose up to eight passages.'}
+      </p>
+      {#if searched && !hits.length}<p>
+          No matching passages. Try a narrower phrase or index your saved
+          material first.
+        </p>{/if}
+      <div class="passages">
+        {#each hits as hit (hit.evidence_id)}
+          <article class="passage">
+            <label class="choice"
+              ><input
+                type="checkbox"
+                bind:group={selected}
+                value={hit.evidence_id}
+                disabled={!!pendingRequest ||
+                  (!selected.includes(hit.evidence_id) && selected.length >= 8)}
+              /><span
+                ><strong>{hit.title}</strong><small
+                  >{hit.origin === 'authored'
+                    ? 'Authored note'
+                    : 'Imported source'} · characters {hit.start_char}–{hit.end_char}</small
+                ></span
+              ></label
+            >
+            <p>{hit.excerpt}</p>
+            <a href={hit.evidence_url}>Inspect exact passage</a>
+          </article>
+        {/each}
+      </div>
+    {/if}
   </section>
   <section aria-labelledby="ask-heading">
     <h2 id="ask-heading">2. Ask within this evidence</h2>
@@ -372,14 +498,21 @@
         id="question"
         name="question"
         rows="4"
-        maxlength="4000"
+        maxlength={scope === 'passages' ? 4000 : 1000}
         required
         bind:value={question}
         disabled={!!pendingRequest}
         autocomplete="off"></textarea>
       <p class="muted">
-        {selected.length}/8 passages selected. Your question is saved only when
-        the server accepts the run.
+        {scope === 'passages'
+          ? `${selected.length}/8 passages selected.`
+          : scope === 'sources'
+            ? `${sourceIds.length}/20 sources selected.`
+            : 'Workspace scope selected.'}
+        {scope !== 'passages'
+          ? 'The question is also the search query (up to 1,000 characters). Up to eight whole passages are pinned within the context limit.'
+          : ''}
+        Your question is saved only when the server accepts the run.
       </p>
       <label class="choice"
         ><input
@@ -397,7 +530,10 @@
         class="primary"
         disabled={submitting ||
           (!pendingRequest &&
-            (!selected.length || !question.trim() || !consent)) ||
+            ((scope === 'passages' && !selected.length) ||
+              (scope === 'sources' && !sourceIds.length) ||
+              !question.trim() ||
+              !consent)) ||
           !history ||
           history.backend === 'off'}
         >{submitting
@@ -413,14 +549,37 @@
   {#if current}
     <section class="answer-result" aria-labelledby="run-heading">
       <span class="eyebrow"
-        >{current.is_fake
-          ? 'STORED TEST RUN · NO RESEARCH ANSWER'
-          : 'AI DRAFT · REVIEW CITED EVIDENCE'}</span
+        >{!current.is_fake && current.retrieval?.candidate_count === 0
+          ? 'RETRIEVAL RESULT · NO DRAFT GENERATED'
+          : current.is_fake
+            ? 'STORED TEST RUN · NO RESEARCH ANSWER'
+            : 'AI DRAFT · REVIEW CITED EVIDENCE'}</span
       >
       <h2 id="run-heading" aria-live="polite" tabindex="-1">
         {labels[current.status]}
       </h2>
       {#if current.question}<p class="run-question">{current.question}</p>{/if}
+      {#if current.retrieval}<div class="notice">
+          <strong
+            >{current.retrieval.kind === 'workspace'
+              ? 'Workspace retrieval'
+              : `Retrieval within ${current.retrieval.source_ids.length} selected source${current.retrieval.source_ids.length === 1 ? '' : 's'}`}</strong
+          >
+          <p>
+            {current.evidence.length} passages pinned from {current.retrieval
+              .candidate_count} ranked candidates.
+            {current.retrieval.degraded_reason === 'deterministic_fake'
+              ? 'Deterministic test ranking; this does not measure meaning-search quality.'
+              : current.retrieval.effective_mode === 'keyword'
+                ? 'Word matches only; meaning search was unavailable or not ready.'
+                : 'Wording and meaning retrieval.'}
+            {current.retrieval.limited
+              ? 'The candidate or context limit excluded some passages.'
+              : ''}
+            This bounded selection may miss relevant or conflicting evidence. Inspect
+            the passages below.
+          </p>
+        </div>{/if}
       {#if active}<p>
           The run is saved and {current.status}. Keep the worker running to
           process it.
@@ -514,6 +673,17 @@
 </div>
 
 <style>
+  select {
+    display: block;
+    max-width: 100%;
+    margin: 12px 0 20px;
+    padding: 10px;
+    background: var(--surface, #fbfbfa);
+    color: inherit;
+    border: 1px solid #deded7;
+    border-radius: 4px;
+    font: inherit;
+  }
   .answers-page {
     max-width: 1080px;
     margin: 0 auto;
@@ -638,6 +808,17 @@
     font-variant-numeric: tabular-nums;
   }
   @media (max-width: 760px) {
+    select {
+      display: block;
+      max-width: 100%;
+      margin: 12px 0 20px;
+      padding: 10px;
+      background: var(--surface, #fbfbfa);
+      color: inherit;
+      border: 1px solid #deded7;
+      border-radius: 4px;
+      font: inherit;
+    }
     .answers-page {
       padding: 28px 22px 50px;
     }

@@ -21,7 +21,7 @@ make local-deploy-setup # build and forward-migrate the existing separate local 
 make local-deploy      # chooses real generation when the matching setup profile exists
 ```
 
-Open **http://localhost:5183/answers**. Find passages, select evidence, enter a question, review the local-model notice and explicitly choose **Generate draft**. A stored draft has exact evidence links and a visible AI label. Inspect each claim; current validation does not establish semantic support.
+Open **http://localhost:5183/answers**. Choose exact passages, selected sources, or the workspace; enter a question and review the local-model notice and explicitly choose **Generate draft**. A stored draft has exact evidence links and a visible AI label. Inspect each claim; current validation does not establish semantic support.
 
 For ordinary development, run `make migrate`, then `FIELDNOTES_ANSWER_BACKEND=ollama make dev` with the generation service running. API and worker must share the backend and limits. Defaults keep generation off; `fake` remains available for deterministic local/test workflows. Model outage fails the run without blocking reading, editing or search. A model/profile change requires fresh consent and a new explicit run rather than automatic regeneration.
 
@@ -49,3 +49,11 @@ make local-deploy-check   # compiled browser workflow, including the actual work
 ```
 
 These are opt-in local checks. Ordinary `make check` uses synthetic HTTP/subprocess responses and deterministic providers. The [retained smoke observation](../evals/local-generation-smoke.json) is not a broad answer-quality benchmark. A separate [live lifecycle witness](../evals/local-generation-lifecycle.json) covers real in-flight cancellation, a stopped model service and content clearing after deletion. See [the M4 plan](12-implementation-plan.md#m4--evidence-backed-answers) for remaining work.
+
+## Source and workspace scope
+
+The evidence selector also offers selected imported sources or the workspace (sources and notes). Selected-source scope requires 1–20 accessible source IDs and excludes authored notes. Workspace scope uses only the current authorized workspace. Scoped questions are also search queries, limited to 1,000 characters and a nonblank single line; manual questions retain 4,000 characters. Changing scope or source selection clears consent.
+
+Hybrid retrieval reuses the existing local meaning model with keyword fallback. The run displays its effective mode, ranked candidate count, context/candidate-limit notice and exact pinned passages. It considers at most fifty candidates and passes up to eight whole passages within context bounds. This does not read all saved content or guarantee coverage of disagreements. Missing indexes and bounded retrieval can miss evidence. If no matches are found, the stored insufficient-evidence result uses no generation tokens; the accepted request still counts daily. Retrieval errors do not become no-match results.
+
+Exact request retries reopen the same stored packet without searching again. Later edits, replacements and index changes cannot retarget citations. Deleting contributing evidence, deleting any explicitly selected source, or revoking the requester invalidates and clears the stored run. See [ADR 0025](../decisions/0025-scoped-answer-retrieval.md). Repair/recovery, claim-support/disagreement/negative evaluation and final acceptance are the three remaining M4 delivery groups.

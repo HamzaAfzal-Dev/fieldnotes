@@ -11,7 +11,13 @@ from sqlalchemy import Connection, Engine, func, insert, or_, select, update
 from fieldnotes.config import Settings
 from fieldnotes.domain.access import DomainError
 from fieldnotes.domain.organization import lock_workspace
-from fieldnotes.domain.search import evidence
+from fieldnotes.domain.search import (
+    RETRIEVER,
+    RankedSearch,
+    evidence,
+    request_identity,
+    validate_filters,
+)
 from fieldnotes.persistence.schema import answer_runs as runs
 from fieldnotes.persistence.schema import now, uid
 from fieldnotes.providers import answer_process
@@ -23,6 +29,7 @@ from fieldnotes.providers.answers import (
     size,
     validate_output,
 )
+from fieldnotes.retrieval.semantic import RETRIEVER as SEMANTIC_RETRIEVER
 
 ACTIVE = ("queued", "running")
 
@@ -135,6 +142,7 @@ def view(conn: Connection, row: dict[str, Any]) -> dict[str, Any]:
             "output_tokens",
             "model_name",
             "model_digest",
+            "retrieval",
         ]
     } | {
         "is_fake": row["provider"] == "deterministic-fake-v1",
@@ -183,7 +191,31 @@ def usage(conn: Connection, workspace: str, config: Settings) -> dict[str, Any]:
     }
 
 
-def create(
+def scope_filters(scope: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "types": ["source"] if scope["kind"] == "sources" else ["source", "note"],
+        "source_ids": scope["source_ids"],
+        "collection_ids": [],
+        "tag_ids": [],
+    }
+
+
+def payload_identity(
+    question: str,
+    handles: list[dict[str, str]],
+    consent: bool,
+    expected_provider: str | None,
+    scope: dict[str, Any] | None,
+) -> str:
+    values: list[Any] = [question, handles, consent]
+    if expected_provider is not None:
+        values.append(expected_provider)
+    if scope is not None:
+        values.append(scope)
+    return hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()
+
+
+def replay(
     conn: Connection,
     actor: str,
     workspace: str,
@@ -191,16 +223,13 @@ def create(
     handles: list[dict[str, str]],
     consent: bool,
     key: str | None,
-    config: Settings,
-    expected_provider: str | None = None,
-) -> dict[str, Any]:
+    expected_provider: str | None,
+    scope: dict[str, Any] | None,
+) -> dict[str, Any] | None:
     lock_workspace(conn, actor, workspace)
     if not key or not key.strip():
         raise DomainError(400, "idempotency_key_required")
-    identity_input: list[Any] = [question, handles, consent]
-    if expected_provider is not None:
-        identity_input.append(expected_provider)
-    identity = hashlib.sha256(json.dumps(identity_input, sort_keys=True).encode()).hexdigest()
+    identity = payload_identity(question, handles, consent, expected_provider, scope)
     old = (
         conn.execute(
             select(runs).where(
@@ -214,6 +243,10 @@ def create(
         if old["payload_hash"] != identity:
             raise DomainError(409, "idempotency_conflict")
         return view(conn, dict(old))
+    return None
+
+
+def admit_provider(consent: bool, config: Settings, expected_provider: str | None) -> None:
     if not consent:
         raise DomainError(422, "answer_opt_in_required")
     if provider_id(config) is None:
@@ -222,14 +255,79 @@ def create(
         config.answer_backend == "ollama" or expected_provider is not None
     ) and expected_provider != provider_id(config):
         raise DomainError(409, "answer_provider_changed")
+
+
+def create(
+    conn: Connection,
+    actor: str,
+    workspace: str,
+    question: str,
+    handles: list[dict[str, str]],
+    consent: bool,
+    key: str | None,
+    config: Settings,
+    expected_provider: str | None = None,
+    scope: dict[str, Any] | None = None,
+    ranked: RankedSearch | None = None,
+) -> dict[str, Any]:
+    old = replay(conn, actor, workspace, question, handles, consent, key, expected_provider, scope)
+    if old is not None:
+        return old
+    admit_provider(consent, config, expected_provider)
+    identity = payload_identity(question, handles, consent, expected_provider, scope)
+    retrieval = None
+    if scope is not None:
+        filters = scope_filters(scope)
+        validate_filters(conn, workspace, filters)
+        if (
+            ranked is None
+            or ranked.workspace != workspace
+            or ranked.actor != actor
+            or ranked.fingerprint != request_identity(question, filters, 50, "hybrid")[1]
+        ):
+            raise DomainError(409, "answer_retrieval_changed")
+        handles = [
+            {"target_type": entry["target_type"], "evidence_id": entry["id"]}
+            for entry in ranked.entries[:50]
+        ]
+        retrieval = {
+            **scope,
+            "requested_mode": "hybrid",
+            "effective_mode": ranked.effective_mode,
+            "degraded_reason": ranked.degraded_reason,
+            "embedding_profile_id": ranked.profile,
+            "retriever_version": RETRIEVER
+            if ranked.effective_mode == "keyword"
+            else SEMANTIC_RETRIEVER,
+            "candidate_count": len(handles),
+            "limited": ranked.truncated or len(ranked.entries) > 50,
+        }
     if len({(r["target_type"], r["evidence_id"]) for r in handles}) != len(handles):
         raise DomainError(422, "duplicate_evidence")
-    refs, packet = [], []
-    for index, handle in enumerate(handles):
+    refs: list[dict[str, Any]] = []
+    packet: list[dict[str, Any]] = []
+    for handle in handles:
         if handle["target_type"] not in {"source", "note"}:
             raise DomainError(422, "invalid_evidence_type")
         kind = cast(Literal["source", "note"], handle["target_type"])
         item = evidence(conn, workspace, kind, handle["evidence_id"], active_only=True)
+        if scope is not None:
+            if scope["kind"] == "sources" and item["target_id"] not in scope["source_ids"]:
+                raise DomainError(404, "not_found")
+            trial = [
+                {"citation_id": f"E{index + 1}", **entry}
+                for index, entry in enumerate([*packet, item])
+            ]
+            too_large = sum(len(entry["text"]) for entry in trial) > 12_000
+            if config.answer_backend == "ollama":
+                too_large |= (
+                    local.input_bound(prompt(question, trial)) + config.answer_max_output_tokens
+                    > local.CONTEXT
+                )
+            if len(packet) >= 8 or too_large:
+                assert retrieval is not None
+                retrieval["limited"] = True
+                continue
         refs.append(
             {
                 key: item[key]
@@ -243,7 +341,7 @@ def create(
                 ]
             }
         )
-        packet.append({"citation_id": f"E{index + 1}", **item})
+        packet.append({"citation_id": f"E{len(packet) + 1}", **item})
     if sum(len(item["text"]) for item in packet) > 12_000:
         raise DomainError(422, "answer_context_too_large")
     if config.answer_backend == "ollama":
@@ -252,6 +350,10 @@ def create(
             raise DomainError(422, "answer_model_context_too_large")
     else:
         reservation = size(prompt(question, packet)) + OUTPUT_RESERVE
+    if handles and not packet:
+        raise DomainError(422, "answer_model_context_too_large")
+    if not packet:
+        reservation = 0
     current = usage(conn, workspace, config)
     if current["active_runs"]:
         raise DomainError(409, "answer_already_active")
@@ -270,7 +372,19 @@ def create(
             payload_hash=identity,
             question=question,
             evidence_refs=refs,
-            status="queued",
+            retrieval=retrieval,
+            status="queued" if packet else "insufficient_evidence",
+            completed_at=None if packet else now(),
+            output=None
+            if packet
+            else {
+                "status": "insufficient_evidence",
+                "claims": [],
+                "limitations": [
+                    "No matching indexed evidence was retrieved in the requested scope. "
+                    "This bounded search does not establish that the workspace contains no answer."
+                ],
+            },
             provider=provider_id(config),
             model_name=local.MODEL if config.answer_backend == "ollama" else None,
             model_digest=local.MODEL_DIGEST if config.answer_backend == "ollama" else None,

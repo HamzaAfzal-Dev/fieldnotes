@@ -18,7 +18,7 @@ Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The 
 
 ### Implemented in this slice
 
-- M4 answer workflow at `/answers`: find/select exact passages, opt into a durable run, inspect pinned evidence, reopen stored drafts and cancel work. Optional pinned local Qwen generation now produces AI-labeled drafts with measured token usage and bounded deadlines; deterministic tests remain available. Claim-support evaluation and final M4 acceptance remain open. See [ADR 0024](decisions/0024-local-qwen-generation.md).
+- M4 answer workflow at `/answers`: select exact passages or retrieve within selected sources/the workspace, opt into a durable run, inspect pinned evidence, reopen stored drafts and cancel work. Optional pinned local Qwen generation now produces AI-labeled drafts with measured token usage and bounded deadlines; deterministic tests remain available. Claim-support evaluation and final M4 acceptance remain open. See [ADR 0024](decisions/0024-local-qwen-generation.md).
 
 - UTF-8 `.txt`/`.md` and text-based `.pdf` import at `/sources`, private originals, bounded admission, lost-response idempotency, durable leased processing with cancellation/retry, immutable generation-pinned reader segments, safe original download, immediate deletion visibility removal and durable artifact cleanup. PDF extraction uses a restricted local container with page navigation and actionable encrypted/corrupt/OCR-required states. Background keyword indexing makes readable sources searchable. See [ADR 0009](decisions/0009-text-capture-and-reader.md) and [ADR 0010](decisions/0010-restricted-pdf-reader.md).
 
@@ -62,7 +62,7 @@ For the built local deployment, open **http://localhost:5183/library**. On an ex
 
 ### Optional local answer workflow
 
-The built deployment at **http://localhost:5183/answers** uses the pinned local Qwen model after explicit `make generation-setup`, with `make generation-serve` kept running in another terminal. Restart the API/worker after migration/setup. The model generates experimental drafts from selected passages; no content goes to a paid/external provider. Citation/quote checks do not establish claim support. See [local generation setup, limits and privacy](docs/21-local-generation.md).
+The built deployment at **http://localhost:5183/answers** uses the pinned local Qwen model after explicit `make generation-setup`, with `make generation-serve` kept running in another terminal. Restart the API/worker after migration/setup. The model generates experimental drafts from manually selected or automatically retrieved pinned passages; no content goes to a paid/external provider. Citation/quote checks do not establish claim support. See [local generation setup, limits and privacy](docs/21-local-generation.md).
 
 Default development keeps generation off. Use `FIELDNOTES_ANSWER_BACKEND=ollama make dev` for the installed local model or `FIELDNOTES_ANSWER_BACKEND=fake make dev` for the always-abstaining test workflow; API and worker must share the setting. Reading/search remain useful during model failure.
 

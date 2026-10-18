@@ -763,6 +763,7 @@ answer_runs = Table(
     Column("payload_hash", String(64), nullable=False),
     Column("question", Text, nullable=False),
     Column("evidence_refs", JSONB, nullable=False),
+    Column("retrieval", JSONB),
     Column("status", String, nullable=False),
     Column("provider", String, nullable=False),
     Column("prompt_version", String, nullable=False),

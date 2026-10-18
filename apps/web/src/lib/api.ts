@@ -354,6 +354,19 @@ export const answerRunSchema = z.object({
   model_name: z.string().nullable(),
   model_digest: z.string().nullable(),
   support_state: z.literal('not_evaluated'),
+  retrieval: z
+    .object({
+      kind: z.enum(['workspace', 'sources']),
+      source_ids: z.array(z.string()),
+      requested_mode: z.literal('hybrid'),
+      effective_mode: z.enum(['keyword', 'hybrid']),
+      degraded_reason: z.string().nullable(),
+      embedding_profile_id: z.string().nullable(),
+      retriever_version: z.string(),
+      candidate_count: z.number(),
+      limited: z.boolean(),
+    })
+    .nullable(),
   output: z
     .object({
       status: z.enum(['complete', 'insufficient_evidence']),

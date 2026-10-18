@@ -123,3 +123,7 @@ The user requested Codex perform the quality review and use this machine for dep
 ## Optional real local generation
 
 [ADR 0024](decisions/0024-local-qwen-generation.md) selects Ollama 0.40.4 and a pinned quantized Qwen3 1.7B manifest for experimental local drafts on this machine. It uses existing HTTPX/Pydantic and the durable worker, with cloud disabled, no tools, token accounting separate from fake bytes, model-bound consent, hard deadlines and lifecycle cancellation. Real usage is measured; unknown running work is conservatively charged without retry. No paid/external provider or production release is selected, and semantic support/M4 acceptance remain open.
+
+## Answer retrieval scope
+
+[ADR 0025](decisions/0025-scoped-answer-retrieval.md) adds selected-source and workspace retrieval alongside manual passages. It reuses scoped hybrid ranking, freezes bounded whole evidence passages at admission, labels fallback/limits and abstains without generation on no matches. Claim-support evaluation, bounded repair and final M4 acceptance remain open.
