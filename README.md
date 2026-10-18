@@ -18,7 +18,7 @@ Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The 
 
 ### Implemented in this slice
 
-- M4 answer workflow at `/answers`: select exact passages or retrieve within selected sources/the workspace, opt into a durable run, inspect pinned evidence, reopen stored drafts and cancel work. Optional pinned local Qwen generation now produces AI-labeled drafts with measured token usage and bounded deadlines; deterministic tests remain available. Claim-support evaluation and final M4 acceptance remain open. See [ADR 0024](decisions/0024-local-qwen-generation.md).
+- M4 answer workflow at `/answers`: select exact passages or retrieve within selected sources/the workspace, opt into a durable run, inspect pinned evidence, reopen stored drafts and cancel work. Optional pinned local Qwen generation now produces AI-labeled drafts with measured token usage and bounded deadlines; deterministic tests remain available. Optional one-shot repair and explicit recovery keep budgets, deadlines and evidence pins. Claim-support evaluation and final M4 acceptance remain open. See [ADR 0024](decisions/0024-local-qwen-generation.md).
 
 - UTF-8 `.txt`/`.md` and text-based `.pdf` import at `/sources`, private originals, bounded admission, lost-response idempotency, durable leased processing with cancellation/retry, immutable generation-pinned reader segments, safe original download, immediate deletion visibility removal and durable artifact cleanup. PDF extraction uses a restricted local container with page navigation and actionable encrypted/corrupt/OCR-required states. Background keyword indexing makes readable sources searchable. See [ADR 0009](decisions/0009-text-capture-and-reader.md) and [ADR 0010](decisions/0010-restricted-pdf-reader.md).
 

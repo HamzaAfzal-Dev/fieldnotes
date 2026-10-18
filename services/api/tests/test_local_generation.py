@@ -122,7 +122,6 @@ def test_real_adapter_pins_model_bounds_raw_context_and_sends_no_urls_or_tools(
         {"prompt_eval_count": 9000},
         {"eval_count": 769},
         {"eval_count": -1},
-        {"response": "invalid private output"},
     ],
 )
 def test_truncation_identity_thinking_or_bad_usage_is_rejected(
@@ -367,3 +366,32 @@ def test_wall_watchdog_kills_child_even_when_authorization_check_is_slow(monkeyp
     assert all(
         stream.closed for stream in (children[0].stdin, children[0].stdout) if stream is not None
     )
+
+
+def test_malformed_completed_json_preserves_verified_usage_without_rejected_text(
+    monkeypatch: Any,
+) -> None:
+    transport(monkeypatch, response(response="invalid private output"))
+    result = local.infer(packet(), 768)
+    assert result == {"output": None, "input_tokens": 120, "output_tokens": 40}
+    assert "private" not in json.dumps(result)
+
+
+def test_repair_inference_uses_remaining_absolute_deadline(monkeypatch: Any) -> None:
+    original = subprocess.Popen
+    children = []
+
+    def spawn(command: Any, **kwargs: Any) -> Any:
+        child = original([sys.executable, "-c", "import time; time.sleep(30)"], **kwargs)
+        children.append(child)
+        return child
+
+    monkeypatch.setattr(answer_process.subprocess, "Popen", spawn)
+    before = time.monotonic()
+    with pytest.raises(local.GenerationUnavailable):
+        answer_process.generate(packet(), Settings(), lambda: True, deadline=before + 0.3)
+    assert time.monotonic() - before < 3
+    assert len(children) == 1 and children[0].poll() is not None
+    with pytest.raises(local.GenerationUnavailable):
+        answer_process.generate(packet(), Settings(), lambda: True, deadline=before - 1)
+    assert len(children) == 1

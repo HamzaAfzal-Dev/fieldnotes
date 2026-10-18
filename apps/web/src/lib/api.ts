@@ -354,6 +354,11 @@ export const answerRunSchema = z.object({
   model_name: z.string().nullable(),
   model_digest: z.string().nullable(),
   support_state: z.literal('not_evaluated'),
+  allow_repair: z.boolean(),
+  attempts: z.number(),
+  repair_code: z.string().nullable(),
+  retry_of: z.string().nullable(),
+  can_recover: z.boolean(),
   retrieval: z
     .object({
       kind: z.enum(['workspace', 'sources']),

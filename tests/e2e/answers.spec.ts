@@ -6,7 +6,7 @@ const headers = { Origin: 'http://127.0.0.1:5181' };
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
 });
-function work(answers = false) {
+function work(answers = false, invalidFirst = false) {
   execFileSync(
     'uv',
     [
@@ -25,10 +25,15 @@ from fieldnotes.domain.deletions import cleanup_one
 from fieldnotes.ingestion.jobs import process_one as source_one
 from fieldnotes.providers.blobs import LocalBlobStore
 from pathlib import Path
+from fieldnotes.providers.answers import fake_generate
+calls=[]
+def controlled(packet):
+    calls.append(packet)
+    return {"status":"complete","claims":[{"text":"Rejected synthetic prose","evidence_ids":["E99"]}],"limitations":[]} if len(calls)==1 else fake_generate(packet)
 config=Settings(environment='test', database_url='postgresql+psycopg://fieldnotes:local-app-only@127.0.0.1:55432/fieldnotes_test', answer_backend='fake',blob_root=Path('.data/e2e-source-blobs'))
 engine=create_engine(config.database_url,hide_parameters=True)
 for attempt in range(100):
-    worked=process_one(engine,config,workspace='local-workspace') if ${answers ? 'True' : 'False'} else index_one(engine,'note','local-workspace')
+    worked=process_one(engine,config,generate=controlled if ${invalidFirst ? 'True' : 'False'} else None,workspace='local-workspace') if ${answers ? 'True' : 'False'} else index_one(engine,'note','local-workspace')
     if not ${answers ? 'True' : 'False'}:
         worked=source_one(engine,LocalBlobStore(config.blob_root),config,'local-workspace') or worked
         worked=index_one(engine,'source','local-workspace') or worked
@@ -228,6 +233,10 @@ test('provider changes require fresh consent before creating a run', async ({
   await expect(
     page.getByRole('button', { name: 'Generate draft', exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByLabel('I choose to generate a local AI draft'),
+  ).not.toBeChecked();
+  await page.getByLabel('I choose to generate a local AI draft').check();
   await page
     .getByRole('button', { name: 'Generate draft', exact: true })
     .click();
@@ -347,6 +356,116 @@ test('source selection excludes matching notes and empty scope results never cal
   await expect(page.locator('.pinned-evidence')).toHaveCount(0);
   await page.request.delete(workspace + '/sources/' + source.id, {
     headers: { ...headers, 'If-Match': `"${source.current_revision_id}"` },
+  });
+  work();
+});
+
+test('opted-in invalid response gets one bounded repair and visible attempt accounting', async ({
+  page,
+}, testInfo) => {
+  const { note } = await prepare(page);
+  await page.getByLabel('Allow one repair if output validation fails.').check();
+  await page
+    .getByRole('button', { name: 'Start test run', exact: true })
+    .click();
+  await expect(page.locator('#run-heading')).toHaveText('Queued');
+  work(true, true);
+  await page.getByRole('button', { name: 'Refresh run', exact: true }).click();
+  await expect(page.locator('#run-heading')).toHaveText(
+    'Insufficient evidence',
+  );
+  await expect(page.locator('.answer-result')).toContainText(
+    'One response repair was attempted',
+  );
+  await expect(page.locator('.answer-result')).toContainText(
+    'Recorded provider attempts: 2 · maximum 2',
+  );
+  await expect(page.locator('.answer-result')).not.toContainText(
+    'Rejected synthetic prose',
+  );
+  await page.setViewportSize({ width: 320, height: 780 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  await page.evaluate(() => {
+    (document.activeElement as HTMLElement)?.blur();
+    window.scrollTo(0, 0);
+  });
+  await page.screenshot({
+    path: testInfo.outputPath('bounded-repair-mobile.png'),
+    fullPage: true,
+  });
+  await page.request.delete(workspace + '/notes/' + note.id, {
+    headers: { ...headers, 'If-Match': `"${note.revision_id}"` },
+  });
+  work();
+});
+
+test('explicit recovery keeps its key after a lost response and cannot chain another recovery', async ({
+  page,
+}) => {
+  const { note } = await prepare(page);
+  await page
+    .getByRole('button', { name: 'Start test run', exact: true })
+    .click();
+  await expect(page.locator('#run-heading')).toHaveText('Queued');
+  const before = await (await page.request.get(workspace + '/answers')).json();
+  const original = before.items[0].id;
+  await page.getByRole('button', { name: 'Cancel run', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Recover this run' }),
+  ).toBeVisible();
+  await page.getByLabel('I choose a new deterministic test run').check();
+  const requests: string[] = [];
+  await page.route('**/answers/' + original + '/retry', async (route) => {
+    requests.push(route.request().headers()['idempotency-key']);
+    if (requests.length === 1) {
+      await route.fetch();
+      await route.abort();
+    } else await route.continue();
+  });
+  await page
+    .getByRole('button', { name: 'Start recovery run', exact: true })
+    .click();
+  await expect(
+    page.getByRole('button', { name: 'Retry same recovery' }),
+  ).toBeVisible();
+  await expect(
+    page.getByLabel('Your question', { exact: true }),
+  ).toBeDisabled();
+  await page.getByRole('button', { name: 'Retry same recovery' }).click();
+  await expect(page.locator('#run-heading')).toHaveText('Queued');
+  expect(requests).toHaveLength(2);
+  expect(requests[0]).toBe(requests[1]);
+  const after = await (await page.request.get(workspace + '/answers')).json();
+  expect(after.daily_requests).toBe(before.daily_requests + 1);
+  const run = await (
+    await page.request.get(workspace + '/answers/' + after.items[0].id)
+  ).json();
+  expect(run.retry_of).toBe(original);
+  work(true);
+  await page.getByRole('button', { name: 'Refresh run', exact: true }).click();
+  await expect(page.locator('#run-heading')).toHaveText(
+    'Insufficient evidence',
+  );
+  await page.reload();
+  await expect(page.locator('.answer-result')).toContainText(
+    'Recovery run using the original question',
+  );
+  await expect(
+    page.getByRole('heading', { name: 'Recover this run' }),
+  ).toHaveCount(0);
+  await page.request.delete(workspace + '/notes/' + note.id, {
+    headers: { ...headers, 'If-Match': `"${note.revision_id}"` },
   });
   work();
 });

@@ -1,0 +1,27 @@
+{
+  "schema_version": "fieldnotes.local-repair-smoke.v1",
+  "model": "qwen3:1.7b",
+  "model_digest": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+  "runtime": "0.40.4",
+  "fixture_sha256": "bf5d16c66b448e10b5b41320fc40667aad7aabd0c4ab632240036624a03f6544",
+  "provider_attempts": 2,
+  "calls": [
+    {
+      "input_tokens": 417,
+      "output_tokens": 86
+    },
+    {
+      "input_tokens": 476,
+      "output_tokens": 83
+    }
+  ],
+  "status_before_deletion": "complete",
+  "used_tokens": 1062,
+  "reserved_tokens_at_admission": 5523,
+  "seconds": 10.5,
+  "deletion_erasure": "passed",
+  "evidence_pin": "passed",
+  "citation_and_quote_validation": "passed",
+  "support_state": "not_evaluated",
+  "limitations": "Two actual local inference calls through the durable worker and PostgreSQL. The harness replaced the first completed real response with a controlled invalid citation to exercise repair. Not a naturally observed model failure or semantic support benchmark. No prompts, outputs or private session data retained."
+}

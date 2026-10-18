@@ -16,7 +16,7 @@ from typing import Any
 
 import httpx
 
-from fieldnotes.providers.answers import POLICY, AnswerOutput
+from fieldnotes.providers.answers import POLICY, REPAIR_CODE, REPAIR_POLICY, AnswerOutput
 
 ROOT = Path(__file__).resolve().parents[4]
 MODEL_ROOT = ROOT / ".data/generation-models"
@@ -56,6 +56,8 @@ def raw_prompt(packet: dict[str, Any]) -> str:
         "exact_quote must be a verbatim substring of a cited passage, or null.\n"
         + encoded(AnswerOutput.model_json_schema())
     )
+    if packet.get("repair") == REPAIR_CODE:
+        system += "\n" + REPAIR_POLICY
     return (
         "<|im_start|>system\n"
         + system
@@ -73,7 +75,9 @@ def input_bound(packet: dict[str, Any]) -> int:
 
 def profile(max_output: int, timeout: int) -> str:
     digest = hashlib.sha256(
-        encoded([MODEL_DIGEST, RUNTIME_VERSION, VERSION, CONTEXT, max_output, timeout]).encode()
+        encoded(
+            [MODEL_DIGEST, RUNTIME_VERSION, VERSION, CONTEXT, max_output, timeout, REPAIR_POLICY]
+        ).encode()
     ).hexdigest()
     return "ollama-" + RUNTIME_VERSION + "-qwen3-1.7b-" + digest[:24]
 
@@ -138,7 +142,10 @@ def infer(packet: dict[str, Any], maximum: int) -> dict[str, Any]:
         or not 0 < output_tokens <= maximum
     ):
         raise GenerationUnavailable("Incomplete output or invalid usage")
-    output = json.loads(raw["response"])
+    try:
+        output = json.loads(raw["response"])
+    except (ValueError, TypeError):
+        output = None  # Preserve verified usage; never forward rejected prose to repair.
     return {"output": output, "input_tokens": input_tokens, "output_tokens": output_tokens}
 
 

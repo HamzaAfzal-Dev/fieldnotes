@@ -341,3 +341,141 @@ test('built source-scope run retrieves through the real index and durable worker
     await page.request.post('/api/v1/auth/logout', { headers });
   }
 });
+
+test('built recovery creates one real run from the original pinned evidence', async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await page.goto('/answers');
+  await page.getByRole('button', { name: 'Open local workspace' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'A question, with evidence.' }),
+  ).toBeVisible();
+  const providerResponse = await page.request.get(workspace + '/answers');
+  expect(providerResponse.status()).toBe(200);
+  const provider = await providerResponse.json();
+  expect(['fake', 'ollama']).toContain(provider.backend);
+  const real = provider.backend === 'ollama';
+  const word = 'recoverydeploy' + Date.now();
+  const body = 'The Cedar trial retains its logs for seven days. ' + word;
+  const created = await page.request.post(workspace + '/notes', {
+    headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() },
+    data: { title: 'Synthetic recovery ' + word, markdown_body: body },
+  });
+  expect(created.status()).toBe(201);
+  const note = await created.json();
+  try {
+    await expect
+      .poll(
+        async () => {
+          const result = await page.request.post(workspace + '/search', {
+            headers,
+            data: { query: word },
+          });
+          return (await result.json()).items.some(
+            (item: { target_id: string }) => item.target_id === note.id,
+          );
+        },
+        { timeout: 30_000 },
+      )
+      .toBe(true);
+    const result = await (
+      await page.request.post(workspace + '/search', {
+        headers,
+        data: { query: word },
+      })
+    ).json();
+    const hit = result.items.find(
+      (item: { target_id: string }) => item.target_id === note.id,
+    );
+    const accepted = await page.request.post(workspace + '/answers', {
+      headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() },
+      data: {
+        question: 'How many days does the Cedar trial retain its logs?',
+        evidence: [
+          { target_type: hit.target_type, evidence_id: hit.evidence_id },
+        ],
+        consent: true,
+        provider_id: provider.provider_id,
+      },
+    });
+    expect(accepted.status()).toBe(202);
+    const original = await accepted.json();
+    const cancelled = await page.request.post(
+      workspace + '/answers/' + original.id + '/cancel',
+      { headers },
+    );
+    expect(cancelled.status()).toBe(200);
+    expect((await cancelled.json()).status).toBe('cancelled');
+    await page.reload();
+    await expect(
+      page.getByRole('heading', { name: 'Recover this run' }),
+    ).toBeVisible();
+    await page
+      .getByLabel(
+        real
+          ? 'I choose a new local AI run'
+          : 'I choose a new deterministic test run',
+      )
+      .check();
+    const response = page.waitForResponse(
+      (r) =>
+        r.request().method() === 'POST' &&
+        new URL(r.url()).pathname.endsWith('/' + original.id + '/retry'),
+    );
+    await page
+      .getByRole('button', { name: 'Start recovery run', exact: true })
+      .click();
+    const child = await (await response).json();
+    expect(child.retry_of).toBe(original.id);
+    expect(child.evidence[0].evidence_id).toBe(
+      original.evidence[0].evidence_id,
+    );
+    await expect(page.locator('#run-heading')).toHaveText(
+      real ? 'Draft ready' : 'Insufficient evidence',
+      { timeout: 90_000 },
+    );
+    await expect(page.locator('.pinned-evidence blockquote')).toHaveText(body);
+    await expect(page.locator('.answer-result')).toContainText(
+      'Recovery run using the original question',
+    );
+    const final = await (
+      await page.request.get(workspace + '/answers/' + child.id)
+    ).json();
+    expect(final.attempts).toBe(1);
+    expect(final.can_recover).toBe(false);
+    if (real)
+      expect(final.used_units).toBe(final.input_tokens + final.output_tokens);
+    expect(
+      (
+        await (
+          await page.request.get(workspace + '/answers/' + original.id)
+        ).json()
+      ).can_recover,
+    ).toBe(false);
+    expect(
+      (
+        await page.request.delete(workspace + '/notes/' + note.id, {
+          headers: { ...headers, 'If-Match': `"${note.revision_id}"` },
+        })
+      ).status(),
+    ).toBe(202);
+    const stale = await (
+      await page.request.get(workspace + '/answers/' + child.id)
+    ).json();
+    expect(stale.status).toBe('stale');
+    expect(stale.output).toBeNull();
+    expect(stale.evidence).toEqual([]);
+  } finally {
+    const current = await page.request.get(workspace + '/notes/' + note.id, {
+      timeout: 5000,
+    });
+    if (current.status() === 200) {
+      const row = await current.json();
+      await page.request.delete(workspace + '/notes/' + note.id, {
+        headers: { ...headers, 'If-Match': `"${row.revision_id}"` },
+      });
+    }
+    await page.request.post('/api/v1/auth/logout', { headers });
+  }
+});

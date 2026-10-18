@@ -42,6 +42,7 @@ class AnswerInput(BaseModel):
     evidence: list[EvidenceHandle] = Field(default_factory=list, max_length=8)
     scope: AnswerScope | None = None
     consent: bool = Field(strict=True)
+    allow_repair: bool = Field(default=False, strict=True)
     provider_id: str | None = Field(default=None, min_length=1, max_length=100)
 
     @model_validator(mode="after")
@@ -51,6 +52,13 @@ class AnswerInput(BaseModel):
         if self.scope is not None and len(self.question) > 1000:
             raise ValueError("Scoped questions are limited to 1000 characters")
         return self
+
+
+class RecoveryInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    consent: bool = Field(strict=True)
+    allow_repair: bool = Field(default=False, strict=True)
+    provider_id: str | None = Field(default=None, min_length=1, max_length=100)
 
 
 def answers_router(engine: Engine, actor: Callable[[Request], str], config: Settings) -> APIRouter:
@@ -108,6 +116,7 @@ def answers_router(engine: Engine, actor: Callable[[Request], str], config: Sett
                     idempotency_key,
                     payload.provider_id,
                     scope,
+                    payload.allow_repair,
                 )
                 if old is not None:
                     return old
@@ -144,12 +153,36 @@ def answers_router(engine: Engine, actor: Callable[[Request], str], config: Sett
                 expected_provider=payload.provider_id,
                 scope=scope,
                 ranked=ranked,
+                allow_repair=payload.allow_repair,
             )
 
     @router.get("/{run_id}")
     def status(request: Request, workspace_id: str, run_id: str) -> Any:
         with engine.begin() as conn:
             return answers.read(conn, actor(request), workspace_id, run_id)
+
+    @router.post("/{run_id}/retry", status_code=202)
+    def recover(
+        request: Request,
+        workspace_id: str,
+        run_id: str,
+        payload: RecoveryInput,
+        idempotency_key: Annotated[str | None, Header(max_length=100)] = None,
+    ) -> Any:
+        with engine.begin() as conn:
+            return answers.create(
+                conn,
+                actor(request),
+                workspace_id,
+                "",
+                [],
+                payload.consent,
+                idempotency_key,
+                config,
+                expected_provider=payload.provider_id,
+                allow_repair=payload.allow_repair,
+                retry_of=run_id,
+            )
 
     @router.post("/{run_id}/cancel")
     def cancel(request: Request, workspace_id: str, run_id: str) -> Any:

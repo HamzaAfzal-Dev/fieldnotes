@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import time
 from collections.abc import Callable
 from datetime import timedelta
 from typing import Any, Literal, cast
@@ -24,8 +25,10 @@ from fieldnotes.providers import answer_process
 from fieldnotes.providers import ollama_answers as local
 from fieldnotes.providers.answers import (
     PROMPT_VERSION,
+    REPAIR_CODE,
     fake_generate,
     prompt,
+    repair_prompt,
     size,
     validate_output,
 )
@@ -87,9 +90,10 @@ def terminal(
     used: int | None = None,
     tokens: tuple[int, int] | None = None,
 ) -> None:
-    # Ambiguous running failures/cancellations consume the full reservation. Queued
-    # cancellation releases bytes, while every accepted request still counts daily.
-    charge = row["used_units"] + (row["reserved_units"] if row["status"] == "running" else 0)
+    # Charge only possibly started calls; release the unattempted repair allocation.
+    # Queued cancellation uses no units, but each accepted request counts daily.
+    pending = row["reserved_units"] - (row["repair_reserve"] if row["attempts"] <= 1 else 0)
+    charge = row["used_units"] + (pending if row["status"] == "running" else 0)
     conn.execute(
         update(runs)
         .where(runs.c.workspace_id == row["workspace_id"], runs.c.id == row["id"])
@@ -98,6 +102,7 @@ def terminal(
             output=output,
             error_code=error,
             reserved_units=0,
+            repair_reserve=0,
             used_units=charge if used is None else used,
             lease_token=None,
             lease_until=None,
@@ -143,14 +148,30 @@ def view(conn: Connection, row: dict[str, Any]) -> dict[str, Any]:
             "model_name",
             "model_digest",
             "retrieval",
+            "allow_repair",
+            "attempts",
+            "repair_code",
+            "retry_of",
         ]
     } | {
         "is_fake": row["provider"] == "deterministic-fake-v1",
         "usage_estimated": row["usage_unit"] == "tokens"
         and row["used_units"] > 0
-        and row["input_tokens"] is None,
+        and (
+            row["input_tokens"] is None
+            or row["used_units"] != row["input_tokens"] + row["output_tokens"]
+        ),
         "support_state": "not_evaluated",
         "evidence": packet,
+        "can_recover": row["status"] in {"failed", "cancelled"}
+        and row["retry_of"] is None
+        and not conn.scalar(
+            select(runs.c.id).where(
+                runs.c.workspace_id == row["workspace_id"],
+                runs.c.actor_id == row["actor_id"],
+                runs.c.retry_of == row["id"],
+            )
+        ),
     }
 
 
@@ -206,8 +227,16 @@ def payload_identity(
     consent: bool,
     expected_provider: str | None,
     scope: dict[str, Any] | None,
+    allow_repair: bool = False,
+    retry_of: str | None = None,
 ) -> str:
+    if retry_of is not None:
+        return hashlib.sha256(
+            json.dumps(["recovery", retry_of, consent, expected_provider, allow_repair]).encode()
+        ).hexdigest()
     values: list[Any] = [question, handles, consent]
+    if allow_repair:
+        values.append({"allow_repair": True})
     if expected_provider is not None:
         values.append(expected_provider)
     if scope is not None:
@@ -225,11 +254,15 @@ def replay(
     key: str | None,
     expected_provider: str | None,
     scope: dict[str, Any] | None,
+    allow_repair: bool = False,
+    retry_of: str | None = None,
 ) -> dict[str, Any] | None:
     lock_workspace(conn, actor, workspace)
     if not key or not key.strip():
         raise DomainError(400, "idempotency_key_required")
-    identity = payload_identity(question, handles, consent, expected_provider, scope)
+    identity = payload_identity(
+        question, handles, consent, expected_provider, scope, allow_repair, retry_of
+    )
     old = (
         conn.execute(
             select(runs).where(
@@ -257,6 +290,21 @@ def admit_provider(consent: bool, config: Settings, expected_provider: str | Non
         raise DomainError(409, "answer_provider_changed")
 
 
+def call_reservation(packet: dict[str, Any], config: Settings) -> int:
+    if config.answer_backend == "ollama":
+        amount = local.input_bound(packet) + config.answer_max_output_tokens
+        if amount > local.CONTEXT:
+            raise DomainError(422, "answer_model_context_too_large")
+        return amount
+    return size(packet) + OUTPUT_RESERVE
+
+
+def reserve(packet: dict[str, Any], config: Settings, allow_repair: bool) -> int:
+    return call_reservation(packet, config) + (
+        call_reservation(repair_prompt(packet), config) if allow_repair else 0
+    )
+
+
 def create(
     conn: Connection,
     actor: str,
@@ -269,12 +317,28 @@ def create(
     expected_provider: str | None = None,
     scope: dict[str, Any] | None = None,
     ranked: RankedSearch | None = None,
+    allow_repair: bool = False,
+    retry_of: str | None = None,
 ) -> dict[str, Any]:
-    old = replay(conn, actor, workspace, question, handles, consent, key, expected_provider, scope)
+    old = replay(
+        conn,
+        actor,
+        workspace,
+        question,
+        handles,
+        consent,
+        key,
+        expected_provider,
+        scope,
+        allow_repair,
+        retry_of,
+    )
     if old is not None:
         return old
     admit_provider(consent, config, expected_provider)
-    identity = payload_identity(question, handles, consent, expected_provider, scope)
+    identity = payload_identity(
+        question, handles, consent, expected_provider, scope, allow_repair, retry_of
+    )
     retrieval = None
     if scope is not None:
         filters = scope_filters(scope)
@@ -304,52 +368,74 @@ def create(
         }
     if len({(r["target_type"], r["evidence_id"]) for r in handles}) != len(handles):
         raise DomainError(422, "duplicate_evidence")
-    refs: list[dict[str, Any]] = []
-    packet: list[dict[str, Any]] = []
-    for handle in handles:
-        if handle["target_type"] not in {"source", "note"}:
-            raise DomainError(422, "invalid_evidence_type")
-        kind = cast(Literal["source", "note"], handle["target_type"])
-        item = evidence(conn, workspace, kind, handle["evidence_id"], active_only=True)
-        if scope is not None:
-            if scope["kind"] == "sources" and item["target_id"] not in scope["source_ids"]:
-                raise DomainError(404, "not_found")
-            trial = [
-                {"citation_id": f"E{index + 1}", **entry}
-                for index, entry in enumerate([*packet, item])
-            ]
-            too_large = sum(len(entry["text"]) for entry in trial) > 12_000
-            if config.answer_backend == "ollama":
-                too_large |= (
-                    local.input_bound(prompt(question, trial)) + config.answer_max_output_tokens
-                    > local.CONTEXT
-                )
-            if len(packet) >= 8 or too_large:
-                assert retrieval is not None
-                retrieval["limited"] = True
-                continue
-        refs.append(
-            {
-                key: item[key]
-                for key in [
-                    "target_type",
-                    "evidence_id",
-                    "target_id",
-                    "revision_id",
-                    "generation_id",
-                    "text_sha256",
+    refs: list[dict[str, Any]]
+    packet: list[dict[str, Any]]
+    if retry_of is not None:
+        parent = row_for(conn, workspace, actor, retry_of)
+        if parent["status"] not in {"failed", "cancelled"} or parent["retry_of"] is not None:
+            raise DomainError(409, "answer_recovery_unavailable")
+        if conn.scalar(
+            select(runs.c.id).where(
+                runs.c.workspace_id == workspace,
+                runs.c.actor_id == actor,
+                runs.c.retry_of == retry_of,
+            )
+        ):
+            raise DomainError(409, "answer_recovery_exists")
+        question = parent["question"]
+        refs = parent["evidence_refs"]
+        packet = resolve(conn, workspace, refs)
+        if not packet:
+            raise DomainError(409, "answer_recovery_unavailable")
+        retrieval = parent["retrieval"]
+        if retrieval is not None:
+            validate_filters(conn, workspace, scope_filters(retrieval))
+    else:
+        refs = []
+        packet = []
+        for handle in handles:
+            if handle["target_type"] not in {"source", "note"}:
+                raise DomainError(422, "invalid_evidence_type")
+            kind = cast(Literal["source", "note"], handle["target_type"])
+            item = evidence(conn, workspace, kind, handle["evidence_id"], active_only=True)
+            if scope is not None:
+                if scope["kind"] == "sources" and item["target_id"] not in scope["source_ids"]:
+                    raise DomainError(404, "not_found")
+                trial = [
+                    {"citation_id": f"E{index + 1}", **entry}
+                    for index, entry in enumerate([*packet, item])
                 ]
-            }
-        )
-        packet.append({"citation_id": f"E{len(packet) + 1}", **item})
+                too_large = sum(len(entry["text"]) for entry in trial) > 12_000
+                if config.answer_backend == "ollama":
+                    too_large |= any(
+                        local.input_bound(value) + config.answer_max_output_tokens > local.CONTEXT
+                        for value in (
+                            [prompt(question, trial), repair_prompt(prompt(question, trial))]
+                            if allow_repair
+                            else [prompt(question, trial)]
+                        )
+                    )
+                if len(packet) >= 8 or too_large:
+                    assert retrieval is not None
+                    retrieval["limited"] = True
+                    continue
+            refs.append(
+                {
+                    key: item[key]
+                    for key in [
+                        "target_type",
+                        "evidence_id",
+                        "target_id",
+                        "revision_id",
+                        "generation_id",
+                        "text_sha256",
+                    ]
+                }
+            )
+            packet.append({"citation_id": f"E{len(packet) + 1}", **item})
     if sum(len(item["text"]) for item in packet) > 12_000:
         raise DomainError(422, "answer_context_too_large")
-    if config.answer_backend == "ollama":
-        reservation = local.input_bound(prompt(question, packet)) + config.answer_max_output_tokens
-        if reservation > local.CONTEXT:
-            raise DomainError(422, "answer_model_context_too_large")
-    else:
-        reservation = size(prompt(question, packet)) + OUTPUT_RESERVE
+    reservation = reserve(prompt(question, packet), config, allow_repair)
     if handles and not packet:
         raise DomainError(422, "answer_model_context_too_large")
     if not packet:
@@ -373,6 +459,11 @@ def create(
             question=question,
             evidence_refs=refs,
             retrieval=retrieval,
+            allow_repair=allow_repair,
+            repair_reserve=call_reservation(repair_prompt(prompt(question, packet)), config)
+            if packet and allow_repair
+            else 0,
+            retry_of=retry_of,
             status="queued" if packet else "insufficient_evidence",
             completed_at=None if packet else now(),
             output=None
@@ -462,11 +553,24 @@ def process_one(
         except DomainError:
             redact(conn, row)
             return True
+        try:
+            required = reserve(packet, config, row["allow_repair"])
+        except DomainError:
+            terminal(conn, row, "failed", "answer_context_changed")
+            return True
+        if required > row["reserved_units"]:
+            terminal(conn, row, "failed", "answer_context_changed")
+            return True
         token = uid()
         conn.execute(
             update(runs)
             .where(runs.c.workspace_id == space, runs.c.id == run_id)
-            .values(status="running", lease_token=token, lease_until=now() + timedelta(seconds=120))
+            .values(
+                status="running",
+                attempts=1,
+                lease_token=token,
+                lease_until=now() + timedelta(seconds=120),
+            )
         )
     # No transaction, workspace lock or database authority is held by the provider.
     output, error = None, None
@@ -487,29 +591,92 @@ def process_one(
                 )
             )
 
-    try:
-        if row["usage_unit"] == "tokens":
-            result = answer_process.generate(packet, config, active)
-            incoming, outgoing = result["input_tokens"], result["output_tokens"]
-            if (
-                type(incoming) is not int
-                or type(outgoing) is not int
-                or not 0 < incoming <= local.input_bound(packet)
-                or not 0 < outgoing <= config.answer_max_output_tokens
-            ):
-                raise ValueError("Invalid token usage")
-            tokens = (incoming, outgoing)
-            measured = incoming + outgoing
-            output = validate_output(result["output"], packet)
-        else:
-            output = validate_output((generate or fake_generate)(packet), packet)
-            measured = size(packet) + size(output)
-        if measured > row["reserved_units"]:
-            raise ValueError("Answer exceeded reservation")
-    except answer_process.GenerationCancelled:
-        error = "answer_cancelled"
-    except Exception:
-        error = "answer_output_invalid_or_unavailable"  # Never log provider/private output.
+    deadline = time.monotonic() + config.answer_timeout_seconds
+    current_packet = packet
+    spent = 0
+    input_total, output_total = 0, 0
+    for attempt in range(2 if row["allow_repair"] else 1):
+        measured = None
+        try:
+            if row["usage_unit"] == "tokens":
+                result = (
+                    answer_process.generate(current_packet, config, active)
+                    if attempt == 0
+                    else answer_process.generate(current_packet, config, active, deadline=deadline)
+                )
+                incoming, outgoing = result["input_tokens"], result["output_tokens"]
+                if (
+                    type(incoming) is not int
+                    or type(outgoing) is not int
+                    or not 0 < incoming <= local.input_bound(current_packet)
+                    or not 0 < outgoing <= config.answer_max_output_tokens
+                ):
+                    raise ValueError("Invalid token usage")
+                input_total += incoming
+                output_total += outgoing
+                tokens = (input_total, output_total)
+                cost = incoming + outgoing
+                raw = result["output"]
+            else:
+                raw = (generate or fake_generate)(current_packet)
+                cost = size(current_packet) + size(raw)
+            if cost > call_reservation(current_packet, config):
+                raise ValueError("Answer exceeded reservation")
+            spent += cost
+            measured = spent
+            if time.monotonic() >= deadline:
+                raise local.GenerationUnavailable("Run deadline expired")
+            try:
+                output = validate_output(raw, current_packet)
+            except (ValueError, TypeError):
+                # Repair only a completed, bounded response with verified usage.
+                # Rejected prose is never persisted, logged or sent back to a model.
+                raw = None
+                if attempt or not row["allow_repair"]:
+                    if row["usage_unit"] != "tokens":
+                        measured = None  # Retain historical conservative fake-byte charging.
+                    raise
+                if time.monotonic() >= deadline:
+                    raise local.GenerationUnavailable("Run deadline expired") from None
+                next_packet = repair_prompt(packet)
+                remaining = call_reservation(next_packet, config)
+                with engine.begin() as conn:
+                    lock_workspace(conn, actor, space)
+                    check = row_for(conn, space, actor, run_id)
+                    if (
+                        check["status"] != "running"
+                        or check["lease_token"] != token
+                        or check["lease_until"] <= now()
+                    ):
+                        return True
+                    resolve(conn, space, check["evidence_refs"])
+                    if spent + remaining > row["reserved_units"]:
+                        raise ValueError("Repair exceeds reservation") from None
+                    conn.execute(
+                        update(runs)
+                        .where(runs.c.workspace_id == space, runs.c.id == run_id)
+                        .values(
+                            attempts=2,
+                            repair_code=REPAIR_CODE,
+                            used_units=spent,
+                            reserved_units=remaining,
+                            repair_reserve=0,
+                            **(
+                                {"input_tokens": tokens[0], "output_tokens": tokens[1]}
+                                if tokens
+                                else {}
+                            ),
+                        )
+                    )
+                current_packet = next_packet
+                continue
+            break
+        except answer_process.GenerationCancelled:
+            error = "answer_cancelled"
+            break
+        except Exception:
+            error = "answer_output_invalid_or_unavailable"
+            break  # No network/timeout/identity/usage retries and no third call.
     with engine.begin() as conn:
         try:
             lock_workspace(conn, actor, space)

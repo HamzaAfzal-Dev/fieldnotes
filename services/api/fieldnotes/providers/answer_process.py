@@ -18,9 +18,18 @@ class GenerationCancelled(GenerationUnavailable):
 
 
 def generate(
-    packet: dict[str, Any], config: Settings, active: Callable[[], bool]
+    packet: dict[str, Any],
+    config: Settings,
+    active: Callable[[], bool],
+    *,
+    deadline: float | None = None,
 ) -> dict[str, Any]:
-    end = time.monotonic() + config.answer_timeout_seconds
+    end = min(
+        time.monotonic() + config.answer_timeout_seconds,
+        deadline if deadline is not None else float("inf"),
+    )
+    if time.monotonic() >= end:
+        raise GenerationUnavailable("Local inference deadline expired")
     child = subprocess.Popen(
         [
             sys.executable,

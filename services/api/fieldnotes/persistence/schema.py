@@ -764,6 +764,22 @@ answer_runs = Table(
     Column("question", Text, nullable=False),
     Column("evidence_refs", JSONB, nullable=False),
     Column("retrieval", JSONB),
+    Column("allow_repair", Boolean, nullable=False, server_default="false"),
+    Column("attempts", Integer, nullable=False, server_default="0"),
+    Column("repair_code", String),
+    Column("repair_reserve", Integer, nullable=False, server_default="0"),
+    CheckConstraint(
+        "repair_reserve >= 0 AND repair_reserve <= reserved_units", name="ck_repair_reserve"
+    ),
+    Column("retry_of", String),
+    ForeignKeyConstraint(
+        ["workspace_id", "retry_of"], ["answer_runs.workspace_id", "answer_runs.id"]
+    ),
+    UniqueConstraint("workspace_id", "actor_id", "retry_of", name="uq_answer_recovery"),
+    CheckConstraint(
+        "attempts >= 0 AND attempts <= 2 AND (allow_repair OR attempts <= 1)",
+        name="ck_answer_attempts",
+    ),
     Column("status", String, nullable=False),
     Column("provider", String, nullable=False),
     Column("prompt_version", String, nullable=False),

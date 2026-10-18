@@ -24,6 +24,15 @@
   let hits = $state<SearchHit[]>([]);
   let selected = $state<string[]>([]);
   let consent = $state(false);
+  let allowRepair = $state(false);
+  let recoveryConsent = $state(false);
+  let recoveryRepair = $state(false);
+  let recovering = $state(false);
+  let pendingRecovery = $state<{
+    id: string;
+    key: string;
+    body: string;
+  } | null>(null);
   let scope = $state<'passages' | 'sources' | 'workspace'>('passages');
   let sourceChoices = $state<Source[]>([]);
   let sourceIds = $state<string[]>([]);
@@ -75,6 +84,7 @@
   let loadingId = 0;
   let historyId = 0;
   let pendingRequest = $state<{ key: string; body: string } | null>(null);
+  const locked = $derived(!!pendingRequest || !!pendingRecovery);
   const controller = new AbortController();
   const labels: Record<string, string> = {
     queued: 'Queued',
@@ -97,12 +107,16 @@
           'Use a nonblank, single-line question for source or workspace retrieval.',
         answer_retrieval_changed:
           'The evidence changed during retrieval. Retry to find current passages.',
+        answer_recovery_unavailable:
+          'This run cannot be recovered. Start a new explicit question with evidence.',
+        answer_recovery_exists:
+          'A recovery run already exists. Refresh recent runs to open it.',
         answer_provider_disabled:
           'Answer processing is disabled. Reading and search remain available.',
         answer_already_active:
           'A run is already active. Refresh recent runs to open or cancel it.',
         answer_budget_exhausted:
-          'The daily answer budget is used. Try again after midnight UTC.',
+          'The remaining daily budget cannot cover this run. Choose fewer passages, disable optional repair, or try after midnight UTC.',
         answer_provider_changed:
           'The answer provider changed. Review the provider notice and consent again.',
         answer_model_context_too_large:
@@ -127,6 +141,10 @@
       });
       if (stopped) return;
       if (attempt !== historyId) return;
+      if (history && history.provider_id !== data.provider_id) {
+        consent = false;
+        recoveryConsent = false;
+      }
       history = data;
       if (openLatest && data.items.length) await open(data.items[0].id);
     } catch (e) {
@@ -150,6 +168,10 @@
       );
       if (stopped || attempt !== loadingId) return;
       const changed = current?.status !== run.status;
+      if (current?.id !== run.id) {
+        recoveryConsent = false;
+        recoveryRepair = false;
+      }
       current = run;
       if (changed && run.status === 'stale') {
         hits = [];
@@ -173,7 +195,7 @@
     }
   }
   async function find() {
-    if (searching || pendingRequest) return;
+    if (searching || locked) return;
     searching = true;
     error = '';
     selected = [];
@@ -206,7 +228,7 @@
     }
   }
   async function start() {
-    if (submitting) return;
+    if (submitting || pendingRecovery) return;
     if (!pendingRequest && scope !== 'passages' && question.length > 1000) {
       error =
         'Shorten the question to 1,000 characters for source or workspace retrieval.';
@@ -235,6 +257,7 @@
                 },
               }),
           consent,
+          allow_repair: allowRepair,
           provider_id: history?.provider_id,
         }),
       };
@@ -274,6 +297,55 @@
       submitting = false;
     }
   }
+  async function recover() {
+    if (!current || recovering || pendingRequest) return;
+    if (!pendingRecovery)
+      pendingRecovery = {
+        id: current.id,
+        key: crypto.randomUUID(),
+        body: JSON.stringify({
+          consent: recoveryConsent,
+          allow_repair: recoveryRepair,
+          provider_id: history?.provider_id,
+        }),
+      };
+    recovering = true;
+    error = '';
+    try {
+      const run = await api(
+        base + '/' + encodeURIComponent(pendingRecovery.id) + '/retry',
+        answerRunSchema,
+        {
+          method: 'POST',
+          headers: { 'Idempotency-Key': pendingRecovery.key },
+          body: pendingRecovery.body,
+          signal: controller.signal,
+        },
+      );
+      if (stopped) return;
+      ++loadingId;
+      current = run;
+      refreshing = false;
+      pendingRecovery = null;
+      recoveryConsent = false;
+      recoveryRepair = false;
+      void recent();
+      await focusRun();
+    } catch (e) {
+      if (stopped) return;
+      error = message(e);
+      if (e instanceof ApiError && e.status > 0 && e.status < 500)
+        pendingRecovery = null;
+      if (e instanceof ApiError && e.code === 'answer_provider_changed') {
+        recoveryConsent = false;
+        await recent();
+      }
+      await tick();
+      document.getElementById('answer-error')?.focus();
+    } finally {
+      recovering = false;
+    }
+  }
   async function cancel() {
     if (!current || cancelling) return;
     cancelling = true;
@@ -300,7 +372,7 @@
   onMount(() => {
     void recent(true);
     const timer = setInterval(() => {
-      if (current && !refreshing && !cancelling && !submitting)
+      if (current && !refreshing && !cancelling && !submitting && !recovering)
         void open(current.id);
     }, 2500);
     return () => clearInterval(timer);
@@ -374,7 +446,7 @@
       name="answer-scope"
       bind:value={scope}
       onchange={changeScope}
-      disabled={!!pendingRequest}
+      disabled={locked}
     >
       <option value="passages">Passages I select</option>
       <option value="sources">Selected sources</option>
@@ -389,8 +461,7 @@
         <button
           class="secondary"
           onclick={() => loadSources()}
-          disabled={sourcesLoading || !!pendingRequest}
-          >Retry source choices</button
+          disabled={sourcesLoading || locked}>Retry source choices</button
         >{/if}
       {#each sourceChoices as source (source.id)}
         <label class="choice"
@@ -401,7 +472,7 @@
             onchange={() => {
               consent = false;
             }}
-            disabled={!!pendingRequest ||
+            disabled={locked ||
               (!sourceIds.includes(source.id) && sourceIds.length >= 20)}
           />
           <span>{source.title}<small>{source.state_label}</small></span></label
@@ -411,8 +482,7 @@
       {#if sourcesLoaded}<button
           class="text-button"
           onclick={() => loadSources()}
-          disabled={sourcesLoading || !!pendingRequest}
-          >Refresh source choices</button
+          disabled={sourcesLoading || locked}>Refresh source choices</button
         >{/if}
       {#if sourcesLoaded && !sourceChoices.length}<p>
           No sources saved yet. <a href="/sources">Import a source</a> to use this
@@ -421,7 +491,7 @@
       {#if sourceCursor}<button
           class="secondary"
           onclick={() => loadSources(true)}
-          disabled={sourcesLoading || !!pendingRequest}>More sources</button
+          disabled={sourcesLoading || locked}>More sources</button
         >{/if}
     {:else if scope === 'workspace'}
       <p class="muted">
@@ -446,8 +516,8 @@
             required
             maxlength="1000"
             autocomplete="off"
-            disabled={!!pendingRequest}
-          /><button class="secondary" disabled={searching || !!pendingRequest}
+            disabled={locked}
+          /><button class="secondary" disabled={searching || locked}
             >{searching ? 'Finding…' : 'Find evidence'}</button
           >
         </div>
@@ -468,7 +538,7 @@
                 type="checkbox"
                 bind:group={selected}
                 value={hit.evidence_id}
-                disabled={!!pendingRequest ||
+                disabled={locked ||
                   (!selected.includes(hit.evidence_id) && selected.length >= 8)}
               /><span
                 ><strong>{hit.title}</strong><small
@@ -501,7 +571,7 @@
         maxlength={scope === 'passages' ? 4000 : 1000}
         required
         bind:value={question}
-        disabled={!!pendingRequest}
+        disabled={locked}
         autocomplete="off"></textarea>
       <p class="muted">
         {scope === 'passages'
@@ -515,11 +585,20 @@
         Your question is saved only when the server accepts the run.
       </p>
       <label class="choice"
+        ><input type="checkbox" bind:checked={allowRepair} disabled={locked} />
+        <span
+          >Allow one repair if output validation fails.<small
+            >Reserves budget for up to two calls within one deadline. Uses the
+            same evidence; it does not verify claim support.</small
+          ></span
+        ></label
+      >
+      <label class="choice"
         ><input
           type="checkbox"
           bind:checked={consent}
           required
-          disabled={!!pendingRequest}
+          disabled={locked}
         /><span
           >I choose to {history?.backend === 'ollama'
             ? 'generate a local AI draft from this question and selected evidence'
@@ -529,6 +608,7 @@
       <button
         class="primary"
         disabled={submitting ||
+          !!pendingRecovery ||
           (!pendingRequest &&
             ((scope === 'passages' && !selected.length) ||
               (scope === 'sources' && !sourceIds.length) ||
@@ -556,7 +636,9 @@
             : 'AI DRAFT · REVIEW CITED EVIDENCE'}</span
       >
       <h2 id="run-heading" aria-live="polite" tabindex="-1">
-        {labels[current.status]}
+        {current.status === 'running' && current.attempts === 2
+          ? 'Repairing response'
+          : labels[current.status]}
       </h2>
       {#if current.question}<p class="run-question">{current.question}</p>{/if}
       {#if current.retrieval}<div class="notice">
@@ -593,12 +675,74 @@
           selection.
         </p>{/if}
       {#if current.status === 'failed'}<p>
-          The run could not complete safely. No output was published. Start a
-          new explicit run to try again.
+          The run could not complete safely. No output was published. The pinned
+          evidence remains available below.
         </p>{/if}
       {#if current.status === 'cancelled'}<p>
           This run was cancelled. A late worker cannot publish output.
         </p>{/if}
+      {#if current.retry_of}<p class="muted">
+          Recovery run using the original question and pinned evidence versions.
+          Previous usage remains charged.
+        </p>{/if}
+      {#if current.repair_code}<p class="muted">
+          One response repair was attempted after output validation failed.
+          Rejected prose was discarded.
+        </p>{/if}
+      {#if current.can_recover || pendingRecovery}
+        <form
+          class="question-form"
+          onsubmit={(event) => {
+            event.preventDefault();
+            void recover();
+          }}
+        >
+          <h3>Recover this run</h3>
+          <p>
+            Create one new run from this question and the exact pinned evidence.
+            It reserves a new budget and keeps the earlier usage charge.
+            Recovery runs cannot create another recovery.
+          </p>
+          <label class="choice"
+            ><input
+              type="checkbox"
+              bind:checked={recoveryRepair}
+              disabled={locked}
+            />
+            <span
+              >Allow one repair in the recovery run.<small
+                >Reserves up to two calls within one deadline.</small
+              ></span
+            ></label
+          >
+          <label class="choice"
+            ><input
+              type="checkbox"
+              required
+              bind:checked={recoveryConsent}
+              disabled={locked}
+            />
+            <span
+              >I choose a new {history?.backend === 'ollama'
+                ? 'local AI'
+                : 'deterministic test'} run from this question and pinned evidence.</span
+            ></label
+          >
+          <button
+            class="secondary"
+            disabled={recovering ||
+              !!pendingRequest ||
+              !history ||
+              history.backend === 'off' ||
+              (!pendingRecovery && !recoveryConsent)}
+            >{recovering
+              ? 'Submitting…'
+              : pendingRecovery
+                ? 'Retry same recovery'
+                : 'Start recovery run'}</button
+          >
+        </form>
+      {/if}
       {#if !current.is_fake && current.status === 'complete'}<p class="muted">
           Citation references and quotations were checked. Claim support has not
           been evaluated.
@@ -632,6 +776,11 @@
             <blockquote>{item.text}</blockquote>
           </div>{/each}{/if}
       <p class="muted">
+        Recorded provider attempts: {current.attempts} · maximum {current.allow_repair
+          ? 2
+          : 1}.
+      </p>
+      <p class="muted">
         {current.is_fake ? 'Deterministic test provider' : current.model_name} · {current.reserved_units}
         reserved / {current.used_units}
         used {current.usage_unit === 'tokens'
@@ -660,7 +809,10 @@
       >Refresh recent runs</button
     >{#if history?.items.length}<ul class="run-history">
         {#each history.items as item}<li>
-            <button class="text-button" onclick={() => open(item.id, true)}
+            <button
+              class="text-button"
+              disabled={locked}
+              onclick={() => open(item.id, true)}
               >{item.question || 'Unavailable evidence'} · {labels[
                 item.status
               ]}</button

@@ -126,4 +126,8 @@ The user requested Codex perform the quality review and use this machine for dep
 
 ## Answer retrieval scope
 
-[ADR 0025](decisions/0025-scoped-answer-retrieval.md) adds selected-source and workspace retrieval alongside manual passages. It reuses scoped hybrid ranking, freezes bounded whole evidence passages at admission, labels fallback/limits and abstains without generation on no matches. Claim-support evaluation, bounded repair and final M4 acceptance remain open.
+[ADR 0025](decisions/0025-scoped-answer-retrieval.md) adds selected-source and workspace retrieval alongside manual passages. It reuses scoped hybrid ranking, freezes bounded whole evidence passages at admission, labels fallback/limits and abstains without generation on no matches. Bounded repair is extended by ADR 0026 below; claim-support evaluation and final M4 acceptance remain open.
+
+## Answer repair and recovery
+
+[ADR 0026](decisions/0026-bounded-answer-repair-and-recovery.md) adds unchecked-by-default one-shot validation repair within a shared deadline/reserved budget, plus one explicit recovery of a failed/cancelled original run using pinned evidence and fresh consent. Unknown usage is charged only for possibly attempted calls, and no uncertain work is automatically retried. Semantic-support evaluation and final M4 acceptance remain open.

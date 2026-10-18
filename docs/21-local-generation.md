@@ -35,7 +35,7 @@ For ordinary development, run `make migrate`, then `FIELDNOTES_ANSWER_BACKEND=ol
 
 Daily limits use the accepted request's UTC creation day. The active-run limit spans days. Reserve input upper bound plus maximum output first, reconcile validated reported input/output counts on completion, and conservatively retain the full charge when usage is unknown. The UI labels these upper-bound charges. Earlier test runs keep a separate byte budget; bytes are never relabeled as tokens. Local inference has no paid API-provider fee; power/hardware costs are not accounted here.
 
-Cancellation prevents publication and closes the inference connection; it does not promise immediate cessation of all local GPU work. Expired/ambiguous running work is not automatically retried. Invalid citations, quotations, schema, truncation or identity/usage mismatch produce a failed run without output. Create a new explicit run to try again. Bound repair is not implemented yet.
+Cancellation prevents publication and closes the inference connection; it does not promise immediate cessation of all local GPU work. Expired/ambiguous running work is not automatically retried. Invalid citations, quotations, schema, truncation or identity/usage mismatch produce a failed run without output. Create a new explicit run to try again. Optional bounded repair is described below.
 
 ## Privacy, shutdown and checks
 
@@ -56,4 +56,20 @@ The evidence selector also offers selected imported sources or the workspace (so
 
 Hybrid retrieval reuses the existing local meaning model with keyword fallback. The run displays its effective mode, ranked candidate count, context/candidate-limit notice and exact pinned passages. It considers at most fifty candidates and passes up to eight whole passages within context bounds. This does not read all saved content or guarantee coverage of disagreements. Missing indexes and bounded retrieval can miss evidence. If no matches are found, the stored insufficient-evidence result uses no generation tokens; the accepted request still counts daily. Retrieval errors do not become no-match results.
 
-Exact request retries reopen the same stored packet without searching again. Later edits, replacements and index changes cannot retarget citations. Deleting contributing evidence, deleting any explicitly selected source, or revoking the requester invalidates and clears the stored run. See [ADR 0025](../decisions/0025-scoped-answer-retrieval.md). Repair/recovery, claim-support/disagreement/negative evaluation and final acceptance are the three remaining M4 delivery groups.
+Exact request retries reopen the same stored packet without searching again. Later edits, replacements and index changes cannot retarget citations. Deleting contributing evidence, deleting any explicitly selected source, or revoking the requester invalidates and clears the stored run. See [ADR 0025](../decisions/0025-scoped-answer-retrieval.md). Optional repair/recovery is described below; claim-support/disagreement/negative evaluation and final acceptance remain open.
+
+## Optional repair and explicit recovery
+
+**Allow one repair if output validation fails** is off by default. Enabling it reserves budget for up to two calls. Only completed output with verified usage can be repaired; the same question/evidence and a fixed instruction are used, without rejected prose or new retrieval. The original wall deadline still applies. A valid abstention is final, and uncertain network/model/deadline failures are not automatically retried. The run displays recorded attempts and whether repair occurred. Passing output checks still does not prove claim support.
+
+A failed or cancelled original offers **Recover this run** with fresh provider consent. It creates one new run using the original question and pinned versions, even if newer revisions exist, and reserves a new budget while retaining prior usage. Recovery runs cannot create another recovery. Missing/deleted evidence requires a new explicit selection; stale runs cannot recover. Lost-response recovery retries keep the original immutable request/key. A changed displayed provider clears both consent controls.
+
+Known usage across calls is summed. Unattempted repair allocation is released. Unknown first-call usage charges only that call's upper bound; an unknown repair charges its upper bound plus the known first call. Visible input/output counts may cover only completed calls when total usage is labeled estimated. Source deletion, membership revocation and cancellation apply these rules atomically. Forward-migrate and restart API/worker after updating; model assets need no download.
+
+An explicit real-runtime check uses an isolated synthetic test workspace and two actual calls, with a deliberately corrupted first citation:
+
+```sh
+FIELDNOTES_LIVE_REPAIR=1 uv run --inexact --project services/api pytest services/api/tests/test_answer_repair_live.py -q
+```
+
+The service must already be running. It writes a content-free observation under `.data/evals/local-repair-smoke.json`. Ordinary CI skips this test and uses deterministic providers. The [retained observation](../evals/local-repair-smoke.json) reports two real calls, 1,062 measured tokens and 10.5 seconds. The probe does not measure natural failure rate or semantic support. See [ADR 0026](../decisions/0026-bounded-answer-repair-and-recovery.md). Two M4 delivery groups remain: claim-support/disagreement/negative-case evaluation and final acceptance.
