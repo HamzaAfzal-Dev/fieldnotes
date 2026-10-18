@@ -162,12 +162,12 @@ eval-answers-tuning-check:
 	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_review verify --run evals/answers/prompt-v2-tuning/run.json --review evals/answers/prompt-v2-tuning/review.json --output evals/answers/prompt-v2-tuning/measurement.json --report evals/answers/prompt-v2-tuning/report.md
 
 # Isolated candidate assets and fixed synthetic tuning; never selects a deployed model.
-.PHONY: stage-generation-candidate eval-answers-4b-tuning eval-answers-candidates-check validate-grounding
+.PHONY: stage-generation-candidate eval-answers-8b-tuning eval-answers-candidates-check validate-grounding
 stage-generation-candidate:
 	uv run --inexact --project services/api python -m fieldnotes.providers.candidate_answers setup
 
-eval-answers-4b-tuning:
-	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_evaluation generate --candidate --selection tuning --resume --output .data/evals/answer-4b-tuning.json --max-reserved-tokens 180000
+eval-answers-8b-tuning:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_evaluation generate --candidate --selection tuning --resume --output .data/evals/answer-8b-tuning.json --max-reserved-tokens 180000
 
 eval-answers-candidates-check:
 	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_review verify --run evals/answers/prompt-v3-tuning/run.json --review evals/answers/prompt-v3-tuning/review.json --output evals/answers/prompt-v3-tuning/measurement.json --report evals/answers/prompt-v3-tuning/report.md

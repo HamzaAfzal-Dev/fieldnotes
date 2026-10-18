@@ -11,7 +11,7 @@ This selects a hosted web application rather than the local-first desktop altern
 | Decision                              | Current status                                                                             | Where to decide |
 | ------------------------------------- | ------------------------------------------------------------------------------------------ | --------------- |
 | Authentication                        | Shared session authority: Starlette sessions + Authlib OIDC; provider-neutral by user decision; operator provisioning/revocation implemented. See ADR 0008 | M0 / pre-hosting |
-| Generation provider                   | Experimental local Ollama 0.40.4 / pinned Qwen3 1.7B (ADR 0024); production/paid provider unselected                             | M4              |
+| Generation provider                   | Pinned 1.7B app adapter retained; current machine uses deterministic answers after older assets were removed and 8B timed out (ADR 0030); production/paid provider unselected                             | M4              |
 | Embedding provider and dimensionality | Local FastEmbed BGE-small-en-v1.5, 384 dimensions; immutable profiles (ADR 0016); hosted adapter deferred                                          | M3              |
 | Data region and hosting               | Local synthetic/licensed public fixtures only; hosted region/vendor deferred before private data       | Pre-hosting     |
 | URL imports                           | Next release by default; optional beta scope only after SSRF gates                         | M2 decision     |
@@ -143,3 +143,7 @@ The user requested Codex perform the quality review and use this machine for dep
 ## Staged generation candidate
 
 [ADR 0029](decisions/0029-staged-generation-candidate.md) rejects three additional 1.7B prompt iterations and stages a separately pinned 4B adapter for synthetic tuning only. The deployed v2 model/prompt/consent remain unchanged. The evaluator reuses the bounded child and validates explicit candidate identities without exposing model selection through the application API. Every rejected run and source-context review is retained in [the comparison record](evals/answers/candidate-quality.md); M4 acceptance remains ungranted.
+
+## Larger local candidate and asset cleanup
+
+[ADR 0030](decisions/0030-8b-evaluation-and-model-cleanup.md) records the user-requested Qwen3 8B trial and deletion of older answer-model assets on this machine. The fixed candidate evaluator advances to 8B while all historical observations remain retained. The built app uses the labeled deterministic provider because its historical 1.7B installation descriptor was removed. Meaning-search embeddings are retained; no paid provider or quality acceptance is selected.

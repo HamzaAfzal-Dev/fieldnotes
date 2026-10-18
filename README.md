@@ -62,7 +62,9 @@ For the built local deployment, open **http://localhost:5183/library**. On an ex
 
 ### Optional local answer workflow
 
-The built deployment at **http://localhost:5183/answers** uses the pinned local Qwen model after explicit `make generation-setup`, with `make generation-serve` kept running in another terminal. Restart the API/worker after migration/setup. The model generates experimental drafts from manually selected or automatically retrieved pinned passages; no content goes to a paid/external provider. Citation/quote checks do not establish claim support. See [local generation setup, limits and privacy](docs/21-local-generation.md).
+On this machine the older answer models have been removed at the user’s request, and an isolated [8B runtime trial](evals/answers/model-8b-tuning/README.md) timed out in both bounded attempts. The built deployment currently uses its labeled deterministic answer test provider; meaning search and saved content remain available. See [the current machine configuration](docs/21-local-generation.md#current-machine-configuration).
+
+The optional historical application adapter uses the pinned local Qwen model after explicit `make generation-setup`, with `make generation-serve` kept running in another terminal. Restart the API/worker after migration/setup. The model generates experimental drafts from manually selected or automatically retrieved pinned passages; no content goes to a paid/external provider. Citation/quote checks do not establish claim support. See [local generation setup, limits and privacy](docs/21-local-generation.md).
 
 Default development keeps generation off. Use `FIELDNOTES_ANSWER_BACKEND=ollama make dev` for the installed local model or `FIELDNOTES_ANSWER_BACKEND=fake make dev` for the always-abstaining test workflow; API and worker must share the setting. Reading/search remain useful during model failure.
 

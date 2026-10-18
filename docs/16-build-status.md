@@ -1,5 +1,7 @@
 # Foundation build status — 2026-10-18
 
+Current machine override: the user requested an 8B trial and removal of older answer models. The 1.7B/4B model assets and their installed profiles have been removed; the built app uses labeled deterministic answer mode after both isolated 8B runtime attempts hit the deadline. Meaning search remains installed. See [ADR 0030](../decisions/0030-8b-evaluation-and-model-cleanup.md).
+
 ## Delivered slice
 
 M0 bootstrap and completed M1 implementation/local acceptance: note save/conflict, organization, connections, deletion, and provider-neutral identity, plus completed M2 local capture-to-evidence workflows and an M3 local semantic/hybrid search delivery. This is a runnable local application, not an MVP completion claim.
@@ -353,3 +355,11 @@ The [4B result](../evals/answers/model-4b-tuning/README.md) uses byte-identical 
 Validation: full `make check` passed with 425 tests and two opt-in skips, both frozen keyword regressions, formatting/lint/types, migration drift, retained artifact checks, documentation and production build. After adding final model-snapshot and mismatch cases, all 88 focused candidate/evaluation/default-provider tests passed; final formatting, Ruff, Svelte/TypeScript, mypy, original and candidate artifact checks and documentation also passed. Tests cover before/after candidate manifest mismatch, rejected staging preserving default assets, API selection denial, candidate-only routing, identity/selection-locked resume, exact paired wire prompts, historical protocol/budget reconstruction, demonstration contamination and numeric corruption despite canonical citations. Both child routes are tested for deadline/cancellation reaping without session-secret inheritance. Browser checks were not repeated because no interface or deployed model behavior changed; the app remains available on the same local gateway.
 
 Next work is a controlled decoding-format investigation of the 4B transcription defects and improved comparison/abstention behavior, followed by a fresh frozen unseen holdout only when tuning qualifies. Do not promote a larger model merely because installation or an individual metric improved.
+
+## User-requested 8B trial and local model cleanup
+
+[ADR 0030](../decisions/0030-8b-evaluation-and-model-cleanup.md) advances only the fixed evaluation adapter to Qwen3 8B and removes the older 1.7B/4B answer installations at the user’s request. All prior benchmark artifacts remain verifiable, and paired wire prompts are unchanged. The small meaning-search model was hash-verified and retained.
+
+The [two recorded runtime attempts](../evals/answers/model-8b-tuning/README.md) both fail at the existing 60-second deadline: 60.659 and 60.395 seconds including child cleanup, without answers or verified token usage. Their 9,420-token combined upper-bound charge is not measured consumption or application usage. System-wide swap increases are disclosed without claiming exclusive causation. The full semantic benchmark was not started, and neither tuning quality nor M4 acceptance is established. The model files remain installed as requested, but the inference service is stopped. The healthy built app uses its labeled deterministic test provider after removing the historical application-model installation descriptor; notes, sources, saved drafts and meaning search remain available.
+
+Validation: `make check` passed with 431 tests and two opt-in skips, both keyword regressions, retained answer artifacts, formatting/lint/types, migration drift, documentation and production build. Built-browser checks passed three workflows in deterministic answer mode; the real-generation recovery workflow was skipped. All 98 final focused checks pass, additionally validating the new runtime artifacts and configuration. No dependency, migration, external account or paid provider was added. A stronger model needs a suitable runtime target before its answer quality can be assessed.

@@ -94,3 +94,25 @@ def test_local_generation_requires_the_exact_installed_profile(
     profile.write_text(json.dumps({"model": "foreign", "digest": "changed"}))
     with pytest.raises(ValueError, match="profile differs"):
         deployment.settings()
+
+
+def test_evaluation_candidate_alone_does_not_enable_app_generation(
+    tmp_path: Path, monkeypatch: Any
+) -> None:
+    from fieldnotes.providers import candidate_answers as candidate
+    from fieldnotes.providers import ollama_answers as local
+
+    monkeypatch.setattr(deployment, "DIRECTORY", tmp_path)
+    monkeypatch.setattr(local, "MODEL_ROOT", tmp_path / "models")
+    (tmp_path / "credentials.json").write_text(json.dumps({"session_secret": "synthetic-key"}))
+    local.MODEL_ROOT.mkdir()
+    (local.MODEL_ROOT / "candidate-profile.json").write_text(
+        json.dumps(
+            {
+                "model": candidate.MODEL,
+                "digest": candidate.MODEL_DIGEST,
+                "protocol": candidate.VERSION,
+            }
+        )
+    )
+    assert deployment.settings().answer_backend == "fake"

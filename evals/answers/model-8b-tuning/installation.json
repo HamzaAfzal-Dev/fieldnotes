@@ -1,0 +1,51 @@
+{
+  "observed_at": "2026-10-18T23:08:40.269152+00:00",
+  "model_root": ".data/generation-models",
+  "removed_models": [
+    "qwen3:1.7b",
+    "qwen3:4b"
+  ],
+  "removed_models_logical_bytes": 3856587375,
+  "installed_models": [
+    {
+      "name": "qwen3:8b",
+      "model": "qwen3:8b",
+      "modified_at": "2026-10-19T04:05:30.871891256+05:00",
+      "size": 5225388164,
+      "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "qwen3",
+        "families": [
+          "qwen3"
+        ],
+        "parameter_size": "8.2B",
+        "quantization_level": "Q4_K_M",
+        "context_length": 40960,
+        "embedding_length": 4096,
+        "runner": "ggml"
+      },
+      "capabilities": [
+        "completion",
+        "tools",
+        "thinking"
+      ]
+    }
+  ],
+  "allocated_model_directory_bytes": 5225422848,
+  "application_answer_backend": "fake",
+  "application_generation_profile_present": false,
+  "candidate_profile": {
+    "model": "qwen3:8b",
+    "digest": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41",
+    "protocol": "qwen3-8b-instruction-v1"
+  },
+  "embedding_profile_verified": "68a0509c54fa0b44d1b8ed6937708f367db183ec8f64a07d360652c777b87751",
+  "generation_service_running": false,
+  "application_health": {
+    "status": "ok"
+  },
+  "private_application_content_used": false,
+  "quality_acceptance_granted": false
+}

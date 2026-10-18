@@ -54,7 +54,7 @@ def mock_candidate(
     return calls
 
 
-def test_candidate_transport_pins_4b_and_never_changes_deployed_identity(monkeypatch: Any) -> None:
+def test_candidate_transport_pins_8b_and_never_changes_deployed_identity(monkeypatch: Any) -> None:
     before = local.profile(768, 60)
     deployed = json.loads((evaluation.DIRECTORY / "prompt-v2-tuning/run.json").read_text())
     assert before == deployed["configuration"]["provider_id"]
@@ -196,21 +196,26 @@ def test_example_contamination_passes_references_but_fails_semantic_review() -> 
     assert not assessed.facets_complete
 
 
-def test_4b_model_comparison_uses_identical_wire_prompt_to_1_7b_v5() -> None:
+def test_8b_model_comparison_uses_identical_wire_prompt_to_earlier_candidates() -> None:
     corpus = evaluation.load_corpus()
     root = evaluation.DIRECTORY / "prompt-v5-tuning"
     run = evaluation.Run.model_validate_json((root / "run.json").read_text())
     protocol = json.loads((root / "protocol.json").read_text())
+    assert candidate.MODEL == "qwen3:8b"
+    assert candidate.MODEL_DIGEST == (
+        "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+    )
     model_root = evaluation.DIRECTORY / "model-4b-tuning"
     paired = json.loads((model_root / "protocol.json").read_text())
     assert paired["raw_prompt_sha256s"] == protocol["raw_prompt_sha256s"]
-    if candidate.VERSION == paired["prompt_version"]:
-        for case in evaluation.cases_for(corpus, "tuning"):
-            p = evaluation.packet_for(corpus, case, snapshot=run.configuration)
-            raw = candidate.raw_prompt(p)
-            assert (
-                hashlib.sha256(raw.encode()).hexdigest() == protocol["raw_prompt_sha256s"][case.id]
-            )
+    larger = json.loads((evaluation.DIRECTORY / "model-8b-tuning/protocol.json").read_text())
+    assert larger["prompt_version"] == candidate.VERSION
+    for key in ("prefix", "suffix", "raw_prompt_sha256s"):
+        assert larger[key] == paired[key]
+    for case in evaluation.cases_for(corpus, "tuning"):
+        p = evaluation.packet_for(corpus, case, snapshot=run.configuration)
+        raw = candidate.raw_prompt(p)
+        assert hashlib.sha256(raw.encode()).hexdigest() == protocol["raw_prompt_sha256s"][case.id]
 
 
 def test_canonical_quote_does_not_repair_a_corrupted_generated_numeric_value() -> None:
@@ -223,3 +228,30 @@ def test_canonical_quote_does_not_repair_a_corrupted_generated_numeric_value() -
     assert assessed.statements[0].verdict == "mixed"
     assert assessed.statements[0].quote_alignment == "partial"
     assert not assessed.facets_complete
+
+
+@pytest.mark.parametrize("filename", ["runtime-probe.json", "runtime-probe-second.json"])
+def test_8b_runtime_failures_preserve_exact_packet_and_unknown_usage(filename: str) -> None:
+    corpus = evaluation.load_corpus()
+    root = evaluation.DIRECTORY / "model-8b-tuning"
+    row = json.loads((root / filename).read_text())
+    assert row["configuration"] == evaluation.configuration(
+        corpus, selection="tuning", candidate=True
+    )
+    case = next(c for c in corpus.cases if c.id == row["case_id"])
+    assert case.id == "Q01" and case.split == "tuning"
+    packet = evaluation.packet_for(corpus, case, snapshot=row["configuration"])
+    assert row["packet_sha256"] == evaluation.digest(packet)
+    assert row["reserved_tokens"] == candidate.input_bound(packet) + 768
+    assert row["charged_tokens"] == row["reserved_tokens"] == 4710
+    assert row["input_tokens"] is None and row["output_tokens"] is None
+    assert row["usage_estimated"] is True
+    assert row["outcome"] == "provider_error" and row["output"] is None
+    assert row["seconds"] >= row["configuration"]["deadline_seconds"]
+    assert row["hardware_memory_bytes"] == 8 * 1024**3
+    protocol = json.loads((root / "protocol.json").read_text())
+    assert protocol["prompt_version"] == row["configuration"]["prompt_version"]
+    assert (
+        hashlib.sha256(candidate.raw_prompt(packet).encode()).hexdigest()
+        == (protocol["raw_prompt_sha256s"][case.id])
+    )

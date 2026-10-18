@@ -220,7 +220,7 @@ def validate_run(run: Run, corpus: Corpus, *, complete: bool = True) -> None:
         raise ValueError("Run corpus or configuration shape changed")
     if (
         cfg["backend"] != "ollama"
-        or cfg["model"] not in {"qwen3:1.7b", "qwen3:4b"}
+        or cfg["model"] not in {"qwen3:1.7b", "qwen3:4b", "qwen3:8b"}
         or cfg["profile_format"] != "ollama-qwen3-v1"
         or cfg["validation_version"] != "evidence-output-v1"
         or cfg["repair_enabled"] is not False
@@ -429,7 +429,7 @@ def main() -> None:
     parser.add_argument(
         "--candidate",
         action="store_true",
-        help="Fixed staged 4B adapter, synthetic evaluation only",
+        help="Fixed staged 8B adapter, synthetic evaluation only",
     )
     parser.add_argument("--selection", choices=["all", "tuning"], default="all")
     parser.add_argument("--max-reserved-tokens", type=int, default=300_000)
