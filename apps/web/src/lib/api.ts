@@ -331,3 +331,57 @@ export const indexingRetrySchema = indexingStatusSchema.extend({
   requeued_chunks: z.number().int().nonnegative(),
 });
 export type IndexingStatus = z.infer<typeof indexingStatusSchema>;
+
+export const answerRunSchema = z.object({
+  id: z.string(),
+  question: z.string(),
+  status: z.enum([
+    'queued',
+    'running',
+    'complete',
+    'insufficient_evidence',
+    'cancelled',
+    'failed',
+    'stale',
+  ]),
+  provider: z.string(),
+  prompt_version: z.string(),
+  is_fake: z.boolean(),
+  output: z
+    .object({
+      status: z.enum(['complete', 'insufficient_evidence']),
+      claims: z.array(
+        z.object({
+          text: z.string(),
+          evidence_ids: z.array(z.string()),
+          exact_quote: z.string().nullable(),
+        }),
+      ),
+      limitations: z.array(z.string()),
+    })
+    .nullable(),
+  evidence: z.array(evidenceSchema.extend({ citation_id: z.string() })),
+  error_code: z.string().nullable(),
+  reserved_units: z.number(),
+  used_units: z.number(),
+  created_at: z.string(),
+  completed_at: z.string().nullable(),
+});
+export type AnswerRun = z.infer<typeof answerRunSchema>;
+export const answerHistorySchema = z.object({
+  items: z.array(
+    answerRunSchema.pick({
+      id: true,
+      question: true,
+      status: true,
+      created_at: true,
+    }),
+  ),
+  backend: z.enum(['off', 'fake']),
+  daily_requests: z.number(),
+  daily_request_limit: z.number(),
+  daily_units: z.number(),
+  daily_unit_limit: z.number(),
+  active_runs: z.number(),
+  unit: z.string(),
+});

@@ -13,6 +13,7 @@ from sqlalchemy import create_engine, delete
 from fieldnotes.persistence.schema import (
     annotation_creates,
     annotations,
+    answer_runs,
     auth_throttles,
     collections,
     creates,
@@ -54,6 +55,7 @@ def main() -> None:
             )
         )
         for table in (
+            answer_runs,
             source_link_creates,
             source_links,
             source_collections,

@@ -91,3 +91,78 @@ test('built deployment preserves same-origin auth, saves, real indexing and exac
     await page.request.post('/api/v1/auth/logout', { headers });
   }
 });
+
+test('built deployment processes an opt-in deterministic answer with its actual durable worker', async ({
+  page,
+}) => {
+  await page.goto('/answers');
+  await page.getByRole('button', { name: 'Open local workspace' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'A question, with evidence.' }),
+  ).toBeVisible();
+  const word = 'builtanswertrail' + Date.now();
+  const body = `Café 学習. ${word}. Synthetic built answer workflow.`;
+  const created = await page.request.post(workspace + '/notes', {
+    headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() },
+    data: { title: word, markdown_body: body },
+  });
+  expect(created.status()).toBe(201);
+  const saved = await created.json();
+  try {
+    await expect
+      .poll(
+        async () => {
+          const response = await page.request.post(workspace + '/search', {
+            headers,
+            data: { query: word },
+          });
+          return (await response.json()).items.some(
+            (item: { target_id: string }) => item.target_id === saved.id,
+          );
+        },
+        { timeout: 30_000 },
+      )
+      .toBe(true);
+    await page.getByLabel('Find passages', { exact: true }).fill(word);
+    await page
+      .getByRole('button', { name: 'Find evidence', exact: true })
+      .click();
+    const passage = page.locator('.passage').filter({ hasText: word });
+    await expect(passage).toHaveCount(1);
+    await passage.locator('input[type=checkbox]').check();
+    await page
+      .getByLabel('Your question', { exact: true })
+      .fill('What does this synthetic evidence establish?');
+    await page
+      .getByLabel('I choose to run the local deterministic test')
+      .check();
+    await page
+      .getByRole('button', { name: 'Start test run', exact: true })
+      .click();
+    await expect(page.locator('#run-heading')).toHaveText(
+      'Insufficient evidence',
+      { timeout: 30_000 },
+    );
+    await expect(page.locator('.pinned-evidence blockquote')).toHaveText(body);
+    await page.reload();
+    await expect(page.locator('#run-heading')).toHaveText(
+      'Insufficient evidence',
+    );
+    await expect(page.locator('.answer-result')).toContainText(
+      'No research answer was generated',
+    );
+  } finally {
+    const current = await page.request.get(workspace + '/notes/' + saved.id);
+    if (current.status() === 200) {
+      const revision = (await current.json()).revision_id;
+      expect(
+        (
+          await page.request.delete(workspace + '/notes/' + saved.id, {
+            headers: { ...headers, 'If-Match': `"${revision}"` },
+          })
+        ).status(),
+      ).toBe(202);
+    }
+    await page.request.post('/api/v1/auth/logout', { headers });
+  }
+});

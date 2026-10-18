@@ -13,6 +13,7 @@ from fieldnotes.config import Settings
 from fieldnotes.persistence.schema import (
     annotation_creates,
     annotations,
+    answer_runs,
     collections,
     creates,
     memberships,
@@ -93,6 +94,7 @@ def tenant(tmp_path: Path) -> Iterator[dict[str, Any]]:
     with admin.begin() as conn:
         spaces = [workspace_id, other_workspace]
         for table in (
+            answer_runs,
             source_link_creates,
             source_links,
             source_collections,

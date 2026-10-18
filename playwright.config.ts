@@ -45,6 +45,7 @@ export default defineConfig({
         FIELDNOTES_BLOB_ROOT: process.cwd() + '/.data/e2e-source-blobs',
         FIELDNOTES_ENVIRONMENT: 'local',
         FIELDNOTES_ORIGIN: 'http://127.0.0.1:5181',
+        FIELDNOTES_ANSWER_BACKEND: 'fake',
       },
     },
     {

@@ -10,6 +10,7 @@ from sqlalchemy import Table, create_engine, select
 from starlette.middleware.sessions import SessionMiddleware
 
 from fieldnotes.api.annotations import annotations_router
+from fieldnotes.api.answers import answers_router
 from fieldnotes.api.body_limit import BodyLimitMiddleware
 from fieldnotes.api.connections import connections_router
 from fieldnotes.api.deletions import deletions_router
@@ -213,6 +214,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(sources_router(engine, actor, config, store))
     app.include_router(annotations_router(engine, actor, config.session_secret))
     app.include_router(search_router(engine, actor, config))
+    app.include_router(answers_router(engine, actor, config))
     app.include_router(organization_router(engine, actor, config.session_secret))
     app.include_router(deletions_router(engine, actor))
     app.include_router(connections_router(engine, actor, config.session_secret))

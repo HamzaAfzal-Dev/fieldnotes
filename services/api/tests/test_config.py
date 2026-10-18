@@ -28,6 +28,7 @@ VALID = {
         {"oidc_metadata_url": "https://name:password@identity.test/discovery"},
         {"oidc_metadata_url": "https://identity.test/discovery?secret=sensitive"},
         {"session_secret": "too-short"},
+        {"answer_backend": "fake"},
         {"oidc_client_secret": None},
     ],
 )

@@ -751,3 +751,51 @@ def semantic_chunks(kind: str) -> Table:
 
 source_embeddings = semantic_chunks("source")
 note_embeddings = semantic_chunks("note")
+
+# Private answer runs pin server-resolved evidence handles, never browser snippets.
+answer_runs = Table(
+    "answer_runs",
+    metadata,
+    Column("workspace_id", ForeignKey("workspaces.id"), primary_key=True),
+    Column("id", String, primary_key=True),
+    Column("actor_id", ForeignKey("users.id"), nullable=False),
+    Column("key", String(100), nullable=False),
+    Column("payload_hash", String(64), nullable=False),
+    Column("question", Text, nullable=False),
+    Column("evidence_refs", JSONB, nullable=False),
+    Column("status", String, nullable=False),
+    Column("provider", String, nullable=False),
+    Column("prompt_version", String, nullable=False),
+    Column("output", JSONB),
+    Column("error_code", String),
+    Column("reserved_units", Integer, nullable=False),
+    Column("used_units", Integer, nullable=False, server_default="0"),
+    Column("lease_token", String),
+    Column("lease_until", DateTime(timezone=True)),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("completed_at", DateTime(timezone=True)),
+    UniqueConstraint("workspace_id", "actor_id", "key", name="uq_answer_create"),
+    CheckConstraint(
+        "status IN ('queued','running','complete','insufficient_evidence',"
+        "'cancelled','failed','stale')",
+        name="ck_answer_status",
+    ),
+    CheckConstraint("reserved_units >= 0 AND used_units >= 0", name="ck_answer_units"),
+    CheckConstraint(
+        "(status='running' AND lease_token IS NOT NULL AND lease_until IS NOT NULL) OR "
+        "(status<>'running' AND lease_token IS NULL AND lease_until IS NULL)",
+        name="ck_answer_lease",
+    ),
+)
+Index(
+    "ix_answer_pending",
+    answer_runs.c.created_at,
+    postgresql_where=answer_runs.c.status.in_(["queued", "running"]),
+)
+
+Index(
+    "uq_answer_active",
+    answer_runs.c.workspace_id,
+    unique=True,
+    postgresql_where=answer_runs.c.status.in_(["queued", "running"]),
+)

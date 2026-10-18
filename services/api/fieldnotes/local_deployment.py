@@ -47,6 +47,7 @@ def settings() -> Settings:
         session_secret=credentials["session_secret"],
         blob_root=DIRECTORY / "source-blobs",
         embedding_backend="local",
+        answer_backend="fake",
     )
     values["_env_file"] = None
     return Settings(**values)

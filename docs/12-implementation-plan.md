@@ -46,6 +46,8 @@ Build one user-visible vertical workflow at a time. Batch related infrastructure
 
 ## M4 — Evidence-backed answers
 
+**Status:** in progress. The first vertical slice implements durable opt-in runs over explicitly selected exact passages, atomic workspace test-byte reservations, private actor-owned polling/history, cancellation, lease expiry, final schema/citation/quotation validation, and deletion/revocation invalidation. The local deterministic provider always abstains and is visibly labeled; this is transport validation, not completed FN-09 or generated-answer quality. See [ADR 0023](../decisions/0023-durable-local-answer-transport.md). Remaining M4 work includes a real provider/model with actual token/cost/deadline/retention controls, broader explicit source/workspace retrieval, bounded repair and claim-support/disagreement/negative-case evaluation.
+
 **Work:** answer run/state machine, explicit source scope, atomic usage reservations, evidence packets, versioned prompt, output schema and citation checks, bounded repair, abstention, cancellation, stored answer reader links, claim-support evaluation, and opt-in external-processing notice.
 
 **Exit:** a user can ask a question over selected evidence, inspect the exact cited version, and see an insufficient-evidence result for unsupported questions. Deleting a source or losing membership during a run prevents leakage. Paid calls are bounded and auditable without logging private text.

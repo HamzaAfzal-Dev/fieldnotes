@@ -115,3 +115,7 @@ The existing evaluator now also accepts a separate version-2, explicitly non-syn
 ## User-selected review and deployment target for local M3
 
 The user requested Codex perform the quality review and use this machine for deployment. [ADR 0022](decisions/0022-agent-reviewed-local-m3-acceptance.md) records the resulting agent-reviewed, one-machine loopback M3 scope without claiming independent human review or hosted release. All fifty fixed cases are reviewed with contextual/negative-scope caveats; labels and synthetic baselines stay unchanged. A built Node/Caddy/API/worker deployment uses a separate persistent database, and actual browser, restart-durability and compiled-gateway load checks supply local acceptance evidence. Broader representative/private-beta/hosted validation remains in M5.
+
+## First M4 answer transport
+
+[ADR 0023](decisions/0023-durable-local-answer-transport.md) chooses a complete deterministic local/test run workflow before live generation: explicit evidence/consent, immutable server-resolved packets, private durable polling/history, atomic test-byte budgets, cancellation/leases, final validation and deletion/revocation fences. Reuses existing maintained libraries and shared worker. The only exposed adapter always abstains; no real generation provider, billing/token guarantee or claim-support acceptance is implied. M4 remains in progress.

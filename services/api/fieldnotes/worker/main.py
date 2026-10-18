@@ -1,4 +1,4 @@
-"""Shared durable worker: note cleanup, source jobs, and private orphan sweeping."""
+"""Shared durable worker: answers, cleanup, source jobs, indexing and private orphan sweeping."""
 
 import argparse
 import time
@@ -7,6 +7,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from fieldnotes.config import Settings
+from fieldnotes.domain.answers import process_one as answer_one
 from fieldnotes.domain.deletions import cleanup_one
 from fieldnotes.ingestion.jobs import process_one, reap_parsers, sweep_orphans
 from fieldnotes.ingestion.pdf import check_runtime
@@ -24,7 +25,7 @@ def main() -> None:
     mode.add_argument(
         "--once",
         action="store_true",
-        help="Attempt one cleanup, source job, source index and note index, then exit",
+        help="Attempt one answer run, cleanup, source job and indexing pass, then exit",
     )
     mode.add_argument("--sweep", action="store_true")
     args = parser.parse_args()
@@ -56,6 +57,7 @@ def main() -> None:
                 if time.monotonic() - last_reap >= 10:
                     reap_parsers(engine)
                     last_reap = time.monotonic()
+                answer_work = answer_one(engine, settings)
                 note_work = cleanup_one(engine)
                 source_work = process_one(engine, store, settings)
                 source_index = index_one(engine, "source")
@@ -68,7 +70,14 @@ def main() -> None:
                         semantic_work = embed_one(engine, embedder, "note") or semantic_work
                 except EmbeddingUnavailable:
                     pass  # Missing model assets never block capture, saves or lexical indexing.
-                worked = note_work or source_work or source_index or note_index or semantic_work
+                worked = (
+                    answer_work
+                    or note_work
+                    or source_work
+                    or source_index
+                    or note_index
+                    or semantic_work
+                )
                 if not args.once and time.monotonic() - last_sweep >= 300:
                     sweep_orphans(engine, store)
                     last_sweep = time.monotonic()

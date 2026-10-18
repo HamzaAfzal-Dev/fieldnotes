@@ -249,6 +249,13 @@
           onclick={() => setMenu(false)}
           ><BookOpen aria-hidden="true" size={19} />Sources</a
         >
+        <a
+          href="/answers"
+          class:active={page.url.pathname === '/answers'}
+          aria-current={page.url.pathname === '/answers' ? 'page' : undefined}
+          onclick={() => setMenu(false)}
+          ><NotePencil aria-hidden="true" size={19} />Answers</a
+        >
       </nav>
       <div class="sidebar-note">
         <span class="small-rule"></span>
@@ -289,18 +296,20 @@
         ><span
           >Workspace <span class="breadcrumb-slash">/</span>
           <strong
-            >{page.url.pathname.startsWith('/notes')
-              ? 'Your note'
-              : page.url.pathname.startsWith('/search') ||
-                  page.url.pathname.startsWith('/evidence')
-                ? 'Search & evidence'
-                : page.url.pathname.startsWith('/sources')
-                  ? 'Sources'
-                  : page.url.pathname === '/settings'
-                    ? 'Settings & privacy'
-                    : page.url.pathname === '/organization'
-                      ? 'Collections & tags'
-                      : 'Library'}</strong
+            >{page.url.pathname === '/answers'
+              ? 'Answers'
+              : page.url.pathname.startsWith('/notes')
+                ? 'Your note'
+                : page.url.pathname.startsWith('/search') ||
+                    page.url.pathname.startsWith('/evidence')
+                  ? 'Search & evidence'
+                  : page.url.pathname.startsWith('/sources')
+                    ? 'Sources'
+                    : page.url.pathname === '/settings'
+                      ? 'Settings & privacy'
+                      : page.url.pathname === '/organization'
+                        ? 'Collections & tags'
+                        : 'Library'}</strong
           ></span
         ><span class="topbar-private"
           ><LockSimple aria-hidden="true" size={13} />Only you</span

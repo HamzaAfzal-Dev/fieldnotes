@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     source_pending_limit: int = 3
     embedding_backend: Literal["off", "local", "fake"] = "off"
     embedding_root: Path = Path(__file__).resolve().parents[3] / ".data" / "embedding-model"
+    answer_backend: Literal["off", "fake"] = "off"
+    answer_daily_requests: int = 20
+    answer_daily_units: int = 200_000
     oidc_issuer: str | None = None
     oidc_metadata_url: str | None = None
     oidc_client_id: str | None = None
@@ -39,6 +42,13 @@ class Settings(BaseSettings):
             or not (1 <= self.source_pending_limit <= 20)
         ):
             raise ValueError("Invalid source admission limits")
+        if not (
+            1 <= self.answer_daily_requests <= 1000
+            and 10_000 <= self.answer_daily_units <= 10_000_000
+        ):
+            raise ValueError("Invalid answer limits")
+        if self.answer_backend == "fake" and self.environment == "production":
+            raise ValueError("Deterministic answers are local/test only")
         origin = urlparse(self.origin)
         if (
             not origin.hostname
