@@ -269,6 +269,9 @@ dependencies = [
 [package.optional-dependencies]
 semantic = [
     { name = "fastembed" },
+    { name = "numpy" },
+    { name = "onnxruntime" },
+    { name = "tokenizers" },
 ]
 
 [package.dev-dependencies]
@@ -288,12 +291,15 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "itsdangerous", specifier = ">=2.2,<3" },
     { name = "joserfc", specifier = ">=1.7,<2" },
+    { name = "numpy", marker = "extra == 'semantic'", specifier = ">=2,<3" },
+    { name = "onnxruntime", marker = "extra == 'semantic'", specifier = ">=1.31,<1.32" },
     { name = "pgvector", specifier = ">=0.4,<0.5" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3,<4" },
     { name = "pydantic-settings", specifier = ">=2.13,<3" },
     { name = "pypdf", specifier = ">=6,<7" },
     { name = "python-multipart", specifier = ">=0.0.22,<1" },
     { name = "sqlalchemy", specifier = ">=2.0,<2.1" },
+    { name = "tokenizers", marker = "extra == 'semantic'", specifier = ">=0.22,<1" },
     { name = "uvicorn", specifier = ">=0.41,<1" },
 ]
 provides-extras = ["semantic"]

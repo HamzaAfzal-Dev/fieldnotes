@@ -219,3 +219,30 @@ The [retained follow-up observation](public/http-admission-measurement.json) rec
 All eight expected workspace/source-filter denials, the stale-save conflict and immutable evidence/durable-revision audits passed. Eleven note vectors were persisted, no rows exhausted retries, and all 24 reader/editor operation intervals overlapped a background embedding attempt. The first API query took 618.33 ms and two subsequent serial samples measured 538.41/569.60 ms under the earlier cache definitions. Fixture embedding took 36.350 seconds. Focused deterministic adapter tests overlapped fixture preparation; browser workflows, the full check and quality evaluations were not running during the timed burst. Development services remained active on the same Apple M1/8 GiB machine. These successive small measurements are not a controlled speed comparison or a service guarantee.
 
 The observed mode-retention issue is resolved in this workload, while the combined hybrid target remains **unmet** because p95 exceeds 1500 ms. The adapter still reloads a model subprocess for each request. Investigate that startup cost before expanding caps or claiming latency acceptance; model residency would need bounded lifetime, timeout/failure recovery, profile identity, private-memory handling and evaluation parity. Larger arrival-rate/corpus tests and selected deployment hardware/region remain open. The prior report is preserved rather than replaced or presented as the current policy.
+
+## M3 direct-runtime, parity and real-profile checks
+
+[ADR 0021](../decisions/0021-offline-onnx-and-real-profile-validation.md) keeps the existing bounded one-shot process/queue deadlines and executes the same pinned BGE graph with ONNX Runtime directly. It removes unrelated FastEmbed and application-settings imports from inference children. FastEmbed remains installed for model setup/reference checks, and direct optional dependencies are explicit in the lockfile. There is no model residency or text cache.
+
+```sh
+make validate-model-parity      # 112 real vectors: all public chunks/questions and edge cases
+make semantic-stage-fp32        # explicit ~133 MB second asset download into a separate root
+make validate-profile-migration # real quantized -> FP32 profile switch and rollback, disposable DB
+uv run --inexact --project services/api python -m fieldnotes.retrieval.http_load --rounds 20 --readers 3 --output .data/evals/http-onnx-extended-load-latest.json
+```
+
+The second profile uses a pinned Xenova FP32 ONNX conversion of the same BGE family; it is an actual distinct weight artifact and profile, not a second model-family quality comparison. Setup is idempotent for a verified matching installation and refuses to replace an installed profile with another variant. Both roots remain private/ignored. The default quantized profile is unchanged. The migration probe uses actual embeddings and two configured authenticated API instances over disposable PostgreSQL/private synthetic originals, with no provider mocks. It validates partial-build exclusion, serving the original space while staging, switching only completed generations, preserved old-cursor evidence, rollback, foreign scope denial, and deletion across both profiles with late-completion rejection, for sources and notes. Ordinary CI exercises this same harness using deterministic transport plus a real-runtime contract test that needs no optional model download.
+
+The [retained local validation observation](public/m3-local-validation.json) records maximum absolute difference **zero** across 112 direct/reference vectors and an unchanged fifty-question public hybrid rerun (Recall@10 0.860, MRR@20 0.591, no scope/provenance violations). The first direct-runtime six-round HTTP probe measured hybrid p95 1346.51 ms with 9/9 retained meaning calls. The final optimized twenty-round probe used the same 59 public source chunks with 30 hybrid searches, 30 requested keyword searches and twenty durable saves:
+
+| Operation | p50 / p95 ms |
+| --- | ---: |
+| Hybrid search | 632.27 / 960.86 |
+| Requested keyword search | 49.55 / 83.59 |
+| Durable note save | 23.82 / 38.48 |
+
+All thirty hybrid requests retained meaning. The worker made nine lexical publications and nine embedding attempts, with fifteen vectors persisted and no exhausted rows. Seventy-one of eighty reader/editor operation intervals overlapped a background embedding attempt; the intervals include integrity rereads. Eight scope denials and one stale-save conflict passed with zero unexpected errors. Initial corpus embedding took 31.037 seconds. The first API query took 449.29 ms; two subsequent serial samples measured 332.24/384.55 ms. This first API query follows corpus indexing, so filesystem/DB caches are already warm, while every inference still starts a fresh model process.
+
+Development services stayed active on the Apple M1/8 GiB host. Focused deterministic checks overlapped fixture preparation; full checks and the quality evaluator were not running during the retained timing bursts. These successive local samples meet the declared workload budgets, not a controlled causal speedup, representative-scale benchmark or hosted guarantee. The separate 100,000-chunk capacity test continues to use synthetic vectors. The real migration is a local configuration exercise, not deployment validation or approval to promote the second profile.
+
+The [independent review packet](public/review-packet.md) includes the fixed fifty questions, exact gold passages, workspace/source/type/label filters and fixture hashes. It flags questions needing special attention without editing labels. Independent findings and acceptance of the recall/ranking tradeoff are still required; the packet and author follow-up are not an independent review. All seven public negative questions still receive model candidates, which establishes neither support nor answer abstention. M3 remains open for independent quality acceptance and selected-deployment/representative validation.

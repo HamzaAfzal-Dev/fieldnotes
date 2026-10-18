@@ -1,0 +1,186 @@
+{
+  "schema_version": "fieldnotes.m3-local-validation.v1",
+  "observed_on": "2026-10-18",
+  "status": "Local engineering evidence collected; independent label acceptance and deployment validation remain open.",
+  "context": "Apple M1 / 8 GiB, local PostgreSQL 17.10 in Docker. Existing development services active. Focused deterministic checks overlapped corpus preparation; no full checks or quality evaluation ran during retained HTTP timing bursts. Local successive diagnostics, not a controlled speed comparison or hosted SLA.",
+  "parity": {
+    "profile_id": "68a0509c54fa0b44d1b8ed6937708f367db183ec8f64a07d360652c777b87751",
+    "corpus_sha256": "94e50f39a16edc30001429bfd037d3f9e23ebb1a911f7803d087f41745d1eebd",
+    "cases_sha256": "547e955d6914b458423d61fe591e38362d0f72f4f9d522331c2739f3f7abec5a",
+    "compared_vectors": 112,
+    "maximum_absolute_difference": 0.0,
+    "tolerance": 1e-07,
+    "includes": "All public chunks/questions, empty input, Unicode and long token windows"
+  },
+  "profile_migration": {
+    "old_profile_id": "68a0509c54fa0b44d1b8ed6937708f367db183ec8f64a07d360652c777b87751",
+    "new_profile_id": "e9e5cbda741a250d04de7ea0cd6ea89a5d439ead3c006f553cf0686e99733424",
+    "old_model_sha256": "51f1bd0addd6e859e42c2c8021a5e5461385bb676a649f4b269aa445449f2431",
+    "new_model_sha256": "828e1496d7fabb79cfa4dcd84fa38625c0d3d21da474a00f08db0f559940cf35",
+    "kinds": [
+      "source",
+      "note"
+    ],
+    "checks": [
+      "old-profile continuity during partial staging",
+      "partial-generation exclusion",
+      "completed-profile switch",
+      "old cursor profile/evidence pinning after switch",
+      "rollback to original profile",
+      "foreign workspace/source denial",
+      "all-profile erasure and late completion rejection"
+    ],
+    "unexpected_errors": 0,
+    "limitations": "Local PostgreSQL and in-process authenticated API with real model assets; two configurations, not a hosted rollout. Same BGE family, distinct quantized/FP32 weights and immutable asset profiles. No new-model quality acceptance or representative production migration claim."
+  },
+  "load_initial_direct_runtime": {
+    "readers": 3,
+    "editor_tabs": 1,
+    "rounds": 6,
+    "first_api_query_ms": 499.16,
+    "subsequent_serial_hybrid": {
+      "samples": 2,
+      "p50_ms": 379.61,
+      "p95_ms": 403.3
+    },
+    "concurrent_timings": {
+      "hybrid": {
+        "samples": 9,
+        "p50_ms": 957.32,
+        "p95_ms": 1346.51
+      },
+      "keyword": {
+        "samples": 9,
+        "p50_ms": 51.19,
+        "p95_ms": 68.44
+      },
+      "note_save": {
+        "samples": 6,
+        "p50_ms": 26.08,
+        "p95_ms": 44.05
+      }
+    },
+    "search_modes": {
+      "hybrid->hybrid:none": 9,
+      "keyword->keyword:none": 9
+    },
+    "background": {
+      "lexical_attempts": 2,
+      "embedding_attempts": 2,
+      "persisted_vectors": 11,
+      "exhausted_rows": 0,
+      "operations_overlapping_embedding_attempts": 24
+    },
+    "source_chunks": 59,
+    "postgres": "17.10 (Debian 17.10-1.pgdg12+1)",
+    "scope_denials": 8,
+    "stale_save_conflicts": 1,
+    "unexpected_errors": 0,
+    "observed_targets": {
+      "keyword": true,
+      "hybrid": true,
+      "note_save": true
+    },
+    "backend": "fastembed-local",
+    "profile_id": "68a0509c54fa0b44d1b8ed6937708f367db183ec8f64a07d360652c777b87751",
+    "corpus_sha256": "94e50f39a16edc30001429bfd037d3f9e23ebb1a911f7803d087f41745d1eebd",
+    "source_records": 12,
+    "environment": {
+      "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+      "machine": "arm64",
+      "python": "3.13.16"
+    },
+    "initial_embedding_seconds": 33.563,
+    "limitations": "Loopback HTTP, one Uvicorn process, a separate indexing process and licensed public technical documents. No browser, reverse proxy, TLS, hosted region or deployment capacity claim. First query is API-cold after corpus indexing; subsequent requests use warm OS/DB caches. The current adapter reloads the model subprocess for every inference; there is no resident-model warm measurement. Closed-loop bursts; barrier waits excluded. Background attempts may be superseded by saves."
+  },
+  "load_final_extended": {
+    "readers": 3,
+    "editor_tabs": 1,
+    "rounds": 20,
+    "first_api_query_ms": 449.29,
+    "subsequent_serial_hybrid": {
+      "samples": 2,
+      "p50_ms": 332.24,
+      "p95_ms": 384.55
+    },
+    "concurrent_timings": {
+      "hybrid": {
+        "samples": 30,
+        "p50_ms": 632.27,
+        "p95_ms": 960.86
+      },
+      "keyword": {
+        "samples": 30,
+        "p50_ms": 49.55,
+        "p95_ms": 83.59
+      },
+      "note_save": {
+        "samples": 20,
+        "p50_ms": 23.82,
+        "p95_ms": 38.48
+      }
+    },
+    "search_modes": {
+      "hybrid->hybrid:none": 30,
+      "keyword->keyword:none": 30
+    },
+    "background": {
+      "lexical_attempts": 9,
+      "embedding_attempts": 9,
+      "persisted_vectors": 15,
+      "exhausted_rows": 0,
+      "operations_overlapping_embedding_attempts": 71
+    },
+    "source_chunks": 59,
+    "postgres": "17.10 (Debian 17.10-1.pgdg12+1)",
+    "scope_denials": 8,
+    "stale_save_conflicts": 1,
+    "unexpected_errors": 0,
+    "observed_targets": {
+      "keyword": true,
+      "hybrid": true,
+      "note_save": true
+    },
+    "backend": "fastembed-local",
+    "profile_id": "68a0509c54fa0b44d1b8ed6937708f367db183ec8f64a07d360652c777b87751",
+    "corpus_sha256": "94e50f39a16edc30001429bfd037d3f9e23ebb1a911f7803d087f41745d1eebd",
+    "source_records": 12,
+    "environment": {
+      "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+      "machine": "arm64",
+      "python": "3.13.16"
+    },
+    "initial_embedding_seconds": 31.037,
+    "limitations": "Loopback HTTP, one Uvicorn process, a separate indexing process and licensed public technical documents. No browser, reverse proxy, TLS, hosted region or deployment capacity claim. First query is API-cold after corpus indexing; subsequent requests use warm OS/DB caches. The current adapter reloads the model subprocess for every inference; there is no resident-model warm measurement. Closed-loop bursts; barrier waits excluded. Background attempts may be superseded by saves."
+  },
+  "public_quality": {
+    "summary": {
+      "answerable_cases": 43,
+      "cases": 50,
+      "duplicate_burden": 0.358,
+      "mrr": 0.5913067552602437,
+      "no_answer_cases": 7,
+      "no_answer_cases_with_candidates": 7,
+      "recall": {
+        "10": 0.8604651162790697,
+        "20": 0.8604651162790697,
+        "5": 0.8372093023255814
+      }
+    },
+    "corpus_sha256": "94e50f39a16edc30001429bfd037d3f9e23ebb1a911f7803d087f41745d1eebd",
+    "cases_sha256": "547e955d6914b458423d61fe591e38362d0f72f4f9d522331c2739f3f7abec5a"
+  },
+  "independent_review": {
+    "status": "pending",
+    "packet": "review-packet.md",
+    "reviewer": null
+  },
+  "second_profile_origin": {
+    "repository": "Xenova/bge-small-en-v1.5",
+    "revision": "ea104dacec62c0de699686887e3f920caeb4f3e3",
+    "upstream_model_file": "onnx/model.onnx",
+    "family": "BAAI/bge-small-en-v1.5",
+    "format": "FP32 ONNX",
+    "promotion": "staged for lifecycle validation only; default quantized profile retained"
+  }
+}

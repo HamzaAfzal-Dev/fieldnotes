@@ -107,3 +107,7 @@ The existing evaluator now also accepts a separate version-2, explicitly non-syn
 ## Bounded local query inference admission
 
 [ADR 0020](decisions/0020-bounded-query-inference-admission.md) adds a bounded 1.5-second wait at the existing two-process inference limit and caps outstanding query calls at six per application process. Queue time consumes the original 15-second query deadline; document batches keep nonblocking admission and their existing lease/deadline behavior. Live authorization/evidence fences and labeled keyword fallback remain. No model/profile, ranking, schema, dependency or cache change is needed. Real HTTP measurements and remaining latency/deployment limits are recorded in the evaluation guide.
+
+## M3 offline runtime and actual profile validation
+
+[ADR 0021](decisions/0021-offline-onnx-and-real-profile-validation.md) retains bounded one-shot inference while avoiding unrelated FastEmbed/application imports. A 112-vector reference comparison is exact, the public hybrid quality rerun is unchanged, and the twenty-round real HTTP/background-indexing probe meets the proposed local budgets. A pinned FP32 BGE asset is staged separately for real source/note cutover, old-cursor continuity, rollback and all-profile erasure checks. Independent label acceptance and actual deployment validation remain open; the author cannot self-approve the independent review packet.

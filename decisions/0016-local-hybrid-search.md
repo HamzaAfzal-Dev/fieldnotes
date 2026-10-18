@@ -53,3 +53,7 @@ The search screen now exposes configured-profile readiness and bounded failed-wo
 ## Follow-on bounded inference admission
 
 [ADR 0020](0020-bounded-query-inference-admission.md) supersedes immediate saturation fallback for local-model queries with a bounded 1.5-second slot wait and a six-outstanding-query cap per process. Queue time is subtracted from the existing 15-second deadline. At most two inference subprocesses execute; document batches keep nonblocking admission and their 60-second deadline. Existing keyword fallback and live authorization/publication checks remain in force.
+
+## Follow-on direct ONNX execution and real asset migration
+
+[ADR 0021](0021-offline-onnx-and-real-profile-validation.md) replaces the inference child's broad FastEmbed imports with the already installed ONNX Runtime/Tokenizers/NumPy execution path. All 112 reference vectors are identical, so existing profiles and stored vectors remain compatible. FastEmbed remains an opt-in reference and setup check. The new explicit FP32 installation target uses a separate immutable root; real local source/note profile switching, rollback, old cursors and all-profile erasure now pass. This does not select a second model family or claim a hosted rollout.

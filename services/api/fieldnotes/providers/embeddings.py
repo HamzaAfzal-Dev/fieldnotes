@@ -1,5 +1,7 @@
 """Bounded, local-only embedding adapter. Model installation is an explicit command."""
 
+from __future__ import annotations
+
 import hashlib
 import json
 import math
@@ -9,10 +11,12 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from threading import BoundedSemaphore
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from fieldnotes.config import Settings
 from fieldnotes.providers.fakes import fake_embedding
+
+if TYPE_CHECKING:
+    from fieldnotes.config import Settings
 
 _INFERENCE_SLOTS = BoundedSemaphore(2)
 # Admission is shared across adapter instances. Bound both occupied request threads
@@ -111,8 +115,13 @@ def get_embedder(settings: Settings) -> Embedder | None:
                 "preprocessing": "raw-v1",
             }
         )
+    return local_embedder(settings.embedding_root)
+
+
+def local_embedder(root: Path) -> Embedder:
+    """Read the same local profile without importing API/application configuration."""
     try:
-        manifest = json.loads((settings.embedding_root / "manifest.json").read_text())
+        manifest = json.loads((root / "manifest.json").read_text())
         if (
             manifest["provider"] != "fastembed-local"
             or manifest["model"] != MODEL
@@ -122,6 +131,6 @@ def get_embedder(settings: Settings) -> Embedder | None:
             or not manifest["files"]
         ):
             raise EmbeddingUnavailable()
-        return Embedder(manifest, settings.embedding_root)
+        return Embedder(manifest, root)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         raise EmbeddingUnavailable() from exc

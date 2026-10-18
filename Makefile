@@ -104,3 +104,15 @@ bench-retrieval-load:
 .PHONY: bench-inference-load
 bench-inference-load:
 	uv run --inexact --project services/api python -m fieldnotes.retrieval.http_load
+
+# Explicit second real asset installation; never changes the configured/default root.
+.PHONY: semantic-stage-fp32 validate-model-parity validate-profile-migration
+semantic-stage-fp32:
+	uv sync --project services/api --locked --extra semantic
+	FIELDNOTES_EMBEDDING_ROOT=.data/embedding-model-fp32 uv run --inexact --project services/api python -m fieldnotes.providers.local_embeddings setup --variant fp32
+
+validate-model-parity:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.model_validation parity --output .data/evals/onnx-parity-latest.json
+
+validate-profile-migration:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.model_validation migration --output .data/evals/real-profile-migration-latest.json
