@@ -1,0 +1,19 @@
+{
+	admin off
+	auto_https off
+	persist_config off
+	log default {
+		output discard
+	}
+}
+
+http://localhost:{$FIELDNOTES_LOCAL_GATEWAY_PORT:5183} {
+	bind 127.0.0.1
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy {$FIELDNOTES_LOCAL_API_TARGET:127.0.0.1:8003}
+	}
+	handle {
+		reverse_proxy 127.0.0.1:{$FIELDNOTES_LOCAL_WEB_PORT:4183}
+	}
+}

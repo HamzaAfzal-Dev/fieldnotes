@@ -9,9 +9,10 @@
     "dev": "bun run --cwd apps/web dev",
     "check": "bun run --cwd apps/web check",
     "build": "bun run --cwd apps/web build",
-    "format": "prettier --write apps/web tests/e2e package.json playwright.config.ts",
-    "format:check": "prettier --check apps/web tests/e2e package.json playwright.config.ts",
-    "test:e2e": "sh scripts/e2e.sh"
+    "format": "prettier --write apps/web tests/e2e package.json playwright.config.ts tests/deployment playwright.local.config.ts",
+    "format:check": "prettier --check apps/web tests/e2e package.json playwright.config.ts tests/deployment playwright.local.config.ts",
+    "test:e2e": "sh scripts/e2e.sh",
+    "test:deployment": "playwright test --config playwright.local.config.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

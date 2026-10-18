@@ -116,3 +116,17 @@ validate-model-parity:
 
 validate-profile-migration:
 	uv run --inexact --project services/api python -m fieldnotes.retrieval.model_validation migration --output .data/evals/real-profile-migration-latest.json
+
+# Built-app deployment on this machine; isolated persistent local database/originals.
+.PHONY: local-deploy-setup local-deploy local-deploy-check bench-local-deployment
+local-deploy-setup: infra build
+	uv run --inexact --project services/api python -m fieldnotes.local_deployment setup
+
+local-deploy:
+	uv run --inexact --project services/api python -m fieldnotes.local_deployment run
+
+local-deploy-check:
+	bun run test:deployment
+
+bench-local-deployment:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.http_load --built-gateway --readers 3 --rounds 20 --output .data/evals/built-local-deployment-load.json

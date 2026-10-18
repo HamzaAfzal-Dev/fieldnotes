@@ -1,0 +1,1168 @@
+{
+  "schema_version": "fieldnotes.public-agent-review.v1",
+  "reviewed_on": "2026-10-18",
+  "reviewer": "Codex",
+  "review_type": "agent source/context review",
+  "independent_human_review": false,
+  "user_decision": {
+    "review": "User explicitly requested that Codex perform the review rather than sourcing another reviewer.",
+    "deployment": "User selected the current machine for local deployment."
+  },
+  "corpus_sha256": "94e50f39a16edc30001429bfd037d3f9e23ebb1a911f7803d087f41745d1eebd",
+  "cases_sha256": "547e955d6914b458423d61fe591e38362d0f72f4f9d522331c2739f3f7abec5a",
+  "scope": "M3 local engineering acceptance: pinned licensed technical corpus and synthetic fixtures; one-machine loopback deployment.",
+  "decision": "accepted_for_local_m3",
+  "baseline_adopted": false,
+  "label_changes": [],
+  "tradeoff": {
+    "decision": "Accept v4 for local evidence retrieval with visible misses.",
+    "recall_at_10": 0.8604651162790697,
+    "previous_recall_at_10": 0.8372093023255814,
+    "mrr_at_20": 0.5913067552602437,
+    "previous_mrr_at_20_rounded": 0.601,
+    "recovered_cases": [
+      "Q23",
+      "Q24",
+      "Q36"
+    ],
+    "newly_missed_cases": [
+      "Q16",
+      "Q40"
+    ],
+    "remaining_missed_cases": [
+      "Q16",
+      "Q25",
+      "Q35",
+      "Q39",
+      "Q40",
+      "Q42"
+    ],
+    "rationale": "The proposed recall target is met with one additional covered question overall, at a small MRR reduction. The app exposes exact evidence for inspection and provides no generated answer/support claim. Preserve known losses rather than altering labels or thresholds."
+  },
+  "coverage_limits": [
+    "Developer-oriented English technical corpus; not representative of every research domain or language.",
+    "Gold spans are retrieval anchors; short/context-dependent anchors do not establish standalone answer support.",
+    "All seven negative questions can still return vector candidates; M4 needs explicit evidence sufficiency/claim support and abstention.",
+    "No independent human adjudication, hosted security sign-off or real private-data release is claimed."
+  ],
+  "cases": [
+    {
+      "case_id": "Q01",
+      "answerable": true,
+      "gold_span_ids": [
+        "background-tasks:span-1"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "Response may be returned before background work completes; the opening section states this explicitly.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q02",
+      "answerable": true,
+      "gold_span_ids": [
+        "background-tasks:span-2"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "Task functions may use either async def or ordinary def; no async-only requirement.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q03",
+      "answerable": true,
+      "gold_span_ids": [
+        "background-tasks:span-3"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "FastAPI reuses the same BackgroundTasks object and merges tasks added by route/dependency/sub-dependency.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q04",
+      "answerable": true,
+      "gold_span_ids": [
+        "background-tasks:span-4"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The Celery caveat explicitly identifies multiple processes/servers as the reason for a separate queue.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q05",
+      "answerable": true,
+      "gold_span_ids": [
+        "cors:span-1"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "Origin identity is the protocol/domain/port tuple; the surrounding examples distinguish all three.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q06",
+      "answerable": true,
+      "gold_span_ids": [
+        "cors:span-2"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The pinned wildcard section excludes credential-bearing communication and recommends explicit origins.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q07",
+      "answerable": true,
+      "gold_span_ids": [
+        "cors:span-3"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "Preflight is OPTIONS with Origin and Access-Control-Request-Method, explicitly named in the evidence.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q08",
+      "answerable": true,
+      "gold_span_ids": [
+        "cors:span-4"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The middleware defaults require explicit cross-origin origins/methods/headers.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q09",
+      "answerable": true,
+      "gold_span_ids": [
+        "dependencies:span-1"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "Depends receives the callable rather than the result of calling it.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q10",
+      "answerable": true,
+      "gold_span_ids": [
+        "dependencies:span-2"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The listed uses directly include shared logic, database connections and authentication/roles.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q11",
+      "answerable": true,
+      "gold_span_ids": [
+        "yield-dependencies:span-1"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "Finally executes exit steps with or without an exception; the dependency-cleanup section supplies context.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q12",
+      "answerable": true,
+      "gold_span_ids": [
+        "yield-dependencies:span-2"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The surrounding condition is catch-without-reraise; the framework then cannot notice the exception.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q13",
+      "answerable": true,
+      "gold_span_ids": [
+        "yield-dependencies:span-3"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The background task should own its database connection/resources rather than borrow yield-dependency resources.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q14",
+      "answerable": true,
+      "gold_span_ids": [
+        "yield-dependencies:span-4"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported_with_context",
+      "rationale": "Preserve the qualifier: reraise unless raising another HTTPException or similar. The short anchor alone omits that condition.",
+      "additional_context": [
+        {
+          "source_id": "yield-dependencies",
+          "start_char": 6705,
+          "end_char": 7348
+        }
+      ]
+    },
+    {
+      "case_id": "Q15",
+      "answerable": true,
+      "gold_span_ids": [
+        "async:span-1"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "A normal def path operation runs in an awaited external threadpool, rather than directly in the request loop.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q16",
+      "answerable": true,
+      "gold_span_ids": [
+        "async:span-2"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "Ordinary utility helpers called by application code are called directly; FastAPI does not automatically offload them.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q17",
+      "answerable": true,
+      "gold_span_ids": [
+        "async:span-3"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "Ordinary def dependency functions run in the external threadpool; this differs from directly called helpers.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q18",
+      "answerable": true,
+      "gold_span_ids": [
+        "async:span-4"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported_with_context",
+      "rationale": "The preceding sentence distinguishes execution spent doing actual work from waiting. Retain that context; the short gold anchor alone only names CPU-bound work.",
+      "additional_context": [
+        {
+          "source_id": "async",
+          "start_char": 13555,
+          "end_char": 14278
+        }
+      ]
+    },
+    {
+      "case_id": "Q19",
+      "answerable": true,
+      "gold_span_ids": [
+        "testing:span-1"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "TestClient tests and calls are shown as synchronous ordinary def/no await in this pinned document.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q20",
+      "answerable": true,
+      "gold_span_ids": [
+        "testing:span-2"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The pinned FastAPI 0.115.0 document explicitly requires httpx. This is corpus-version evidence, not advice about the current installed SDK.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q21",
+      "answerable": true,
+      "gold_span_ids": [
+        "testing:span-3"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The document explicitly names the test_ function prefix as the pytest convention.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q22",
+      "answerable": true,
+      "gold_span_ids": [
+        "testing:span-4"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "Construct TestClient with the FastAPI application object.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q23",
+      "answerable": true,
+      "gold_span_ids": [
+        "response-model:span-1"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "Return typing limits and filters returned data to the declared return type; the surrounding security note supports the question.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q24",
+      "answerable": true,
+      "gold_span_ids": [
+        "response-model:span-2"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "Missing required response fields are described as invalid output and cause a server error.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q25",
+      "answerable": true,
+      "gold_span_ids": [
+        "response-model:span-3"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The recap directly names the decorator response_model parameter for filtering private fields.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q26",
+      "answerable": true,
+      "gold_span_ids": [
+        "websockets:span-1"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The WebSocket endpoint section names WebSocketException in contrast to HTTPException; keep the endpoint/document context.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q27",
+      "answerable": true,
+      "gold_span_ids": [
+        "websockets:span-2"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "Closed connections cause receive_text to raise WebSocketDisconnect, which the server can catch.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q28",
+      "answerable": true,
+      "gold_span_ids": [
+        "websockets:span-3"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The sample manager holds connections in one in-memory list and only works in one process.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q29",
+      "answerable": true,
+      "gold_span_ids": [
+        "middleware:span-1"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The middleware definition explicitly covers both incoming requests and outgoing responses.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q30",
+      "answerable": true,
+      "gold_span_ids": [
+        "middleware:span-2"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The technical note says background tasks run after all middleware.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q31",
+      "answerable": true,
+      "gold_span_ids": [
+        "middleware:span-3"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The CORS paragraph specifically names expose_headers for browser visibility of custom headers.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q32",
+      "answerable": true,
+      "gold_span_ids": [
+        "lifespan:span-1"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported_with_context",
+      "rationale": "The gold fragment is a retrieval anchor, not a standalone answer. The same first canonical chunk explains the lifespan function and loading before yield/startup.",
+      "additional_context": [
+        {
+          "source_id": "lifespan",
+          "start_char": 2153,
+          "end_char": 2984
+        }
+      ]
+    },
+    {
+      "case_id": "Q33",
+      "answerable": true,
+      "gold_span_ids": [
+        "lifespan:span-2"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "Code before lifespan yield runs before application startup; code after it runs after the app finishes.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q34",
+      "answerable": true,
+      "gold_span_ids": [
+        "lifespan:span-3"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The document explicitly says lifespan disables startup/shutdown event handlers: use one mechanism, not both.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q35",
+      "answerable": true,
+      "gold_span_ids": [
+        "pgvector:span-1"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The default pgvector search is exact; approximate indexes trade recall for speed. This is exact vector-neighbor recall, not semantic relevance recall.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q36",
+      "answerable": true,
+      "gold_span_ids": [
+        "pgvector:span-2"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "Approximate-index filtering occurs after the index scan; the surrounding ef_search example explains reduced result counts.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q37",
+      "answerable": true,
+      "gold_span_ids": [
+        "pgvector:span-3"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "HNSW has no IVFFlat-style training stage, so it can be built without existing rows.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q38",
+      "answerable": true,
+      "gold_span_ids": [
+        "pgvector:span-4"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "Higher ef_construction improves recall at the cost of index build/insert speed.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q39",
+      "answerable": true,
+      "gold_span_ids": [
+        "pgvector:span-5"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The production indexing section explicitly recommends concurrent index creation to avoid blocking writes.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q40",
+      "answerable": true,
+      "gold_span_ids": [
+        "pgvector:span-6"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "ORDER BY a distance operator ascending plus LIMIT is the stated index-eligible query shape. The planner can still choose a table scan for small tables.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q41",
+      "answerable": true,
+      "gold_span_ids": [
+        "background-tasks:span-1"
+      ],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "supported",
+      "rationale": "The background-task evidence remains in the permitted web collection; same support as Q01.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q42",
+      "answerable": true,
+      "gold_span_ids": [
+        "pgvector:span-1"
+      ],
+      "permitted_document_ids": [
+        "pgvector"
+      ],
+      "judgment": "supported",
+      "rationale": "The default-exact pgvector passage belongs to the permitted database tag; same support as Q35.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q43",
+      "answerable": true,
+      "gold_span_ids": [
+        "lifespan:span-1"
+      ],
+      "permitted_document_ids": [
+        "lifespan"
+      ],
+      "judgment": "supported_with_context",
+      "rationale": "The source filter permits lifespan only; the short anchor needs its first-chunk startup/lifespan explanation, as in Q32.",
+      "additional_context": [
+        {
+          "source_id": "lifespan",
+          "start_char": 2153,
+          "end_char": 2984
+        }
+      ]
+    },
+    {
+      "case_id": "Q44",
+      "answerable": false,
+      "gold_span_ids": [],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "unsupported_in_permitted_scope",
+      "rationale": "No crash-durability guarantee for BackgroundTasks is documented in the permitted corpus. The Celery alternative is not a guarantee for this mechanism.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q45",
+      "answerable": false,
+      "gold_span_ids": [],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "unsupported_in_permitted_scope",
+      "rationale": "The corpus documents example item prices, not FastAPI per-request pricing; world knowledge cannot supply missing corpus evidence.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q46",
+      "answerable": false,
+      "gold_span_ids": [],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "unsupported_in_permitted_scope",
+      "rationale": "No personal home-address evidence appears in the technical corpus; origin/domain examples are not author addresses.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q47",
+      "answerable": false,
+      "gold_span_ids": [],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "pgvector",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "unsupported_in_permitted_scope",
+      "rationale": "The permitted material does not explain handwriting recognition; generic ML/computer-vision examples do not supply that method.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q48",
+      "answerable": false,
+      "gold_span_ids": [],
+      "permitted_document_ids": [
+        "async",
+        "background-tasks",
+        "cors",
+        "dependencies",
+        "lifespan",
+        "middleware",
+        "response-model",
+        "testing",
+        "websockets",
+        "yield-dependencies"
+      ],
+      "judgment": "unsupported_in_permitted_scope",
+      "rationale": "The web collection excludes pgvector; the vector-index query-shape answer elsewhere in the workspace is outside the permitted scope.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q49",
+      "answerable": false,
+      "gold_span_ids": [],
+      "permitted_document_ids": [
+        "pgvector"
+      ],
+      "judgment": "unsupported_in_permitted_scope",
+      "rationale": "The pgvector-only source filter excludes the WebSocketDisconnect passage; cross-source world knowledge is not permitted evidence.",
+      "additional_context": []
+    },
+    {
+      "case_id": "Q50",
+      "answerable": false,
+      "gold_span_ids": [],
+      "permitted_document_ids": [
+        "isolated-vector"
+      ],
+      "judgment": "unsupported_in_permitted_scope",
+      "rationale": "The isolated workspace contains only its pgvector copy; it cannot use the other workspace lifespan document.",
+      "additional_context": []
+    }
+  ]
+}

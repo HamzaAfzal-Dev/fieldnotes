@@ -1,0 +1,29 @@
+# ADR 0022 — Agent-reviewed M3 acceptance on this machine
+
+Status: accepted for the selected local scope, 2026-10-18.
+
+## User direction and scope
+
+After the remaining gates were explained, the user asked “can't you review?” and “can't we use this machine for deployment right now?”. Treat these as selection of a Codex source/context review and this machine as the local deployment target. This replaces the requirement to source an independent reviewer or a cloud target before closing **local M3**. It does not declare an author review independent, waive hosted production configuration, or approve public/private-beta exposure.
+
+M3 local acceptance covers one-machine loopback deployment, the frozen synthetic suites, the pinned licensed English technical-document sample, inspected immutable evidence, bounded real inference/background indexing, and actual asset-profile staging/rollback. Broader intended-user/domain/language validation, combined full-scale real-model capacity, machine-cold/remote networking, independent human assessment and hosted/private-beta operations remain release evidence for M5; do not describe these as passed.
+
+## Quality review
+
+Codex reviewed all fifty fixed questions, the gold passages and surrounding source context, scope filters and seven negative questions. [The review](../evals/public/agent-review.json) records reviewer identity, non-independence, fixture digests, permitted document IDs, per-case rationale and additional context. All 43 positive retrieval anchors are supported within their source context; Q14/Q18/Q32/Q43 require qualifiers or surrounding explanation. Seven negatives lack an answer in the permitted scope, including source/collection/workspace exclusions. Example item prices are not FastAPI request pricing; generic ML discussion is not a handwriting-recognition explanation.
+
+Accept v4 for local evidence retrieval: Recall@10 is 37/43 (0.860), exceeding 0.85, versus 36/43 before the broader branch; MRR@20 decreases from approximately 0.601 to 0.591. Q23/Q24/Q36 recover and Q16/Q40 lose prior coverage. All six remaining misses remain visible. The recall improvement is useful for inspecting passages; the small ranking reduction is acceptable for this local workflow. Frozen labels, holdout questions, thresholds and existing synthetic baselines are unchanged. No reviewed public regression baseline is adopted, and independent human review is not claimed. Citation/anchor retrieval does not establish generated-answer support; all seven negatives can still receive vector candidates. M4 must evaluate evidence sufficiency, grounding and abstention separately.
+
+## Built local deployment
+
+Use the existing SvelteKit adapter-node build, FastAPI application, durable Python worker and PostgreSQL/pgvector on this machine. Add Caddy 2.11.7 as the maintained same-origin reverse proxy; it routes `/api` to the loopback API and other requests to the built Node frontend. Follow [Caddy reverse-proxy documentation](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy) and [SvelteKit adapter-node deployment](https://svelte.dev/docs/kit/adapter-node). Access is **http://localhost:5183/library**, with gateway/API/Node bound only to loopback. Production HTTPS/OIDC validation remains intact; backend local identity is selected explicitly. A different hostname from the recommended development URL avoids sharing its host-scoped session cookie.
+
+`make local-deploy-setup` builds the frontend, creates/migrates a separate persistent `fieldnotes_local` database and adds only synthetic starter notes. It preserves existing data on subsequent runs. Private local credentials/originals and runtime metadata live in ignored `.data/local-deployment`; the generated session key is stored with mode 0600 under a 0700 directory and never printed. Every backend setting is explicitly provided so inherited hosted/development configuration cannot silently redirect this deployment. The frontend/proxy do not receive backend settings. The API runs with forwarded-header trust and access logging disabled; Caddy request/error logging is discarded to avoid private URI/header logging. Its admin API, automatic HTTPS and persisted config are disabled for this local target.
+
+`make local-deploy` supervises API, worker, Node and Caddy processes, checks readiness, holds a process lock and records build/profile/revision metadata. Ctrl+C stops only its owned process groups with a bounded grace period, retaining the database/originals. Inference subprocesses belong to the worker/API groups. Normal TCP restart reuse is allowed without accepting another live listener. Automatic startup, remote TLS/identity, off-machine backups and uptime guarantees are not supplied by this foreground local runner.
+
+## Validation
+
+The actual built deployment browser check signs in, saves/reloads Unicode notes, waits for real meaning indexing, searches and opens exact evidence. It denies foreign workspace access, rejects a foreign Origin, and proves forwarded user headers cannot authenticate. Test notes are deleted afterward. A managed restart preserves the signed-in session, accepted note revision/body and revision-conflict protection; its synthetic witness is then deleted.
+
+The extended load probe can now run through the same Caddy configuration and built frontend using a disposable database. It measures the real model, API, proxy and background indexing over the fixed twelve-source/59-chunk corpus, three readers, editor and twenty rounds: 30/30 hybrid calls retain meaning, hybrid p95 941.78 ms, keyword 90.25 ms, save 43.66 ms. All declared local budgets and scope/evidence/revision checks pass. This is a bounded local workload, not a combined 100,000-chunk real-model or public-hosting claim. The separate synthetic capacity/profile/semantic regression evidence remains in [M3 acceptance](../docs/19-m3-acceptance.md).

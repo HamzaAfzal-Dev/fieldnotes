@@ -82,7 +82,7 @@ The user chose to keep hosted sign-in provider-neutral. [ADR 0008](decisions/000
 
 ## M3 retrieval evaluation baseline
 
-[ADR 0015](decisions/0015-retrieval-evaluation-baseline.md) records fifty frozen synthetic questions, exact gold-span recall/MRR, candidate/final scope and provenance audits, isolated database execution and per-case regression checks in `make check`. Initial keyword Recall@10 is 0.690; no semantic model quality is claimed. Local embeddings, resumable jobs and hybrid search are implemented by [ADR 0016](decisions/0016-local-hybrid-search.md). M3 remains in progress for representative quality, capacity and actual model/deployment migration acceptance. Larger synthetic retrieval and staged profile contract checks are recorded in the evaluation guide.
+[ADR 0015](decisions/0015-retrieval-evaluation-baseline.md) records fifty frozen synthetic questions, exact gold-span recall/MRR, candidate/final scope and provenance audits, isolated database execution and per-case regression checks in `make check`. Initial keyword Recall@10 is 0.690; no semantic model quality is claimed. Local embeddings, resumable jobs and hybrid search are implemented by [ADR 0016](decisions/0016-local-hybrid-search.md). At this stage, M3 remained in progress for representative quality, capacity and actual model/deployment migration acceptance. Larger synthetic retrieval and staged profile contract checks are recorded in the evaluation guide.
 
 ## Delivery cadence and local hybrid retrieval
 
@@ -110,4 +110,8 @@ The existing evaluator now also accepts a separate version-2, explicitly non-syn
 
 ## M3 offline runtime and actual profile validation
 
-[ADR 0021](decisions/0021-offline-onnx-and-real-profile-validation.md) retains bounded one-shot inference while avoiding unrelated FastEmbed/application imports. A 112-vector reference comparison is exact, the public hybrid quality rerun is unchanged, and the twenty-round real HTTP/background-indexing probe meets the proposed local budgets. A pinned FP32 BGE asset is staged separately for real source/note cutover, old-cursor continuity, rollback and all-profile erasure checks. Independent label acceptance and actual deployment validation remain open; the author cannot self-approve the independent review packet.
+[ADR 0021](decisions/0021-offline-onnx-and-real-profile-validation.md) retains bounded one-shot inference while avoiding unrelated FastEmbed/application imports. A 112-vector reference comparison is exact, the public hybrid quality rerun is unchanged, and the twenty-round real HTTP/background-indexing probe meets the proposed local budgets. A pinned FP32 BGE asset is staged separately for real source/note cutover, old-cursor continuity, rollback and all-profile erasure checks. At that point, independent label acceptance and actual deployment validation remained open; the author cannot self-approve an independent review packet. The later local-scope decision is recorded below.
+
+## User-selected review and deployment target for local M3
+
+The user requested Codex perform the quality review and use this machine for deployment. [ADR 0022](decisions/0022-agent-reviewed-local-m3-acceptance.md) records the resulting agent-reviewed, one-machine loopback M3 scope without claiming independent human review or hosted release. All fifty fixed cases are reviewed with contextual/negative-scope caveats; labels and synthetic baselines stay unchanged. A built Node/Caddy/API/worker deployment uses a separate persistent database, and actual browser, restart-durability and compiled-gateway load checks supply local acceptance evidence. Broader representative/private-beta/hosted validation remains in M5.

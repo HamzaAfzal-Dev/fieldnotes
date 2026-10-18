@@ -629,7 +629,8 @@ def main() -> None:
         if not suite.corpus.synthetic:
             print(
                 "Public-document diagnostic only; "
-                "independent label review and M3 acceptance pending."
+                "see evals/public/agent-review.json for local review scope; "
+                "independent human validation and hosted acceptance are not claimed."
             )
         print(
             (

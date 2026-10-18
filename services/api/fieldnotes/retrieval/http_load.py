@@ -19,6 +19,7 @@ from sqlalchemy import create_engine, text
 
 from fieldnotes.api.main import create_app
 from fieldnotes.config import Settings
+from fieldnotes.local_deployment import ROOT, available_port, build_fingerprint, built_gateway
 from fieldnotes.providers.embeddings import get_embedder
 from fieldnotes.retrieval.capacity import distribution
 from fieldnotes.retrieval.evaluation import EvaluationError, load_suite
@@ -82,7 +83,9 @@ def indexing_worker(config: dict[str, Any], stop: Any, ready: Any, output: Any) 
         engine.dispose()
 
 
-def run(*, backend: str = "local", rounds: int = 6, readers: int = 3) -> dict[str, Any]:
+def run(
+    *, backend: str = "local", rounds: int = 6, readers: int = 3, built: bool = False
+) -> dict[str, Any]:
     if backend not in {"local", "fake"} or not 2 <= rounds <= 20 or not 1 <= readers <= 6:
         raise EvaluationError("Use local/fake backend, 2–20 rounds and 1–6 readers")
     suite = load_suite(dataset="public")
@@ -90,6 +93,10 @@ def run(*, backend: str = "local", rounds: int = 6, readers: int = 3) -> dict[st
     suite_docs = suite.documents
     with sandbox() as (admin, original):
         settings = original.model_copy(update={"embedding_backend": backend})
+        if built:
+            settings = settings.model_copy(
+                update={"origin": f"http://localhost:{available_port()}"}
+            )
         provider = get_embedder(settings)
         if provider is None:
             raise EvaluationError("Embedding model is unavailable; run make semantic-setup")
@@ -103,7 +110,16 @@ def run(*, backend: str = "local", rounds: int = 6, readers: int = 3) -> dict[st
                     pass
             indexing_seconds = time.monotonic() - start
             with serving(app) as base:
-                return measure(base, settings, rounds, readers, bodies, suite_docs) | {
+                if built:
+                    with built_gateway(base, settings.origin) as gateway:
+                        measured = measure(gateway, settings, rounds, readers, bodies, suite_docs)
+                else:
+                    measured = measure(base, settings, rounds, readers, bodies, suite_docs)
+                return measured | {
+                    "http_boundary": "caddy-built-node" if built else "direct-uvicorn",
+                    "frontend_sha256": build_fingerprint(ROOT / "apps/web/build")
+                    if built
+                    else None,
                     "backend": provider.descriptor["provider"],
                     "profile_id": provider.profile_id,
                     "corpus_sha256": suite.corpus_sha256,
@@ -116,7 +132,7 @@ def run(*, backend: str = "local", rounds: int = 6, readers: int = 3) -> dict[st
                     "initial_embedding_seconds": round(indexing_seconds, 3),
                     "limitations": (
                         "Loopback HTTP, one Uvicorn process, a separate indexing process and "
-                        "licensed public technical documents. No browser, reverse proxy, TLS, "
+                        "licensed public technical documents. No browser or TLS, "
                         "hosted region or deployment capacity claim. First query is API-cold "
                         "after corpus indexing; subsequent requests use warm OS/DB caches. "
                         "The current adapter reloads the model subprocess for every inference; "
@@ -369,10 +385,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rounds", type=int, default=6)
     parser.add_argument("--readers", type=int, default=3)
+    parser.add_argument("--built-gateway", action="store_true")
     parser.add_argument("--output", type=Path, default=Path(".data/evals/http-load-latest.json"))
     args = parser.parse_args()
     try:
-        report = run(rounds=args.rounds, readers=args.readers)
+        report = run(rounds=args.rounds, readers=args.readers, built=args.built_gateway)
     except Exception:
         raise SystemExit("HTTP/inference diagnostic failed; no report published.") from None
     args.output.parent.mkdir(parents=True, exist_ok=True)
