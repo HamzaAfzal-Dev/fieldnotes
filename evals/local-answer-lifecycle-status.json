@@ -1,0 +1,57 @@
+{
+  "schema_version": "fieldnotes.local-grounding-lifecycle.v1",
+  "model": "qwen3:1.7b",
+  "model_digest": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+  "runtime": "0.40.4",
+  "prompt_version": "qwen3-raw-evidence-v2",
+  "fixture_sha256": [
+    "3c3325cf1f377912db4d6e99ff270b211dff9dbcaed5d63c4ed36e7ea162e8d9",
+    "937f15138e52364320002efb62c5f848b79d6cdc8415236d0fc189804a734c72"
+  ],
+  "cases": [
+    {
+      "case": "clock",
+      "status": "complete",
+      "expected_status": "complete",
+      "attempts": 1,
+      "input_tokens": 720,
+      "output_tokens": 146,
+      "used_tokens": 866,
+      "admitted_reserve": 4152,
+      "output_sha256": "bef216ee8ef8442ea9ce3c7ad31170dc9a3be44e0fd03ce303b5e4b762c96383"
+    },
+    {
+      "case": "comparison",
+      "status": "complete",
+      "expected_status": "complete",
+      "attempts": 1,
+      "input_tokens": 720,
+      "output_tokens": 64,
+      "used_tokens": 784,
+      "admitted_reserve": 4160,
+      "output_sha256": "402ce70386a604364f96c4b4e80d3d0cde744c2684dcdfeb5a3de3cdcba8bfee"
+    },
+    {
+      "case": "negative",
+      "status": "complete",
+      "expected_status": "insufficient_evidence",
+      "attempts": 1,
+      "input_tokens": 717,
+      "output_tokens": 92,
+      "used_tokens": 809,
+      "admitted_reserve": 4137,
+      "output_sha256": "75d3be3dab984bdfe51633a032835d79419706a182574ddb19c08c4aa2faf0a0"
+    }
+  ],
+  "provider_calls": 3,
+  "explicit_recovery": "passed",
+  "evidence_pins": "passed",
+  "measured_usage": "passed",
+  "deletion_erasure": "passed",
+  "support_state": "not_evaluated",
+  "formal_status_gate_pass": false,
+  "formal_status_failures": [
+    "negative"
+  ],
+  "limitations": "Isolated synthetic API/PostgreSQL/worker lifecycle witness with real local inference, not semantic adjudication, fresh holdout, independent human review or private-beta approval. No application workspace quota reset or private content used."
+}

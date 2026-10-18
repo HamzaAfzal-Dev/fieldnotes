@@ -139,3 +139,7 @@ The user requested Codex perform the quality review and use this machine for dep
 ## Question-specific prompt remediation
 
 [ADR 0028](decisions/0028-question-specific-answer-prompt.md) versions the local prompt/profile to v2, isolates tuning-only inference and reuses verified model assets. On the same 20 tuning questions, output validity improves to 20/20 and correct abstention to 5/6, but comparison coverage remains 0/4. The [retained tuning record](evals/answers/prompt-v2-tuning/README.md) preserves every actual statement review. The v1 failed holdout is unchanged; fresh holdout acceptance remains pending further quality remediation.
+
+## Staged generation candidate
+
+[ADR 0029](decisions/0029-staged-generation-candidate.md) rejects three additional 1.7B prompt iterations and stages a separately pinned 4B adapter for synthetic tuning only. The deployed v2 model/prompt/consent remain unchanged. The evaluator reuses the bounded child and validates explicit candidate identities without exposing model selection through the application API. Every rejected run and source-context review is retained in [the comparison record](evals/answers/candidate-quality.md); M4 acceptance remains ungranted.

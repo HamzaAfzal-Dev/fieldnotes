@@ -28,7 +28,7 @@ lint:
 typecheck:
 	bun run check
 	cd services/api && uv run --inexact mypy fieldnotes
-check: format-check lint typecheck test eval-retrieval eval-retrieval-stress eval-answers-check eval-answers-tuning-check docs-check migration-check build
+check: format-check lint typecheck test eval-retrieval eval-retrieval-stress eval-answers-check eval-answers-tuning-check eval-answers-candidates-check docs-check migration-check build
 test-db:
 	sh scripts/test-database.sh
 test: test-db
@@ -160,3 +160,21 @@ eval-answers-tuning:
 
 eval-answers-tuning-check:
 	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_review verify --run evals/answers/prompt-v2-tuning/run.json --review evals/answers/prompt-v2-tuning/review.json --output evals/answers/prompt-v2-tuning/measurement.json --report evals/answers/prompt-v2-tuning/report.md
+
+# Isolated candidate assets and fixed synthetic tuning; never selects a deployed model.
+.PHONY: stage-generation-candidate eval-answers-4b-tuning eval-answers-candidates-check validate-grounding
+stage-generation-candidate:
+	uv run --inexact --project services/api python -m fieldnotes.providers.candidate_answers setup
+
+eval-answers-4b-tuning:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_evaluation generate --candidate --selection tuning --resume --output .data/evals/answer-4b-tuning.json --max-reserved-tokens 180000
+
+eval-answers-candidates-check:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_review verify --run evals/answers/prompt-v3-tuning/run.json --review evals/answers/prompt-v3-tuning/review.json --output evals/answers/prompt-v3-tuning/measurement.json --report evals/answers/prompt-v3-tuning/report.md
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_review verify --run evals/answers/prompt-v4-tuning/run.json --review evals/answers/prompt-v4-tuning/review.json --output evals/answers/prompt-v4-tuning/measurement.json --report evals/answers/prompt-v4-tuning/report.md
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_review verify --run evals/answers/prompt-v5-tuning/run.json --review evals/answers/prompt-v5-tuning/review.json --output evals/answers/prompt-v5-tuning/measurement.json --report evals/answers/prompt-v5-tuning/report.md
+
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_review verify --run evals/answers/model-4b-tuning/run.json --review evals/answers/model-4b-tuning/review.json --output evals/answers/model-4b-tuning/measurement.json --report evals/answers/model-4b-tuning/report.md
+
+validate-grounding:
+	FIELDNOTES_LIVE_GROUNDING=1 uv run --inexact --project services/api pytest services/api/tests/test_answer_grounding_live.py -q

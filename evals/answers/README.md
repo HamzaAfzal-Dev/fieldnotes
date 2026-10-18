@@ -28,6 +28,10 @@ Eight of nine holdout negatives returned complete status, but only five contain 
 
 The [v2 prompt iteration](prompt-v2-tuning/README.md) reuses only the 20 tuning cases and improves abstention, while comparison coverage remains incomplete. Its observations and new statement review are retained separately; this original failed holdout remains unchanged. No fresh acceptance holdout has been used.
 
+## Further candidates
+
+[The candidate comparison](candidate-quality.md) retains three rejected prompt iterations and a separately staged model benchmark. The deployed v2 provider remains selected; original corpus/labels/thresholds and the failed holdout are unchanged. No fresh acceptance holdout has been consumed.
+
 ## Commands
 
 Ordinary CI uses retained synthetic observations and deterministic unit providers, with no live model calls:

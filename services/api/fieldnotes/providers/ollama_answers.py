@@ -9,7 +9,7 @@ import socket
 import subprocess
 import sys
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
@@ -41,7 +41,7 @@ def encoded(value: Any) -> str:
     )
 
 
-def raw_prompt(packet: dict[str, Any]) -> str:
+def raw_prompt(packet: dict[str, Any], *, policy: str | None = None, guidance: str = "") -> str:
     data = {
         "question": packet["question"],
         "evidence": [
@@ -49,13 +49,19 @@ def raw_prompt(packet: dict[str, Any]) -> str:
             for item in packet["evidence"]
         ],
     }
-    system = (
-        POLICY + "\nReturn only JSON matching this schema. Use at most three short "
+    contract = (
+        "Return only JSON matching this schema. Use at most three short "
         "claims, with citation IDs such as E1 from the actual evidence. "
-        "If you cannot answer, use this shape: "
+        + guidance
+        + "If you cannot answer, use this shape: "
         '{"status":"insufficient_evidence","claims":[],"limitations":["Requested '
         'information is absent from the supplied evidence."]}. '
         "If you can answer, use status=complete and limitations=[].\n"
+    )
+    system = (
+        (POLICY if policy is None else policy)
+        + "\n"
+        + contract
         + encoded(AnswerOutput.model_json_schema())
     )
     if packet.get("repair") == REPAIR_CODE:
@@ -96,28 +102,37 @@ def request_json(client: httpx.Client, method: str, path: str, payload: Any = No
     return json.loads(data)
 
 
-def verify_model(client: httpx.Client) -> None:
+def verify_model(client: httpx.Client, *, model: str = MODEL, manifest: str = MODEL_DIGEST) -> None:
     if request_json(client, "GET", "/api/version").get("version") != RUNTIME_VERSION:
         raise GenerationUnavailable("Local model runtime version changed")
     tags = request_json(client, "GET", "/api/tags")
-    match = [item for item in tags.get("models", []) if item.get("name") == MODEL]
-    if len(match) != 1 or match[0].get("digest", "").removeprefix("sha256:") != MODEL_DIGEST:
+    match = [item for item in tags.get("models", []) if item.get("name") == model]
+    if len(match) != 1 or match[0].get("digest", "").removeprefix("sha256:") != manifest:
         raise GenerationUnavailable("Pinned local model is unavailable or changed")
 
 
-def infer(packet: dict[str, Any], maximum: int) -> dict[str, Any]:
-    bound = input_bound(packet)
+def infer(
+    packet: dict[str, Any],
+    maximum: int,
+    *,
+    model: str = MODEL,
+    manifest: str = MODEL_DIGEST,
+    renderer: Callable[[dict[str, Any]], str] | None = None,
+) -> dict[str, Any]:
+    render = raw_prompt if renderer is None else renderer
+    rendered = render(packet)
+    bound = len(rendered.encode()) + 8
     if bound + maximum > CONTEXT:
         raise GenerationUnavailable("Local model context exceeds bound")
     with httpx.Client(timeout=90, trust_env=False, follow_redirects=False) as client:
-        verify_model(client)
+        verify_model(client, model=model, manifest=manifest)
         raw = request_json(
             client,
             "POST",
             "/api/generate",
             {
-                "model": MODEL,
-                "prompt": raw_prompt(packet),
+                "model": model,
+                "prompt": rendered,
                 "raw": True,
                 "stream": False,
                 "think": False,
@@ -131,10 +146,10 @@ def infer(packet: dict[str, Any], maximum: int) -> dict[str, Any]:
                 },
             },
         )
-        verify_model(client)
+        verify_model(client, model=model, manifest=manifest)
     input_tokens, output_tokens = raw.get("prompt_eval_count"), raw.get("eval_count")
     if (
-        raw.get("model") != MODEL
+        raw.get("model") != model
         or raw.get("done") is not True
         or raw.get("done_reason") != "stop"
         or raw.get("thinking")

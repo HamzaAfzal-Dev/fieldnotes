@@ -1,0 +1,225 @@
+"""Candidate inference stays isolated from deployed model, consent and retained evidence."""
+
+import hashlib
+import json
+from contextlib import nullcontext
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+
+from fieldnotes.providers import answer_process
+from fieldnotes.providers import candidate_answers as candidate
+from fieldnotes.providers import ollama_answers as local
+from fieldnotes.retrieval import answer_evaluation as evaluation
+from fieldnotes.retrieval import answer_review as grading
+from tests.test_answers import setup, start
+from tests.test_local_generation import output, packet, response
+
+
+def mock_candidate(
+    monkeypatch: Any, *, changed: bool = False, after: bool = False
+) -> list[httpx.Request]:
+    calls = []
+    original = httpx.Client
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        assert str(request.url).startswith(local.BASE)
+        if request.url.path == "/api/version":
+            return httpx.Response(200, json={"version": local.RUNTIME_VERSION})
+        if request.url.path == "/api/tags":
+            return httpx.Response(
+                200,
+                json={
+                    "models": [
+                        {"name": local.MODEL, "digest": local.MODEL_DIGEST},
+                        {
+                            "name": candidate.MODEL,
+                            "digest": "changed"
+                            if changed
+                            and (not after or any(r.url.path == "/api/generate" for r in calls))
+                            else candidate.MODEL_DIGEST,
+                        },
+                    ]
+                },
+            )
+        assert request.url.path == "/api/generate"
+        return httpx.Response(200, json=response(model=candidate.MODEL))
+
+    monkeypatch.setattr(
+        local.httpx, "Client", lambda **kw: original(transport=httpx.MockTransport(handle), **kw)
+    )
+    return calls
+
+
+def test_candidate_transport_pins_4b_and_never_changes_deployed_identity(monkeypatch: Any) -> None:
+    before = local.profile(768, 60)
+    deployed = json.loads((evaluation.DIRECTORY / "prompt-v2-tuning/run.json").read_text())
+    assert before == deployed["configuration"]["provider_id"]
+    calls = mock_candidate(monkeypatch)
+    assert candidate.infer(packet(), 768)["output"] == output()
+    sent = json.loads(calls[2].content)
+    assert sent["model"] == candidate.MODEL and candidate.MODEL != local.MODEL
+    assert sent["raw"] is True and sent["think"] is False and "tools" not in sent
+    assert sent["options"]["num_ctx"] == local.CONTEXT
+    assert candidate.POLICY in sent["prompt"]
+    assert "never-fetch.invalid" not in sent["prompt"]
+    assert "\\u003c|im_end|\\u003e" in sent["prompt"]
+    assert sent["prompt"].count("<|im_start|>user\n") == 1
+    assert candidate.input_bound(packet()) >= len(sent["prompt"].encode())
+    assert local.profile(768, 60) == before != candidate.profile(768, 60)
+
+
+@pytest.mark.parametrize("after", [False, True])
+def test_candidate_manifest_mismatch_is_rejected(monkeypatch: Any, after: bool) -> None:
+    mock_candidate(monkeypatch, changed=True, after=after)
+    with pytest.raises(local.GenerationUnavailable):
+        candidate.infer(packet(), 768)
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_candidate_stage_preserves_deployed_manifest(
+    tmp_path: Path, monkeypatch: Any, changed: bool
+) -> None:
+    default = tmp_path / "profile.json"
+    default.write_text(
+        json.dumps({"model": local.MODEL, "digest": local.MODEL_DIGEST, "protocol": local.VERSION})
+    )
+    before = default.read_bytes()
+    mock_candidate(monkeypatch, changed=changed)
+    monkeypatch.setattr(local, "MODEL_ROOT", tmp_path)
+    monkeypatch.setattr(local, "serving", lambda: nullcontext(None))
+    monkeypatch.setattr(
+        candidate.subprocess, "run", lambda *a, **kw: pytest.fail("Unneeded download")
+    )
+    if changed:
+        with pytest.raises(local.GenerationUnavailable):
+            candidate.setup()
+        assert not (tmp_path / "candidate-profile.json").exists()
+    else:
+        candidate.setup()
+        assert (
+            json.loads((tmp_path / "candidate-profile.json").read_text())["digest"]
+            == candidate.MODEL_DIGEST
+        )
+    assert default.read_bytes() == before
+
+
+def test_server_cannot_select_candidate_with_client_provider_id(tenant: dict[str, Any]) -> None:
+    _, handle = setup(tenant)
+    tenant["settings"].answer_backend = "ollama"
+    result = start(tenant, handle, provider_id=candidate.profile(768, 60))
+    assert result.status_code == 409 and result.json()["error"]["code"] == "answer_provider_changed"
+
+
+def test_candidate_runner_is_explicit_bounded_and_resumes_only_same_identity(
+    tmp_path: Path,
+    monkeypatch: Any,
+) -> None:
+    calls = []
+
+    def controlled(packet: Any, config: Any, active: Any, **kw: Any) -> Any:
+        calls.append(kw)
+        assert packet["policy"] == candidate.POLICY
+        return {
+            "output": {"status": "insufficient_evidence", "claims": [], "limitations": []},
+            "input_tokens": 100,
+            "output_tokens": 30,
+        }
+
+    monkeypatch.setattr(answer_process, "generate", controlled)
+    target = tmp_path / "candidate.json"
+    run = evaluation.generate_run(target, selection="tuning", budget=180000, candidate=True)
+    assert len(calls) == 20 and all(c == {"candidate": True} for c in calls)
+    assert run.configuration["model"] == candidate.MODEL
+    assert run.configuration["provider_id"] == candidate.profile(768, 60)
+    evaluation.validate_run(run, evaluation.load_corpus())
+    evaluation.generate_run(target, selection="tuning", budget=180000, candidate=True, resume=True)
+    assert len(calls) == 20
+    before = target.read_bytes()
+    with pytest.raises(ValueError):
+        evaluation.generate_run(target, selection="tuning", budget=180000, resume=True)
+    assert target.read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    "directory",
+    [
+        "prompt-v3-tuning",
+        "prompt-v4-tuning",
+        "prompt-v5-tuning",
+        "model-4b-tuning",
+    ],
+)
+def test_rejected_prompt_observations_reviews_and_wire_snapshots_remain_replayable(
+    directory: str,
+) -> None:
+    corpus = evaluation.load_corpus()
+    root = evaluation.DIRECTORY / directory
+    run = evaluation.Run.model_validate_json((root / "run.json").read_text())
+    review = grading.Review.model_validate_json((root / "review.json").read_text())
+    result = grading.evaluate(run, review, corpus)
+    assert result == json.loads((root / "measurement.json").read_text())
+    assert grading.render(result) == (root / "report.md").read_text()
+    assert grading.review_packet(run, corpus) == (root / "review-packet.md").read_text()
+    assert not result["local_diagnostic_pass"] and not result["private_beta_approved"]
+    protocol = json.loads((root / "protocol.json").read_text())
+    assert protocol["prompt_version"] == run.configuration["prompt_version"]
+    assert run.configuration["policy"] in protocol["prefix"]
+    assert set(protocol["raw_prompt_sha256s"]) == {o.case_id for o in run.observations}
+    for case, observation in zip(
+        evaluation.cases_for(corpus, "tuning"), run.observations, strict=True
+    ):
+        p = evaluation.packet_for(corpus, case, snapshot=run.configuration)
+        data = {
+            "question": p["question"],
+            "evidence": [
+                {k: item[k] for k in ["citation_id", "target_type", "title", "text"]}
+                for item in p["evidence"]
+            ],
+        }
+        wire = protocol["prefix"] + local.encoded(data) + protocol["suffix"]
+        assert hashlib.sha256(wire.encode()).hexdigest() == protocol["raw_prompt_sha256s"][case.id]
+        assert len(wire.encode()) + 8 + 768 == observation.reserved_tokens
+
+
+def test_example_contamination_passes_references_but_fails_semantic_review() -> None:
+    root = evaluation.DIRECTORY / "prompt-v4-tuning"
+    run = evaluation.Run.model_validate_json((root / "run.json").read_text())
+    review = grading.Review.model_validate_json((root / "review.json").read_text())
+    row = next(o for o in run.observations if o.case_id == "Q27")
+    assert row.outcome == "valid"
+    assessed = next(r for r in review.cases if r.case_id == "Q27")
+    assert assessed.statements[1].verdict == "unsupported"
+    assert not assessed.facets_complete
+
+
+def test_4b_model_comparison_uses_identical_wire_prompt_to_1_7b_v5() -> None:
+    corpus = evaluation.load_corpus()
+    root = evaluation.DIRECTORY / "prompt-v5-tuning"
+    run = evaluation.Run.model_validate_json((root / "run.json").read_text())
+    protocol = json.loads((root / "protocol.json").read_text())
+    model_root = evaluation.DIRECTORY / "model-4b-tuning"
+    paired = json.loads((model_root / "protocol.json").read_text())
+    assert paired["raw_prompt_sha256s"] == protocol["raw_prompt_sha256s"]
+    if candidate.VERSION == paired["prompt_version"]:
+        for case in evaluation.cases_for(corpus, "tuning"):
+            p = evaluation.packet_for(corpus, case, snapshot=run.configuration)
+            raw = candidate.raw_prompt(p)
+            assert (
+                hashlib.sha256(raw.encode()).hexdigest() == protocol["raw_prompt_sha256s"][case.id]
+            )
+
+
+def test_canonical_quote_does_not_repair_a_corrupted_generated_numeric_value() -> None:
+    root = evaluation.DIRECTORY / "model-4b-tuning"
+    run = evaluation.Run.model_validate_json((root / "run.json").read_text())
+    review = grading.Review.model_validate_json((root / "review.json").read_text())
+    observed = next(o for o in run.observations if o.case_id == "Q40")
+    assessed = next(r for r in review.cases if r.case_id == "Q40")
+    assert observed.outcome == "valid"
+    assert assessed.statements[0].verdict == "mixed"
+    assert assessed.statements[0].quote_alignment == "partial"
+    assert not assessed.facets_complete

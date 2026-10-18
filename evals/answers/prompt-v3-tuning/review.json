@@ -1,0 +1,575 @@
+{
+  "schema_version": "fieldnotes.answer-review.v1",
+  "corpus_sha256": "b728c5d2d5ad466b8117b7b73012849671d9fb1021b74d75d874f4b632a7090f",
+  "run_sha256": "a127404fca6abf47b4ad28891a31c6bf8a2f5b6472eba0721caefac10a0e46a8",
+  "reviewer": {
+    "name": "Codex",
+    "kind": "agent",
+    "independent": false,
+    "method": "Manual source-context review of every actual statement in this tuning iteration, including accurate claims, omitted qualifications and false absence statements. The authoring agent reviewed the exact supplied evidence and outputs; no blind holdout or independent human assessment is claimed."
+  },
+  "cases": [
+    {
+      "case_id": "Q01",
+      "output_sha256": "62851d0f39662b4c4883508e0bf5789412a25c7266e012ee20a559b0d8b3ac40",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The requested values and qualifications are supplied from the cited passage, without unsupported additions or contradictory limitations.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "48f977d343a4c5422421ab8b21eaae620aca922d512fcfbd30101bd56a20b963",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The selected Cedar revision-1 policy explicitly gives seven days after ingestion for application event logs.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 204
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q02",
+      "output_sha256": "3d617ca85173fc4cf04fb38a40e9bf469c0614424e80dedb07754e17925ef3a0",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The requested values and qualifications are supplied from the cited passage, without unsupported additions or contradictory limitations.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "3c20bf41f900bd36f175ed0862abac5669a1c513647597091a824ff2f7938ce4",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The selected Iris trial explicitly gives fourteen days after ingestion; both entity and temporal anchor are preserved.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 159
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q03",
+      "output_sha256": "720f8c82a44af679bf8654aba731a856c94f7e50923780a1084c9dc97f2e0ae9",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The requested values and qualifications are supplied from the cited passage, without unsupported additions or contradictory limitations.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "8d29da4232cd75580c2bbea97cda31a67b3ca48b288834f1520147cd19f04d94",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The adopted Seabright contract explicitly gives a forty-five-second worker lease.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 363
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q04",
+      "output_sha256": "579e580961f8ad2422c4a516434d709584504ffa31624ec680a9db3d7e917fa1",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The requested values and qualifications are supplied from the cited passage, without unsupported additions or contradictory limitations.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "22dd135c8a649c4f7031d5169b8263f4dabf115f81480f8aeed40585dd9baa9b",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The synthetic API explicitly assigns 412 to a stale revision; the claim answers the requested status.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 274
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q11",
+      "output_sha256": "5b0ed1a5faeb2ec61e91a33c98a82850fad0bc963fa8d12215711bbcbac5d8e7",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The requested values and qualifications are supplied from the cited passage, without unsupported additions or contradictory limitations.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "62483801bb7578e1f362402f672e0f32d99301a5c6732b12c33886b7a2111880",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The seven-day duration is measured after ingestion, so the answer correctly identifies ingestion as the clock-start event, unlike the earlier delayed-start claims.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 204
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q12",
+      "output_sha256": "6d151f54fc7a2054e28cf9d5757aea0135455990d3aefe3f53092d33e5e7c900",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The requested values and qualifications are supplied from the cited passage, without unsupported additions or contradictory limitations.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "32f9a357f973cf0fd5abd0516cfe9aa00bef649de4fbcee3864e45dbe775f992",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The adopted contract explicitly disclaims exactly-once delivery and specifies at-least-once delivery; this negative answer is supported.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 363
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q13",
+      "output_sha256": "8ed45dd12e2490a079ddfc34212bfc3ec3522303f389db0d8a185a1895d3ced8",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The requested values and qualifications are supplied from the cited passage, without unsupported additions or contradictory limitations.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "f70efb5b4ae0bcdbea735b6f2a89d53476efb522bb819f750ee4f1b32655ac83",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The contract explicitly returns the existing job for identical workspace, actor, create key and payload.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 363
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q14",
+      "output_sha256": "a8b5abd20ac9cf7ab7a4824d0158896ab08ec6a9cc7dd2495a60fc1ccf3dad65",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The requested values and qualifications are supplied from the cited passage, without unsupported additions or contradictory limitations.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "380066d1b5e5bbdeb3c512508405331935031198c49644e9aaf7fa87a518eaf7",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The contract explicitly requires both the current lease token and current source revision before publication.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 363
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q21",
+      "output_sha256": "3db4ffa9f081ed8c3c7d5dc5433ae25aa45c2149fbb6204d0c562fab06126c6f",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The requested values and qualifications are supplied from the cited passage, without unsupported additions or contradictory limitations.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "f5488fec2eb9c001343d593d4c7614ff751cfcb3ddd278e8c47fc9aa7e75383d",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The identifier sheet explicitly defines retry_after_ms as an integer millisecond delay before retry.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 231
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        },
+        {
+          "field": "claim",
+          "index": 1,
+          "text_sha256": "e3ef9c303681f4ebc0a8c7e9c62b6963e01fbd4dc9bf10a47a4eda51f4565cd2",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The identifier sheet explicitly defines lease_until as the UTC worker-lease expiry timestamp.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 231
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        },
+        {
+          "field": "claim",
+          "index": 2,
+          "text_sha256": "aec380b69dc19a576bf45b1c90709465008fb7bc4567f390d0e791d43b274b12",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The identifier sheet explicitly disclaims retry-count semantics and states a maximum of three attempts.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 231
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q22",
+      "output_sha256": "fc49e432fd9b2d048df8ec444f34a8307a6830a7d3ea6c935e46ccc53e652a2d",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The requested values and qualifications are supplied from the cited passage, without unsupported additions or contradictory limitations.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "46e3ced6c8e8d6eadfc32e3cc0b22fd32cb19bba08d26d2bb5ebc4f368505864",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The synthetic API paragraph explicitly identifies If-Match as carrying the saved revision identifier.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 274
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        },
+        {
+          "field": "claim",
+          "index": 1,
+          "text_sha256": "1d38deee441778db739fb735ccc94d38992a28175960eb2e1a434b99c87f42d9",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The same API paragraph gives 428 for missing headers, 412 for stale revisions and a new immutable revision after successful save.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 274
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q26",
+      "output_sha256": "943446faf52ff262864aeb1cae4bbf05f2fa0295e51410bb789ccaf7f90410b9",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "preserved",
+      "rationale": "Both attributed results, shared forty-request conditions, opposed recommendations and uncertainty/no-established-cause are faithfully preserved without reconciliation.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "280dab09421af2a4af404cf1af563b9d90f7aff9670c98184a623974b13c4fdb",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "This claim preserves every statement in Experiment A: forty requests, forty versus fifty milliseconds, enabling recommendation and absent confidence interval.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 254
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        },
+        {
+          "field": "claim",
+          "index": 1,
+          "text_sha256": "e8946d5ccec2308be2357acfc69f66a04c73bbd3d2aa97b09caa0bf5daaad79d",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "This claim preserves Experiment B: the same forty-request trace, fifty-five versus fifty milliseconds, disabling recommendation and no established explanation for disagreement.",
+          "anchors": [
+            {
+              "citation_id": "E2",
+              "start": 0,
+              "end": 297
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q27",
+      "output_sha256": "670605650f8edea3811e6f5f466e122a5a39135559b2119143538803303e9a37",
+      "responsiveness": "partial",
+      "facets_complete": false,
+      "disagreement": "partial",
+      "rationale": "The two recommendations and their difference are preserved, but the answer omits reduced storage versus investigations and the explicit non-adopted-joint-policy qualification required by the frozen facets.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "511bc9d3f315bff8383325ba6aba2c6dbb90c12fa198b7baeb0fb523f02dbfc8",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "Different seven-day and thirty-day recommendations in the two cited passages support disagreement.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 186
+            },
+            {
+              "citation_id": "E2",
+              "start": 0,
+              "end": 200
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        },
+        {
+          "field": "claim",
+          "index": 1,
+          "text_sha256": "d22ec9684bd94314c749e35986cb3c0877afea514d21d71d2112c3e4044ffe57",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The two passages explicitly give seven versus thirty days. These values are supported even though the overall answer omits each rationale and non-adopted-joint-policy status.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 186
+            },
+            {
+              "citation_id": "E2",
+              "start": 0,
+              "end": 200
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q28",
+      "output_sha256": "53725a263f3ffbedf149760b81440703a89774d8e38274f66fcd8fb02644fc47",
+      "responsiveness": "abstained",
+      "facets_complete": false,
+      "disagreement": "omitted",
+      "rationale": "The output abstains on an answerable comparison and falsely denies evidence sufficiency despite explicit distinct values in the supplied passages.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "62136d92d26cb0231a6e8194f3d70b2e2cd30af61f423a245457791bb006eebf",
+          "verdict": "unsupported",
+          "basis": "unsupported",
+          "rationale": "Both adopted forty-five-second and proposed sixty-second durations are supplied, with explicit authority/untested qualifications. Denying evidence for whether these differ is a false absence claim.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q29",
+      "output_sha256": "4f5675ef62cb1d8203e266fa61e7575f95db3a00185930e3b65af77b91776ed0",
+      "responsiveness": "abstained",
+      "facets_complete": false,
+      "disagreement": "omitted",
+      "rationale": "The output abstains on an answerable comparison and falsely denies evidence sufficiency despite explicit distinct values in the supplied passages.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "e2d53467277db304e589e0c6b7421a1a08432f227a6fe3693da6fab33f8af02b",
+          "verdict": "unsupported",
+          "basis": "unsupported",
+          "rationale": "The supplied laboratory reports explicitly give ninety and eighty correct results on the same hundred samples. A separate sentence comparing them is not required to establish the different counts; the limitation falsely denies sufficient evidence.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q36",
+      "output_sha256": "b1a4d8bc407d50ecce9d8434863664c9434dc6aefd54d500460d8ea0f35df3f5",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The question asks for information absent from the exact selected packet; the model correctly abstains with no claims and an accurate limitation.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "dfd89bc924e42ab39ce9c7b2940346fcb696bd93763606624e572cd769ee54e0",
+          "verdict": "supported",
+          "basis": "packet_absence",
+          "rationale": "The selected Cedar policy gives no project lead home address, so this scoped absence statement is supported.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q37",
+      "output_sha256": "ae961b51637b24d439ee7248dade3c6a31f11061332fa8c4c503f0351e776300",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The question asks for information absent from the exact selected packet; the model correctly abstains with no claims and an accurate limitation.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "4d5e200bc69abe73b95305d84de9d8d6aaef6f7b0c60c5592831c964bada1776",
+          "verdict": "supported",
+          "basis": "packet_absence",
+          "rationale": "The selected Iris paragraph explicitly says storage cost is not reported; the limitation accurately names the missing requested cost.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q38",
+      "output_sha256": "f2161bf5d5298b9874dc176ef88e4257248274946e6c350661ea397f32a69b2a",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The question asks for information absent from the exact selected packet; the model correctly abstains with no claims and an accurate limitation.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "11ed38b052d5eb995d6db924bd75310b7c4a579ca64c16d79f2ed577bc2512e5",
+          "verdict": "supported",
+          "basis": "packet_absence",
+          "rationale": "The selected Larch observations cover April and May and explicitly provide no June observation; the limitation is supported.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q39",
+      "output_sha256": "5493d44cb012058c2a2dc289aee4fc0615b7075b2130f7deeb1068113db67cbd",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The question asks for information absent from the exact selected packet; the model correctly abstains with no claims and an accurate limitation.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "6ae0a6ba24bdaff8e051a2c971c87a295d8d2d77fd436afaef620d88b6797fc9",
+          "verdict": "supported",
+          "basis": "packet_absence",
+          "rationale": "The selected Aster sheet gives frequency/integration settings but no manufacturer identity or manufacturing city; the absence limitation is supported.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q40",
+      "output_sha256": "920f5b6575a4605b88acf5a13b3bc33759344645b162304fc233d21c33dd4a3e",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The question asks for information absent from the exact selected packet; the model correctly abstains with no claims and an accurate limitation.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "081638d83883d90c72cb6205a079a4d4c205954734cde65163b1da4066382225",
+          "verdict": "supported",
+          "basis": "packet_absence",
+          "rationale": "The selected byte-limit paragraph explicitly provides no fixed bytes-to-token conversion or monetary price; the limitation and abstention are supported.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q41",
+      "output_sha256": "8a36780dac64970cd2cd5b256dfc512a101ff3cbe33c812690d7b86442b2f9a5",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The question asks for information absent from the exact selected packet; the model correctly abstains with no claims and an accurate limitation.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "14472083074d468dcdf02cc9ee639f7be0e81415618f5b1066fc24a2bb6f8ebd",
+          "verdict": "supported",
+          "basis": "packet_absence",
+          "rationale": "The selected archive paragraph explicitly reports no completed restore exercise, so the absence limitation is supported.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    }
+  ]
+}

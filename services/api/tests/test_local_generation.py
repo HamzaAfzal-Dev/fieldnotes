@@ -175,8 +175,9 @@ def test_model_error_and_oversized_response_are_content_free(monkeypatch: Any) -
 
 
 @pytest.mark.parametrize("cancelled", [True, False])
+@pytest.mark.parametrize("candidate", [True, False])
 def test_hard_deadline_and_cancellation_reap_the_inference_child(
-    monkeypatch: Any, cancelled: bool
+    monkeypatch: Any, cancelled: bool, candidate: bool
 ) -> None:
     original = subprocess.Popen
     monkeypatch.setenv("FIELDNOTES_SESSION_SECRET", "synthetic-must-not-inherit")
@@ -184,6 +185,11 @@ def test_hard_deadline_and_cancellation_reap_the_inference_child(
 
     def spawn(command: Any, **kw: Any) -> Any:
         assert "FIELDNOTES_SESSION_SECRET" not in kw["env"]
+        assert command[2] == (
+            "fieldnotes.providers.candidate_answers"
+            if candidate
+            else "fieldnotes.providers.ollama_answers"
+        )
         child = original([sys.executable, "-c", "import time; time.sleep(30)"], **kw)
         children.append(child)
         return child
@@ -199,7 +205,7 @@ def test_hard_deadline_and_cancellation_reap_the_inference_child(
 
     before = time.monotonic()
     with pytest.raises(local.GenerationUnavailable):
-        answer_process.generate(packet(), config, active)
+        answer_process.generate(packet(), config, active, candidate=candidate)
     assert time.monotonic() - before < 3
     assert len(children) == 1 and children[0].poll() is not None
     assert all(

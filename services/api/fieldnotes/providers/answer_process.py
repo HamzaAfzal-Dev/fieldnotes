@@ -23,6 +23,7 @@ def generate(
     active: Callable[[], bool],
     *,
     deadline: float | None = None,
+    candidate: bool = False,
 ) -> dict[str, Any]:
     end = min(
         time.monotonic() + config.answer_timeout_seconds,
@@ -34,7 +35,9 @@ def generate(
         [
             sys.executable,
             "-m",
-            "fieldnotes.providers.ollama_answers",
+            "fieldnotes.providers.candidate_answers"
+            if candidate
+            else "fieldnotes.providers.ollama_answers",
             "infer",
             "--max-output",
             str(config.answer_max_output_tokens),

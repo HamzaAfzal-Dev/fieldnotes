@@ -13,7 +13,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from fieldnotes.config import Settings
-from fieldnotes.providers import answer_process
+from fieldnotes.providers import answer_process, candidate_answers
 from fieldnotes.providers import ollama_answers as local
 from fieldnotes.providers.answers import (
     POLICY,
@@ -134,29 +134,36 @@ def cases_for(corpus: Corpus, selection: str = "all") -> list[Case]:
     return [c for c in corpus.cases if selection == "all" or c.split == "tuning"]
 
 
-def configuration(corpus: Corpus | None = None, *, selection: str = "all") -> dict[str, Any]:
+def configuration(
+    corpus: Corpus | None = None, *, selection: str = "all", candidate: bool = False
+) -> dict[str, Any]:
     corpus = corpus or load_corpus()
     cases_for(corpus, selection)
+    adapter = candidate_answers if candidate else local
+    policy = candidate_answers.POLICY if candidate else POLICY
+    packet_version = candidate_answers.PACKET_VERSION if candidate else PROMPT_VERSION
+    snapshot = {"policy": policy, "packet_version": packet_version}
     return {
         **({"selection": selection} if selection != "all" else {}),
         "backend": "ollama",
-        "model": local.MODEL,
-        "model_digest": local.MODEL_DIGEST,
-        "runtime": local.RUNTIME_VERSION,
-        "prompt_version": local.VERSION,
-        "provider_id": local.profile(768, 60),
-        "protocol_sha256": digest([POLICY, REPAIR_POLICY, local.VERSION]),
+        "model": adapter.MODEL,
+        "model_digest": adapter.MODEL_DIGEST,
+        "runtime": adapter.RUNTIME_VERSION,
+        "prompt_version": adapter.VERSION,
+        "provider_id": adapter.profile(768, 60),
+        "protocol_sha256": digest([policy, REPAIR_POLICY, adapter.VERSION]),
         "output_limit": 768,
         "deadline_seconds": 60,
         "repair_enabled": False,
-        "policy": POLICY,
+        "policy": policy,
         "repair_policy": REPAIR_POLICY,
-        "packet_version": PROMPT_VERSION,
+        "packet_version": packet_version,
         "profile_format": "ollama-qwen3-v1",
         "validation_version": "evidence-output-v1",
-        "context_limit": local.CONTEXT,
+        "context_limit": adapter.CONTEXT,
         "packet_reservations": {
-            c.id: local.input_bound(packet_for(corpus, c)) + 768 for c in corpus.cases
+            c.id: adapter.input_bound(packet_for(corpus, c, snapshot=snapshot)) + 768
+            for c in corpus.cases
         },
     }
 
@@ -213,6 +220,7 @@ def validate_run(run: Run, corpus: Corpus, *, complete: bool = True) -> None:
         raise ValueError("Run corpus or configuration shape changed")
     if (
         cfg["backend"] != "ollama"
+        or cfg["model"] not in {"qwen3:1.7b", "qwen3:4b"}
         or cfg["profile_format"] != "ollama-qwen3-v1"
         or cfg["validation_version"] != "evidence-output-v1"
         or cfg["repair_enabled"] is not False
@@ -237,7 +245,9 @@ def validate_run(run: Run, corpus: Corpus, *, complete: bool = True) -> None:
     expected = (
         "ollama-"
         + cfg["runtime"]
-        + "-qwen3-1.7b-"
+        + "-"
+        + cfg["model"].replace(":", "-")
+        + "-"
         + hashlib.sha256(encoded.encode()).hexdigest()[:24]
     )
     if cfg["provider_id"] != expected or cfg["protocol_sha256"] != digest(
@@ -309,12 +319,19 @@ def save(path: Path, value: Any) -> None:
 
 
 def generate_run(
-    path: Path, *, resume: bool = False, budget: int = 300_000, selection: str = "all"
+    path: Path,
+    *,
+    resume: bool = False,
+    budget: int = 300_000,
+    selection: str = "all",
+    candidate: bool = False,
 ) -> Run:
     corpus = load_corpus()
     selected = cases_for(corpus, selection)
-    packets = [packet_for(corpus, case) for case in selected]
-    reserves = [local.input_bound(packet) + 768 for packet in packets]
+    adapter = candidate_answers if candidate else local
+    identity = configuration(corpus, selection=selection, candidate=candidate)
+    packets = [packet_for(corpus, case, snapshot=identity) for case in selected]
+    reserves = [adapter.input_bound(packet) + 768 for packet in packets]
     if any(amount > local.CONTEXT for amount in reserves) or sum(reserves) > budget:
         raise ValueError("Frozen suite exceeds the explicit context/evaluation budget")
     values: dict[str, Any] = {"_env_file": None}
@@ -330,7 +347,7 @@ def generate_run(
             raise ValueError("Refusing to overwrite a run; use --resume")
         run = Run.model_validate_json(path.read_text())
         validate_run(run, corpus, complete=False)
-        if run.configuration != configuration(corpus, selection=selection):
+        if run.configuration != configuration(corpus, selection=selection, candidate=candidate):
             raise ValueError("Resume cannot mix model or prompt configurations")
         if budget != run.max_reserved_tokens:
             raise ValueError("Resume budget changed")
@@ -342,7 +359,7 @@ def generate_run(
         run = Run(
             schema_version="fieldnotes.answer-run.v1",
             corpus_sha256=CORPUS_SHA256,
-            configuration=configuration(corpus, selection=selection),
+            configuration=configuration(corpus, selection=selection, candidate=candidate),
             fixture_only=True,
             max_reserved_tokens=budget,
             started_at=datetime.now(UTC).isoformat(),
@@ -372,7 +389,11 @@ def generate_run(
         save(path, run.model_dump())  # Durable intent before inference; resume cannot replay it.
         before = time.monotonic()
         try:
-            result = answer_process.generate(packet, config, lambda: True)
+            result = (
+                answer_process.generate(packet, config, lambda: True, candidate=True)
+                if candidate
+                else answer_process.generate(packet, config, lambda: True)
+            )
             incoming, outgoing = result["input_tokens"], result["output_tokens"]
             if (
                 type(incoming) is not int
@@ -405,6 +426,11 @@ def main() -> None:
     parser.add_argument("command", choices=["generate"])
     parser.add_argument("--output", type=Path, default=ROOT / ".data/evals/answers-run.json")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument(
+        "--candidate",
+        action="store_true",
+        help="Fixed staged 4B adapter, synthetic evaluation only",
+    )
     parser.add_argument("--selection", choices=["all", "tuning"], default="all")
     parser.add_argument("--max-reserved-tokens", type=int, default=300_000)
     args = parser.parse_args()
@@ -414,6 +440,7 @@ def main() -> None:
             resume=args.resume,
             budget=args.max_reserved_tokens,
             selection=args.selection,
+            candidate=args.candidate,
         )
     except KeyboardInterrupt:
         raise SystemExit(
