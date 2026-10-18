@@ -23,7 +23,10 @@ class Settings(BaseSettings):
     source_pending_limit: int = 3
     embedding_backend: Literal["off", "local", "fake"] = "off"
     embedding_root: Path = Path(__file__).resolve().parents[3] / ".data" / "embedding-model"
-    answer_backend: Literal["off", "fake"] = "off"
+    answer_backend: Literal["off", "fake", "ollama"] = "off"
+    answer_daily_tokens: int = 20_000
+    answer_max_output_tokens: int = 768
+    answer_timeout_seconds: int = 60
     answer_daily_requests: int = 20
     answer_daily_units: int = 200_000
     oidc_issuer: str | None = None
@@ -47,8 +50,14 @@ class Settings(BaseSettings):
             and 10_000 <= self.answer_daily_units <= 10_000_000
         ):
             raise ValueError("Invalid answer limits")
-        if self.answer_backend == "fake" and self.environment == "production":
-            raise ValueError("Deterministic answers are local/test only")
+        if not (
+            8192 <= self.answer_daily_tokens <= 1_000_000
+            and 128 <= self.answer_max_output_tokens <= 1500
+            and 5 <= self.answer_timeout_seconds <= 90
+        ):
+            raise ValueError("Invalid local generation limits")
+        if self.answer_backend in {"fake", "ollama"} and self.environment == "production":
+            raise ValueError("Experimental answer providers are local/test only")
         origin = urlparse(self.origin)
         if (
             not origin.hostname

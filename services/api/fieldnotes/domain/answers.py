@@ -14,6 +14,8 @@ from fieldnotes.domain.organization import lock_workspace
 from fieldnotes.domain.search import evidence
 from fieldnotes.persistence.schema import answer_runs as runs
 from fieldnotes.persistence.schema import now, uid
+from fieldnotes.providers import answer_process
+from fieldnotes.providers import ollama_answers as local
 from fieldnotes.providers.answers import (
     PROMPT_VERSION,
     fake_generate,
@@ -23,6 +25,20 @@ from fieldnotes.providers.answers import (
 )
 
 ACTIVE = ("queued", "running")
+
+
+def provider_id(config: Settings) -> str | None:
+    if config.answer_backend == "fake":
+        return "deterministic-fake-v1"
+    if config.answer_backend == "ollama":
+        return local.profile(config.answer_max_output_tokens, config.answer_timeout_seconds)
+    return None
+
+
+def policy_version(config: Settings) -> str:
+    return local.VERSION if config.answer_backend == "ollama" else PROMPT_VERSION
+
+
 OUTPUT_RESERVE = 6000  # UTF-8 transport bytes, explicitly not provider tokens or money.
 
 
@@ -62,6 +78,7 @@ def terminal(
     *,
     output: dict[str, Any] | None = None,
     used: int | None = None,
+    tokens: tuple[int, int] | None = None,
 ) -> None:
     # Ambiguous running failures/cancellations consume the full reservation. Queued
     # cancellation releases bytes, while every accepted request still counts daily.
@@ -78,6 +95,7 @@ def terminal(
             lease_token=None,
             lease_until=None,
             completed_at=now(),
+            **({"input_tokens": tokens[0], "output_tokens": tokens[1]} if tokens else {}),
         )
     )
 
@@ -112,20 +130,39 @@ def view(conn: Connection, row: dict[str, Any]) -> dict[str, Any]:
             "completed_at",
             "reserved_units",
             "used_units",
+            "usage_unit",
+            "input_tokens",
+            "output_tokens",
+            "model_name",
+            "model_digest",
         ]
     } | {
-        "is_fake": True,
+        "is_fake": row["provider"] == "deterministic-fake-v1",
+        "usage_estimated": row["usage_unit"] == "tokens"
+        and row["used_units"] > 0
+        and row["input_tokens"] is None,
+        "support_state": "not_evaluated",
         "evidence": packet,
     }
 
 
 def usage(conn: Connection, workspace: str, config: Settings) -> dict[str, Any]:
     today = now().replace(hour=0, minute=0, second=0, microsecond=0)
-    count, units = conn.execute(
-        select(
-            func.count(), func.coalesce(func.sum(runs.c.used_units + runs.c.reserved_units), 0)
-        ).where(runs.c.workspace_id == workspace, runs.c.created_at >= today)
-    ).one()
+    count = conn.scalar(
+        select(func.count())
+        .select_from(runs)
+        .where(runs.c.workspace_id == workspace, runs.c.created_at >= today)
+    )
+    amounts = {
+        str(unit): int(total)
+        for unit, total in conn.execute(
+            select(runs.c.usage_unit, func.sum(runs.c.used_units + runs.c.reserved_units))
+            .where(runs.c.workspace_id == workspace, runs.c.created_at >= today)
+            .group_by(runs.c.usage_unit)
+        )
+    }
+    unit = "tokens" if config.answer_backend == "ollama" else "test_bytes"
+    limit = config.answer_daily_tokens if unit == "tokens" else config.answer_daily_units
     active = conn.scalar(
         select(func.count())
         .select_from(runs)
@@ -133,12 +170,16 @@ def usage(conn: Connection, workspace: str, config: Settings) -> dict[str, Any]:
     )
     return {
         "backend": config.answer_backend,
+        "provider_id": provider_id(config),
         "daily_requests": count,
         "daily_request_limit": config.answer_daily_requests,
-        "daily_units": units,
-        "daily_unit_limit": config.answer_daily_units,
+        "daily_units": amounts.get(unit, 0),
+        "daily_unit_limit": limit,
+        "daily_tokens": amounts.get("tokens", 0),
+        "daily_test_bytes": amounts.get("test_bytes", 0),
+        "model_name": local.MODEL if config.answer_backend == "ollama" else None,
         "active_runs": active,
-        "unit": "UTF-8 test transport bytes; not model tokens or money",
+        "unit": unit,
     }
 
 
@@ -151,13 +192,15 @@ def create(
     consent: bool,
     key: str | None,
     config: Settings,
+    expected_provider: str | None = None,
 ) -> dict[str, Any]:
     lock_workspace(conn, actor, workspace)
     if not key or not key.strip():
         raise DomainError(400, "idempotency_key_required")
-    identity = hashlib.sha256(
-        json.dumps([question, handles, consent], sort_keys=True).encode()
-    ).hexdigest()
+    identity_input: list[Any] = [question, handles, consent]
+    if expected_provider is not None:
+        identity_input.append(expected_provider)
+    identity = hashlib.sha256(json.dumps(identity_input, sort_keys=True).encode()).hexdigest()
     old = (
         conn.execute(
             select(runs).where(
@@ -173,8 +216,12 @@ def create(
         return view(conn, dict(old))
     if not consent:
         raise DomainError(422, "answer_opt_in_required")
-    if config.answer_backend != "fake":
+    if provider_id(config) is None:
         raise DomainError(409, "answer_provider_disabled")
+    if (
+        config.answer_backend == "ollama" or expected_provider is not None
+    ) and expected_provider != provider_id(config):
+        raise DomainError(409, "answer_provider_changed")
     if len({(r["target_type"], r["evidence_id"]) for r in handles}) != len(handles):
         raise DomainError(422, "duplicate_evidence")
     refs, packet = [], []
@@ -199,13 +246,18 @@ def create(
         packet.append({"citation_id": f"E{index + 1}", **item})
     if sum(len(item["text"]) for item in packet) > 12_000:
         raise DomainError(422, "answer_context_too_large")
-    reservation = size(prompt(question, packet)) + OUTPUT_RESERVE
+    if config.answer_backend == "ollama":
+        reservation = local.input_bound(prompt(question, packet)) + config.answer_max_output_tokens
+        if reservation > local.CONTEXT:
+            raise DomainError(422, "answer_model_context_too_large")
+    else:
+        reservation = size(prompt(question, packet)) + OUTPUT_RESERVE
     current = usage(conn, workspace, config)
     if current["active_runs"]:
         raise DomainError(409, "answer_already_active")
     if (
         current["daily_requests"] >= config.answer_daily_requests
-        or current["daily_units"] + reservation > config.answer_daily_units
+        or current["daily_units"] + reservation > current["daily_unit_limit"]
     ):
         raise DomainError(429, "answer_budget_exhausted")
     run_id = uid()
@@ -219,8 +271,11 @@ def create(
             question=question,
             evidence_refs=refs,
             status="queued",
-            provider="deterministic-fake-v1",
-            prompt_version=PROMPT_VERSION,
+            provider=provider_id(config),
+            model_name=local.MODEL if config.answer_backend == "ollama" else None,
+            model_digest=local.MODEL_DIGEST if config.answer_backend == "ollama" else None,
+            usage_unit=current["unit"],
+            prompt_version=policy_version(config),
             reserved_units=reservation,
             created_at=now(),
         )
@@ -244,7 +299,7 @@ def cancel(conn: Connection, actor: str, workspace: str, run_id: str) -> dict[st
 def process_one(
     engine: Engine,
     config: Settings,
-    generate: Callable[[dict[str, Any]], Any] = fake_generate,
+    generate: Callable[[dict[str, Any]], Any] | None = None,
     workspace: str | None = None,
 ) -> bool:
     # Candidate discovery holds no lock. Claim and publication follow the same
@@ -280,11 +335,13 @@ def process_one(
                 return False
             terminal(conn, row, "failed", "answer_lease_expired")
             return True  # Never blindly retry possibly consumed provider work.
-        if row["prompt_version"] != PROMPT_VERSION or row["provider"] != "deterministic-fake-v1":
-            terminal(conn, row, "failed", "answer_configuration_changed")
-            return True
-        if config.answer_backend != "fake":
+        if provider_id(config) is None:
             terminal(conn, row, "failed", "answer_provider_disabled")
+            return True
+        if row["prompt_version"] != policy_version(config) or row["provider"] != provider_id(
+            config
+        ):
+            terminal(conn, row, "failed", "answer_configuration_changed")
             return True
         try:
             packet = prompt(row["question"], resolve(conn, space, row["evidence_refs"]))
@@ -299,10 +356,44 @@ def process_one(
         )
     # No transaction, workspace lock or database authority is held by the provider.
     output, error = None, None
+    measured = None
+    tokens = None
+
+    def active() -> bool:
+        with engine.connect() as conn:
+            return bool(
+                conn.scalar(
+                    select(runs.c.id).where(
+                        runs.c.workspace_id == space,
+                        runs.c.id == run_id,
+                        runs.c.status == "running",
+                        runs.c.lease_token == token,
+                        runs.c.lease_until > now(),
+                    )
+                )
+            )
+
     try:
-        output = validate_output(generate(packet), packet)
-        if size(packet) + size(output) > row["reserved_units"]:
+        if row["usage_unit"] == "tokens":
+            result = answer_process.generate(packet, config, active)
+            incoming, outgoing = result["input_tokens"], result["output_tokens"]
+            if (
+                type(incoming) is not int
+                or type(outgoing) is not int
+                or not 0 < incoming <= local.input_bound(packet)
+                or not 0 < outgoing <= config.answer_max_output_tokens
+            ):
+                raise ValueError("Invalid token usage")
+            tokens = (incoming, outgoing)
+            measured = incoming + outgoing
+            output = validate_output(result["output"], packet)
+        else:
+            output = validate_output((generate or fake_generate)(packet), packet)
+            measured = size(packet) + size(output)
+        if measured > row["reserved_units"]:
             raise ValueError("Answer exceeded reservation")
+    except answer_process.GenerationCancelled:
+        error = "answer_cancelled"
     except Exception:
         error = "answer_output_invalid_or_unavailable"  # Never log provider/private output.
     with engine.begin() as conn:
@@ -322,7 +413,7 @@ def process_one(
             redact(conn, final)
             return True
         if error or output is None:
-            terminal(conn, final, "failed", error)
+            terminal(conn, final, "failed", error, used=measured, tokens=tokens)
         else:
-            terminal(conn, final, output["status"], output=output, used=size(packet) + size(output))
+            terminal(conn, final, output["status"], output=output, used=measured, tokens=tokens)
     return True

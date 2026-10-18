@@ -1,0 +1,23 @@
+{
+  "schema_version": "fieldnotes.local-generation-lifecycle.v1",
+  "model": "qwen3:1.7b",
+  "model_digest": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+  "runtime": "0.40.4",
+  "scope": "Synthetic witness only, actual built local API and durable worker; no private-beta or broad semantic-support claim.",
+  "cancellation": {
+    "model_loaded_while_running": true,
+    "cancelled_without_output": true,
+    "late_output_blocked": true,
+    "upper_bound_charge": 4327
+  },
+  "outage": {
+    "real_service_offline": true,
+    "run_failed_without_output": true,
+    "reading_and_health_remained_available": true,
+    "upper_bound_charge": 4327
+  },
+  "deletion": {
+    "both_run_contents_cleared_in_database": true,
+    "synthetic_note_deleted": true
+  }
+}

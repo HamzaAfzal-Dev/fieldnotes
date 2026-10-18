@@ -1,0 +1,51 @@
+# Local answer generation
+
+Fieldnotes can generate experimental drafts from selected passages using a pinned local Qwen 1.7B model. No model key or paid service is needed. Keep use within the project's synthetic/licensed-public scope while M4 support evaluation and private-beta gates remain open.
+
+## Setup and run
+
+Ollama **0.40.4** is installed on this Mac with Homebrew. The project still uses uv/Python 3.13; Homebrew's runtime dependencies do not change the application interpreter. The selected runtime/model identities are pinned in [ADR 0024](../decisions/0024-local-qwen-generation.md); review compatibility before upgrading them.
+
+```sh
+# On a compatible machine without the selected runtime: install Ollama first.
+make generation-setup  # explicit ~1.4 GB model download; verifies the pinned manifest
+make generation-serve # separate foreground terminal, loopback 11435, cloud disabled
+```
+
+Stop the generation service before repeating setup: setup refuses to adopt an unknown listener. An existing matching profile is verified without another download; it is not overwritten with a different model. Assets and the public profile descriptor live in ignored `.data/generation-models`. Download interruption leaves resumable assets but does not enable the adapter until profile verification succeeds. No system/login-time service is enabled.
+
+For the built local deployment, keep the generation terminal running, then use another terminal:
+
+```sh
+make local-deploy-setup # build and forward-migrate the existing separate local database
+make local-deploy      # chooses real generation when the matching setup profile exists
+```
+
+Open **http://localhost:5183/answers**. Find passages, select evidence, enter a question, review the local-model notice and explicitly choose **Generate draft**. A stored draft has exact evidence links and a visible AI label. Inspect each claim; current validation does not establish semantic support.
+
+For ordinary development, run `make migrate`, then `FIELDNOTES_ANSWER_BACKEND=ollama make dev` with the generation service running. API and worker must share the backend and limits. Defaults keep generation off; `fake` remains available for deterministic local/test workflows. Model outage fails the run without blocking reading, editing or search. A model/profile change requires fresh consent and a new explicit run rather than automatic regeneration.
+
+## Limits and accounting
+
+- One active answer per workspace, twenty accepted requests/day by default.
+- Real daily token limit: `FIELDNOTES_ANSWER_DAILY_TOKENS=20000`.
+- Output limit: `FIELDNOTES_ANSWER_MAX_OUTPUT_TOKENS=768` (128–1,500).
+- Wall deadline: `FIELDNOTES_ANSWER_TIMEOUT_SECONDS=60` (5–90 seconds).
+- Context: 8,192 tokens; the complete raw prompt is conservatively bounded before admission. Fewer/shorter passages may be required even below the general 12,000-character selection cap.
+
+Daily limits use the accepted request's UTC creation day. The active-run limit spans days. Reserve input upper bound plus maximum output first, reconcile validated reported input/output counts on completion, and conservatively retain the full charge when usage is unknown. The UI labels these upper-bound charges. Earlier test runs keep a separate byte budget; bytes are never relabeled as tokens. Local inference has no paid API-provider fee; power/hardware costs are not accounted here.
+
+Cancellation prevents publication and closes the inference connection; it does not promise immediate cessation of all local GPU work. Expired/ambiguous running work is not automatically retried. Invalid citations, quotations, schema, truncation or identity/usage mismatch produce a failed run without output. Create a new explicit run to try again. Bound repair is not implemented yet.
+
+## Privacy, shutdown and checks
+
+The generation server binds only 127.0.0.1:11435. Browser requests use the existing authenticated same-origin API; Caddy does not expose Ollama. Cloud features are disabled, output logging is discarded, no interactive chat history is created and model unload is requested after each call. Source URLs, credentials and other workspace material are not sent in the model packet. Questions and validated output remain private application records; deleting contributing evidence or revoking the requesting member clears them and fences late publication. Memory/swap, backups and broader private-beta retention remain separate release concerns.
+
+Ctrl+C stops `make generation-serve` and its owned server; Ctrl+C in `make local-deploy` stops the application separately. Stopping generation preserves application data and leaves reading/search usable. A stopped or sleeping machine cannot provide inference.
+
+```sh
+make validate-generation  # three synthetic real-model smoke cases; service must be running
+make local-deploy-check   # compiled browser workflow, including the actual worker/model when enabled
+```
+
+These are opt-in local checks. Ordinary `make check` uses synthetic HTTP/subprocess responses and deterministic providers. The [retained smoke observation](../evals/local-generation-smoke.json) is not a broad answer-quality benchmark. A separate [live lifecycle witness](../evals/local-generation-lifecycle.json) covers real in-flight cancellation, a stopped model service and content clearing after deletion. See [the M4 plan](12-implementation-plan.md#m4--evidence-backed-answers) for remaining work.

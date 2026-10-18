@@ -130,3 +130,14 @@ local-deploy-check:
 
 bench-local-deployment:
 	uv run --inexact --project services/api python -m fieldnotes.retrieval.http_load --built-gateway --readers 3 --rounds 20 --output .data/evals/built-local-deployment-load.json
+
+# Explicit download/service for optional local generation; normal CI uses deterministic fakes.
+.PHONY: generation-setup generation-serve
+generation-setup:
+	uv run --inexact --project services/api python -m fieldnotes.providers.ollama_answers setup
+generation-serve:
+	uv run --inexact --project services/api python -m fieldnotes.providers.ollama_answers serve
+
+.PHONY: validate-generation
+validate-generation:
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.generation_validation --output .data/evals/local-generation-smoke.json

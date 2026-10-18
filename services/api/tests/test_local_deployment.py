@@ -74,3 +74,23 @@ def test_agent_review_is_bound_to_all_fixed_cases_and_permitted_evidence() -> No
             assert (
                 0 <= context["start_char"] < context["end_char"] <= len(suite.bodies[document.id])
             )
+
+
+def test_local_generation_requires_the_exact_installed_profile(
+    tmp_path: Path, monkeypatch: Any
+) -> None:
+    from fieldnotes.providers import ollama_answers as local
+
+    monkeypatch.setattr(deployment, "DIRECTORY", tmp_path)
+    monkeypatch.setattr(local, "MODEL_ROOT", tmp_path / "models")
+    (tmp_path / "credentials.json").write_text(json.dumps({"session_secret": "synthetic-key"}))
+    local.MODEL_ROOT.mkdir()
+    assert deployment.settings().answer_backend == "fake"
+    profile = local.MODEL_ROOT / "profile.json"
+    profile.write_text(
+        json.dumps({"model": local.MODEL, "digest": local.MODEL_DIGEST, "protocol": local.VERSION})
+    )
+    assert deployment.settings().answer_backend == "ollama"
+    profile.write_text(json.dumps({"model": "foreign", "digest": "changed"}))
+    with pytest.raises(ValueError, match="profile differs"):
+        deployment.settings()

@@ -20,7 +20,7 @@ make local-deploy-check    # Chromium against the actual built deployment; no fi
 make bench-local-deployment # opt-in compiled gateway + real inference load on a disposable DB
 ```
 
-Select **Open local workspace** in the application. The Answers screen at `/answers` explicitly enables the labeled deterministic provider for this synthetic-only deployment; it always abstains and makes no external call. See [ADR 0023](../decisions/0023-durable-local-answer-transport.md). The seeded examples are synthetic. This deployment uses local identity and HTTP loopback; it does not weaken the production HTTPS/OIDC settings or enable a public/private-beta release. Keep content within the repository's synthetic/licensed-public validation scope until the remaining release gates are addressed.
+Select **Open local workspace** in the application. The Answers screen at `/answers` selects the pinned local Qwen provider after explicit generation setup has installed its matching profile. Keep `make generation-serve` running separately. Without an installed generation profile, the deterministic test provider remains selected. Both modes are labeled and require explicit per-run consent. See [local generation](21-local-generation.md) and [ADR 0024](../decisions/0024-local-qwen-generation.md). The seeded examples are synthetic. This deployment uses local identity and HTTP loopback; it does not weaken the production HTTPS/OIDC settings or enable a public/private-beta release. Keep content within the repository's synthetic/licensed-public validation scope until the remaining release gates are addressed.
 
 ## Processes and data
 

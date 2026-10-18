@@ -1,4 +1,4 @@
-"""Versioned, tool-free answer contract. Only deterministic transport is available."""
+"""Versioned tool-free answer contract and deterministic test provider."""
 
 import json
 from typing import Any, Literal

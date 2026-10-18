@@ -23,6 +23,7 @@ import httpx
 from sqlalchemy import create_engine, text
 
 from fieldnotes.config import Settings
+from fieldnotes.providers import ollama_answers as generation
 from fieldnotes.providers.embeddings import get_embedder
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -49,6 +50,16 @@ def settings() -> Settings:
         embedding_backend="local",
         answer_backend="fake",
     )
+    model_profile = generation.MODEL_ROOT / "profile.json"
+    if model_profile.exists():
+        installed = json.loads(model_profile.read_text())
+        if installed != {
+            "model": generation.MODEL,
+            "digest": generation.MODEL_DIGEST,
+            "protocol": generation.VERSION,
+        }:
+            raise ValueError("Installed generation profile differs from the pinned configuration")
+        values["answer_backend"] = "ollama"
     values["_env_file"] = None
     return Settings(**values)
 
@@ -276,6 +287,10 @@ def run() -> None:
             ).stdout.strip()
             record = {
                 "origin": ORIGIN,
+                "answer_backend": config.answer_backend,
+                "answer_model_digest": generation.MODEL_DIGEST
+                if config.answer_backend == "ollama"
+                else None,
                 "git_revision": revision,
                 "profile_id": provider.profile_id,
                 "frontend_sha256": build_fingerprint(build.parent),

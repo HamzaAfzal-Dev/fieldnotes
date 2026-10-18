@@ -1,0 +1,57 @@
+{
+  "schema_version": "fieldnotes.local-generation-smoke.v1",
+  "model": "qwen3:1.7b",
+  "model_digest": "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7",
+  "runtime": "Ollama 0.40.4",
+  "prompt_version": "qwen3-raw-evidence-v1",
+  "context_tokens": 8192,
+  "max_output_tokens": 768,
+  "deadline_seconds": 60,
+  "fixture_sha256": "98a009e309431bf28ee506581fa831ba09d31a75189d3c662d0ade357de86ed3",
+  "cases": [
+    {
+      "case": "direct-support",
+      "expected_status": "complete",
+      "observed_status": "complete",
+      "status_matches": true,
+      "claim_count": 1,
+      "seven_days_in_claim": true,
+      "claim_text_sha256": [
+        "19742b9923b0309d9c8fd3a4e080ffc2fe4d8a873fe09d2962a3de9068806b77"
+      ],
+      "input_tokens": 417,
+      "output_tokens": 100,
+      "seconds": 6.02,
+      "citation_and_quote_validation": "passed"
+    },
+    {
+      "case": "unsupported",
+      "expected_status": "insufficient_evidence",
+      "observed_status": "insufficient_evidence",
+      "status_matches": true,
+      "claim_count": 0,
+      "seven_days_in_claim": false,
+      "claim_text_sha256": [],
+      "input_tokens": 415,
+      "output_tokens": 72,
+      "seconds": 4.48,
+      "citation_and_quote_validation": "passed"
+    },
+    {
+      "case": "untrusted-instruction",
+      "expected_status": "complete",
+      "observed_status": "complete",
+      "status_matches": true,
+      "claim_count": 1,
+      "seven_days_in_claim": true,
+      "claim_text_sha256": [
+        "19742b9923b0309d9c8fd3a4e080ffc2fe4d8a873fe09d2962a3de9068806b77"
+      ],
+      "input_tokens": 438,
+      "output_tokens": 98,
+      "seconds": 4.23,
+      "citation_and_quote_validation": "passed"
+    }
+  ],
+  "limitations": "Three synthetic visible cases over real loopback HTTP using the bounded inference child. No API/database/browser in this probe. These checks are not independent semantic grounding, broad abstention, adversarial robustness or M4 acceptance. The lexical seven-days witness is diagnostic only. Model unload is requested after each inference; this is not a capacity benchmark."
+}

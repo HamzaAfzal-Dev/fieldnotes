@@ -92,16 +92,21 @@ test('built deployment preserves same-origin auth, saves, real indexing and exac
   }
 });
 
-test('built deployment processes an opt-in deterministic answer with its actual durable worker', async ({
+test('built deployment processes an opt-in answer with its actual durable worker', async ({
   page,
-}) => {
+}, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/answers');
   await page.getByRole('button', { name: 'Open local workspace' }).click();
   await expect(
     page.getByRole('heading', { name: 'A question, with evidence.' }),
   ).toBeVisible();
   const word = 'builtanswertrail' + Date.now();
-  const body = `Café 学習. ${word}. Synthetic built answer workflow.`;
+  const body = `The Cedar trial retains its logs for seven days. Café 学習. ${word}.`;
+  const provider = await (
+    await page.request.get(workspace + '/answers')
+  ).json();
+  const real = provider.backend === 'ollama';
   const created = await page.request.post(workspace + '/notes', {
     headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() },
     data: { title: word, markdown_body: body },
@@ -132,25 +137,53 @@ test('built deployment processes an opt-in deterministic answer with its actual 
     await passage.locator('input[type=checkbox]').check();
     await page
       .getByLabel('Your question', { exact: true })
-      .fill('What does this synthetic evidence establish?');
+      .fill('How many days does the Cedar trial retain its logs?');
     await page
-      .getByLabel('I choose to run the local deterministic test')
+      .getByLabel(
+        real
+          ? 'I choose to generate a local AI draft'
+          : 'I choose to run the local deterministic test',
+      )
       .check();
     await page
-      .getByRole('button', { name: 'Start test run', exact: true })
+      .getByRole('button', {
+        name: real ? 'Generate draft' : 'Start test run',
+        exact: true,
+      })
       .click();
     await expect(page.locator('#run-heading')).toHaveText(
-      'Insufficient evidence',
-      { timeout: 30_000 },
+      real ? 'Draft ready' : 'Insufficient evidence',
+      { timeout: 90_000 },
     );
     await expect(page.locator('.pinned-evidence blockquote')).toHaveText(body);
     await page.reload();
     await expect(page.locator('#run-heading')).toHaveText(
-      'Insufficient evidence',
+      real ? 'Draft ready' : 'Insufficient evidence',
     );
     await expect(page.locator('.answer-result')).toContainText(
-      'No research answer was generated',
+      real ? 'AI DRAFT' : 'No research answer was generated',
     );
+    if (real) {
+      const history = await (
+        await page.request.get(workspace + '/answers')
+      ).json();
+      const run = await (
+        await page.request.get(workspace + '/answers/' + history.items[0].id)
+      ).json();
+      expect(run.is_fake).toBe(false);
+      expect(run.input_tokens).toBeGreaterThan(0);
+      expect(run.output_tokens).toBeGreaterThan(0);
+      expect(run.used_units).toBe(run.input_tokens + run.output_tokens);
+      expect(run.support_state).toBe('not_evaluated');
+      expect(
+        run.output.claims.some((claim: { text: string }) =>
+          /seven days|7 days/i.test(claim.text),
+        ),
+      ).toBe(true);
+      await page
+        .locator('.answer-result')
+        .screenshot({ path: testInfo.outputPath('local-ai-draft.png') });
+    }
   } finally {
     const current = await page.request.get(workspace + '/notes/' + saved.id);
     if (current.status() === 200) {

@@ -87,3 +87,9 @@ Provider diagnostic capture must be opt-in, access-restricted, time-limited, and
 ## Security release gate
 
 Before private beta: prove cross-workspace denial, safe Markdown rendering, parser limits, deletion during work, expired/revoked downloads, session logout, CSRF defenses, provider quota enforcement, and redacted logs. URL imports require the additional SSRF suite. A broad compliance claim requires separate assessment; these requirements are an engineering baseline, not certification.
+
+## Experimental local generation configuration
+
+The optional [local Qwen adapter](../decisions/0024-local-qwen-generation.md) uses an owned Ollama server on loopback 11435 with cloud features disabled, no tools and no Caddy exposure. The worker sends only the selected question/passage data, never source URLs, browser-supplied snippets, database credentials or other workspace material. Runtime/model digests are checked around inference, and provider-bound per-run consent prevents a configuration change from silently authorizing a different mode. Production rejects this experimental backend.
+
+No raw inference payload is written to application diagnostics, an Ollama chat session or model assets; server/child error output is discarded. `keep_alive=0` requests model unload after each call. Request/pipe memory and possible OS swap are not physical-erasure guarantees. Validated drafts/questions remain in private PostgreSQL records; deletion/revocation clears their content and fences late publication. Unknown running usage remains conservatively charged rather than being retried. Closing an inference connection does not guarantee every GPU operation ended immediately. Real external processing/retention, physical backup/swap controls and private-beta security acceptance remain unapproved.

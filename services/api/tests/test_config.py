@@ -29,6 +29,7 @@ VALID = {
         {"oidc_metadata_url": "https://identity.test/discovery?secret=sensitive"},
         {"session_secret": "too-short"},
         {"answer_backend": "fake"},
+        {"answer_backend": "ollama"},
         {"oidc_client_secret": None},
     ],
 )

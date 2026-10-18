@@ -18,7 +18,7 @@ Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The 
 
 ### Implemented in this slice
 
-- First M4 test workflow at `/answers`: find/select exact passages, explicitly queue a question, reopen saved runs, inspect pinned evidence and cancel work. The only provider is a labeled deterministic local/test fake that always returns insufficient evidence; real research-answer generation remains unimplemented. See [ADR 0023](decisions/0023-durable-local-answer-transport.md).
+- M4 answer workflow at `/answers`: find/select exact passages, opt into a durable run, inspect pinned evidence, reopen stored drafts and cancel work. Optional pinned local Qwen generation now produces AI-labeled drafts with measured token usage and bounded deadlines; deterministic tests remain available. Claim-support evaluation and final M4 acceptance remain open. See [ADR 0024](decisions/0024-local-qwen-generation.md).
 
 - UTF-8 `.txt`/`.md` and text-based `.pdf` import at `/sources`, private originals, bounded admission, lost-response idempotency, durable leased processing with cancellation/retry, immutable generation-pinned reader segments, safe original download, immediate deletion visibility removal and durable artifact cleanup. PDF extraction uses a restricted local container with page navigation and actionable encrypted/corrupt/OCR-required states. Background keyword indexing makes readable sources searchable. See [ADR 0009](decisions/0009-text-capture-and-reader.md) and [ADR 0010](decisions/0010-restricted-pdf-reader.md).
 
@@ -39,7 +39,7 @@ Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The 
 - Reproducible synthetic keyword retrieval evaluation with fifty scoped questions, exact gold-span metrics, a reviewed baseline and regression checks. Run `make eval-retrieval`; opt-in real local model evaluation uses `make eval-hybrid` / `make eval-semantic`. The larger `make eval-retrieval-stress` suite runs in ordinary checks; `make eval-hybrid-stress` / `make eval-semantic-stress` use the local model. See [the evaluation guide](evals/README.md).
 - Shared API/worker Python project, versioned migration, deterministic provider fakes, private local blob adapter, synthetic PDF/page-locator and workspace-filtered pgvector spikes, and CI configuration.
 
-**M1 implementation and local acceptance are complete, with hosted identity kept provider-neutral by user decision. M0 hosted choices/spike limits and the remaining product milestones stay open.** M2 implementation and local acceptance are complete for bounded synthetic text/PDF capture, lexical research and source versioning; see [M2 acceptance](docs/18-m2-acceptance.md). Real generated citations/answers, generation, export archives, account erasure, backup restore replay, dark theme, and hosted deployment are not implemented. Keep local mode restricted to synthetic data and the licensed public evaluation fixtures. See [M1 acceptance and identity operations](docs/17-m1-acceptance.md), [ADR 0008](decisions/0008-provider-neutral-identity.md), and [the build status](docs/16-build-status.md).
+**M1 implementation and local acceptance are complete, with hosted identity kept provider-neutral by user decision. M0 hosted choices/spike limits and the remaining product milestones stay open.** M2 implementation and local acceptance are complete for bounded synthetic text/PDF capture, lexical research and source versioning; see [M2 acceptance](docs/18-m2-acceptance.md). Hosted generation, broad answer-support acceptance, export archives, account erasure, backup restore replay, dark theme, and hosted deployment are not implemented. Keep local mode restricted to synthetic data and the licensed public evaluation fixtures. See [M1 acceptance and identity operations](docs/17-m1-acceptance.md), [ADR 0008](decisions/0008-provider-neutral-identity.md), and [the build status](docs/16-build-status.md).
 
 Existing local checkouts must run `make parser-build migrate` and restart API/worker processes. The worker backfills keyword indexes for readable sources and current notes. Docker Desktop (Linux containers with cgroup v2 and default seccomp) must remain running. The parser image build downloads only its pinned runtime/dependency; extraction has no network access.
 
@@ -62,7 +62,9 @@ For the built local deployment, open **http://localhost:5183/library**. On an ex
 
 ### Optional local answer workflow
 
-The built deployment at **http://localhost:5183/answers** explicitly enables the deterministic test provider. For development, run `FIELDNOTES_ANSWER_BACKEND=fake make dev` after `make migrate`; API and worker must share that setting. Default startup keeps answers off. No model download, API key or paid service is needed for this test workflow; search can fall back to keyword. The fake always abstains, so it does not establish research-answer support or complete M4.
+The built deployment at **http://localhost:5183/answers** uses the pinned local Qwen model after explicit `make generation-setup`, with `make generation-serve` kept running in another terminal. Restart the API/worker after migration/setup. The model generates experimental drafts from selected passages; no content goes to a paid/external provider. Citation/quote checks do not establish claim support. See [local generation setup, limits and privacy](docs/21-local-generation.md).
+
+Default development keeps generation off. Use `FIELDNOTES_ANSWER_BACKEND=ollama make dev` for the installed local model or `FIELDNOTES_ANSWER_BACKEND=fake make dev` for the always-abstaining test workflow; API and worker must share the setting. Reading/search remain useful during model failure.
 
 ### Checks
 

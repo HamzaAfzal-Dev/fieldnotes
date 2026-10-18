@@ -11,7 +11,7 @@ This selects a hosted web application rather than the local-first desktop altern
 | Decision                              | Current status                                                                             | Where to decide |
 | ------------------------------------- | ------------------------------------------------------------------------------------------ | --------------- |
 | Authentication                        | Shared session authority: Starlette sessions + Authlib OIDC; provider-neutral by user decision; operator provisioning/revocation implemented. See ADR 0008 | M0 / pre-hosting |
-| Generation provider                   | Unselected; choose after a small evidence-grounding evaluation                             | M4              |
+| Generation provider                   | Experimental local Ollama 0.40.4 / pinned Qwen3 1.7B (ADR 0024); production/paid provider unselected                             | M4              |
 | Embedding provider and dimensionality | Local FastEmbed BGE-small-en-v1.5, 384 dimensions; immutable profiles (ADR 0016); hosted adapter deferred                                          | M3              |
 | Data region and hosting               | Local synthetic/licensed public fixtures only; hosted region/vendor deferred before private data       | Pre-hosting     |
 | URL imports                           | Next release by default; optional beta scope only after SSRF gates                         | M2 decision     |
@@ -119,3 +119,7 @@ The user requested Codex perform the quality review and use this machine for dep
 ## First M4 answer transport
 
 [ADR 0023](decisions/0023-durable-local-answer-transport.md) chooses a complete deterministic local/test run workflow before live generation: explicit evidence/consent, immutable server-resolved packets, private durable polling/history, atomic test-byte budgets, cancellation/leases, final validation and deletion/revocation fences. Reuses existing maintained libraries and shared worker. The only exposed adapter always abstains; no real generation provider, billing/token guarantee or claim-support acceptance is implied. M4 remains in progress.
+
+## Optional real local generation
+
+[ADR 0024](decisions/0024-local-qwen-generation.md) selects Ollama 0.40.4 and a pinned quantized Qwen3 1.7B manifest for experimental local drafts on this machine. It uses existing HTTPX/Pydantic and the durable worker, with cloud disabled, no tools, token accounting separate from fake bytes, model-bound consent, hard deadlines and lifecycle cancellation. Real usage is measured; unknown running work is conservatively charged without retry. No paid/external provider or production release is selected, and semantic support/M4 acceptance remain open.

@@ -133,6 +133,24 @@ test('opt-in run persists, honestly abstains, opens pinned evidence and clears d
     path: testInfo.outputPath('answers-mobile.png'),
     fullPage: true,
   });
+  // A recurring poll of the same stale run must not erase a new evidence selection.
+  const word = 'continuetrail' + Date.now();
+  await page.request.post(workspace + '/notes', {
+    headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() },
+    data: { title: word, markdown_body: word },
+  });
+  work();
+  await page.getByLabel('Find passages', { exact: true }).fill(word);
+  await page
+    .getByRole('button', { name: 'Find evidence', exact: true })
+    .click();
+  await page.locator('.passage input[type=checkbox]').check();
+  await page.waitForResponse(
+    (response) =>
+      response.request().method() === 'GET' &&
+      /\/answers\/[^/]+$/.test(new URL(response.url()).pathname),
+  );
+  await expect(page.locator('.passage input[type=checkbox]')).toBeChecked();
 });
 
 test('lost acceptance response retries the same durable run, then cancellation prevents output', async ({
@@ -169,4 +187,48 @@ test('lost acceptance response retries the same durable run, then cancellation p
   work(true);
   await page.reload();
   await expect(page.locator('#run-heading')).toHaveText('Cancelled');
+});
+
+test('provider changes require fresh consent before creating a run', async ({
+  page,
+}) => {
+  await prepare(page);
+  const previous = await (
+    await page.request.get(workspace + '/answers')
+  ).json();
+  let changed = false;
+  await page.route(
+    '**/api/v1/workspaces/local-workspace/answers',
+    async (route) => {
+      if (route.request().method() === 'GET' && !changed) {
+        changed = true;
+        const response = await route.fetch();
+        const data = await response.json();
+        await route.fulfill({
+          response,
+          json: {
+            ...data,
+            backend: 'ollama',
+            provider_id: 'synthetic-changed-model',
+            model_name: 'Synthetic local model',
+          },
+        });
+      } else await route.continue();
+    },
+  );
+  await page
+    .getByRole('button', { name: 'Refresh recent runs', exact: true })
+    .click();
+  await expect(
+    page.getByRole('button', { name: 'Generate draft', exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Generate draft', exact: true })
+    .click();
+  await expect(page.getByRole('alert')).toContainText('provider changed');
+  await expect(
+    page.getByLabel('I choose to run the local deterministic test'),
+  ).not.toBeChecked();
+  const after = await (await page.request.get(workspace + '/answers')).json();
+  expect(after.daily_requests).toBe(previous.daily_requests);
 });

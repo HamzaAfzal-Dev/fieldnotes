@@ -38,7 +38,7 @@
   const labels: Record<string, string> = {
     queued: 'Queued',
     running: 'Running',
-    complete: 'Complete',
+    complete: 'Draft ready',
     insufficient_evidence: 'Insufficient evidence',
     cancelled: 'Cancelled',
     failed: 'Run failed',
@@ -55,7 +55,11 @@
         answer_already_active:
           'A run is already active. Refresh recent runs to open or cancel it.',
         answer_budget_exhausted:
-          'The daily test budget is used. Try again after midnight UTC.',
+          'The daily answer budget is used. Try again after midnight UTC.',
+        answer_provider_changed:
+          'The answer provider changed. Review the provider notice and consent again.',
+        answer_model_context_too_large:
+          'This model needs a shorter question or fewer passages. The selection exceeds its token window.',
         answer_context_too_large:
           'Choose fewer or shorter passages; the limit is 12,000 characters.',
         not_found:
@@ -100,7 +104,7 @@
       if (stopped || attempt !== loadingId) return;
       const changed = current?.status !== run.status;
       current = run;
-      if (run.status === 'stale') {
+      if (changed && run.status === 'stale') {
         hits = [];
         selected = [];
         searched = false;
@@ -168,6 +172,7 @@
               evidence_id,
             })),
           consent,
+          provider_id: history?.provider_id,
         }),
       };
     }
@@ -195,6 +200,10 @@
         error = message(e);
         if (e instanceof ApiError && e.status > 0 && e.status < 500)
           pendingRequest = null;
+        if (e instanceof ApiError && e.code === 'answer_provider_changed') {
+          consent = false;
+          await recent();
+        }
         await tick();
         document.getElementById('answer-error')?.focus();
       }
@@ -251,14 +260,25 @@
       </p>
     </div>
   </div>
-  <div class="notice">
-    <strong>Local test provider</strong>
-    <p>
-      This tests the answer workflow and always returns insufficient evidence.
-      It does not generate a research answer or send content to an external
-      service.
-    </p>
-  </div>
+  {#if history?.backend === 'ollama'}
+    <div class="notice">
+      <strong>Local AI · experimental</strong>
+      <p>
+        {history.model_name} runs on this machine. Your question and selected passages
+        stay here. It produces a draft, which may contain mistakes. Review each claim
+        against its cited evidence.
+      </p>
+    </div>
+  {:else if history?.backend === 'fake'}
+    <div class="notice">
+      <strong>Local test provider</strong>
+      <p>
+        This tests the answer workflow and always returns insufficient evidence.
+        It does not generate a research answer or send content to an external
+        service.
+      </p>
+    </div>
+  {/if}
   {#if error}<div
       id="answer-error"
       class="notice error"
@@ -269,9 +289,8 @@
     </div>{/if}
   {#if history}
     <p class="muted usage">
-      Today (UTC): {history.daily_requests}/{history.daily_request_limit} test runs
-      · {history.daily_units.toLocaleString()}/{history.daily_unit_limit.toLocaleString()}
-      reserved or used test bytes.
+      Today (UTC): {history.daily_requests}/{history.daily_request_limit} runs · {history.daily_units.toLocaleString()}/{history.daily_unit_limit.toLocaleString()}
+      reserved or used {history.unit === 'tokens' ? 'tokens' : 'test bytes'}.
     </p>
     {#if history.backend === 'off'}<p class="notice">
         Answer processing is disabled. Search and reading are available.
@@ -369,8 +388,9 @@
           required
           disabled={!!pendingRequest}
         /><span
-          >I choose to run the local deterministic test with this question and
-          evidence.</span
+          >I choose to {history?.backend === 'ollama'
+            ? 'generate a local AI draft from this question and selected evidence'
+            : 'run the local deterministic test with this question and evidence'}.</span
         ></label
       >
       <button
@@ -378,18 +398,25 @@
         disabled={submitting ||
           (!pendingRequest &&
             (!selected.length || !question.trim() || !consent)) ||
-          history?.backend !== 'fake'}
+          !history ||
+          history.backend === 'off'}
         >{submitting
           ? 'Submitting…'
           : pendingRequest
             ? 'Retry same run'
-            : 'Start test run'}</button
+            : history?.backend === 'ollama'
+              ? 'Generate draft'
+              : 'Start test run'}</button
       >
     </form>
   </section>
   {#if current}
     <section class="answer-result" aria-labelledby="run-heading">
-      <span class="eyebrow">STORED TEST RUN · NO RESEARCH ANSWER</span>
+      <span class="eyebrow"
+        >{current.is_fake
+          ? 'STORED TEST RUN · NO RESEARCH ANSWER'
+          : 'AI DRAFT · REVIEW CITED EVIDENCE'}</span
+      >
       <h2 id="run-heading" aria-live="polite" tabindex="-1">
         {labels[current.status]}
       </h2>
@@ -412,6 +439,10 @@
         </p>{/if}
       {#if current.status === 'cancelled'}<p>
           This run was cancelled. A late worker cannot publish output.
+        </p>{/if}
+      {#if !current.is_fake && current.status === 'complete'}<p class="muted">
+          Citation references and quotations were checked. Claim support has not
+          been evaluated.
         </p>{/if}
       {#if current.output}
         {#each current.output.limitations as limitation}<p>
@@ -442,8 +473,15 @@
             <blockquote>{item.text}</blockquote>
           </div>{/each}{/if}
       <p class="muted">
-        Provider: {current.provider} · {current.reserved_units} reserved / {current.used_units}
-        used test bytes
+        {current.is_fake ? 'Deterministic test provider' : current.model_name} · {current.reserved_units}
+        reserved / {current.used_units}
+        used {current.usage_unit === 'tokens'
+          ? 'tokens'
+          : 'test bytes'}{current.usage_estimated
+          ? ' (upper-bound charge; actual usage unavailable)'
+          : ''}
+        {#if current.input_tokens !== null}
+          · {current.input_tokens} input / {current.output_tokens} output tokens{/if}
       </p>
       <button
         class="text-button"
@@ -552,7 +590,7 @@
     white-space: pre-wrap;
   }
   .passage a,
-  .pinned-evidence a {
+  .answer-result a {
     color: #435b48;
     text-decoration: underline;
     text-underline-offset: 3px;

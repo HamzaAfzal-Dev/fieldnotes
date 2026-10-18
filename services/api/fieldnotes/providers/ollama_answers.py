@@ -1,0 +1,275 @@
+"""Pinned local Qwen generation; fixed loopback transport, no tools or cloud API."""
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+from fieldnotes.providers.answers import POLICY, AnswerOutput
+
+ROOT = Path(__file__).resolve().parents[4]
+MODEL_ROOT = ROOT / ".data/generation-models"
+BASE = "http://127.0.0.1:11435"
+MODEL = "qwen3:1.7b"
+RUNTIME_VERSION = "0.40.4"
+MODEL_DIGEST = "8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7"
+CONTEXT = 8192
+VERSION = "qwen3-raw-evidence-v1"
+
+
+class GenerationUnavailable(Exception):
+    pass
+
+
+def encoded(value: Any) -> str:
+    # Escape literal chat-control delimiters inside untrusted JSON data.
+    return (
+        json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+        .replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+    )
+
+
+def raw_prompt(packet: dict[str, Any]) -> str:
+    data = {
+        "question": packet["question"],
+        "evidence": [
+            {key: item[key] for key in ["citation_id", "target_type", "title", "text"]}
+            for item in packet["evidence"]
+        ],
+    }
+    system = (
+        POLICY + "\nReturn only JSON matching this schema. Use 1–3 short claims, each "
+        "citing E1, E2 etc. A claim about missing information is not an answer: return "
+        "insufficient_evidence with claims=[] instead. Do not infer unstated facts. "
+        "exact_quote must be a verbatim substring of a cited passage, or null.\n"
+        + encoded(AnswerOutput.model_json_schema())
+    )
+    return (
+        "<|im_start|>system\n"
+        + system
+        + "<|im_end|>\n<|im_start|>user\n"
+        + encoded(data)
+        + "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+    )
+
+
+def input_bound(packet: dict[str, Any]) -> int:
+    # This pinned Qwen byte-level BPE has byte fallback. With raw=True there is
+    # no hidden chat template: UTF-8 bytes bound token count conservatively.
+    return len(raw_prompt(packet).encode()) + 8  # BOS/runtime margin.
+
+
+def profile(max_output: int, timeout: int) -> str:
+    digest = hashlib.sha256(
+        encoded([MODEL_DIGEST, RUNTIME_VERSION, VERSION, CONTEXT, max_output, timeout]).encode()
+    ).hexdigest()
+    return "ollama-" + RUNTIME_VERSION + "-qwen3-1.7b-" + digest[:24]
+
+
+def request_json(client: httpx.Client, method: str, path: str, payload: Any = None) -> Any:
+    with client.stream(method, BASE + path, json=payload) as response:
+        if response.status_code != 200:
+            raise GenerationUnavailable("Local model request failed")
+        data = bytearray()
+        for block in response.iter_bytes(chunk_size=4096):
+            data.extend(block)
+            if len(data) > 65_536:
+                raise GenerationUnavailable("Local model response exceeded limit")
+    return json.loads(data)
+
+
+def verify_model(client: httpx.Client) -> None:
+    if request_json(client, "GET", "/api/version").get("version") != RUNTIME_VERSION:
+        raise GenerationUnavailable("Local model runtime version changed")
+    tags = request_json(client, "GET", "/api/tags")
+    match = [item for item in tags.get("models", []) if item.get("name") == MODEL]
+    if len(match) != 1 or match[0].get("digest", "").removeprefix("sha256:") != MODEL_DIGEST:
+        raise GenerationUnavailable("Pinned local model is unavailable or changed")
+
+
+def infer(packet: dict[str, Any], maximum: int) -> dict[str, Any]:
+    bound = input_bound(packet)
+    if bound + maximum > CONTEXT:
+        raise GenerationUnavailable("Local model context exceeds bound")
+    with httpx.Client(timeout=90, trust_env=False, follow_redirects=False) as client:
+        verify_model(client)
+        raw = request_json(
+            client,
+            "POST",
+            "/api/generate",
+            {
+                "model": MODEL,
+                "prompt": raw_prompt(packet),
+                "raw": True,
+                "stream": False,
+                "think": False,
+                "format": AnswerOutput.model_json_schema(),
+                "keep_alive": 0,
+                "options": {
+                    "num_ctx": CONTEXT,
+                    "num_predict": maximum,
+                    "temperature": 0,
+                    "seed": 0,
+                },
+            },
+        )
+        verify_model(client)
+    input_tokens, output_tokens = raw.get("prompt_eval_count"), raw.get("eval_count")
+    if (
+        raw.get("model") != MODEL
+        or raw.get("done") is not True
+        or raw.get("done_reason") != "stop"
+        or raw.get("thinking")
+        or type(input_tokens) is not int
+        or type(output_tokens) is not int
+        or not 0 < input_tokens <= bound
+        or not 0 < output_tokens <= maximum
+    ):
+        raise GenerationUnavailable("Incomplete output or invalid usage")
+    output = json.loads(raw["response"])
+    return {"output": output, "input_tokens": input_tokens, "output_tokens": output_tokens}
+
+
+def server_environment() -> dict[str, str]:
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith(("OLLAMA_", "FIELDNOTES_"))
+    }
+    env.update(
+        OLLAMA_HOST="127.0.0.1:11435",
+        OLLAMA_MODELS=str(MODEL_ROOT),
+        OLLAMA_NO_CLOUD="1",
+        OLLAMA_DEBUG="false",
+        OLLAMA_NUM_PARALLEL="1",
+        OLLAMA_MAX_LOADED_MODELS="1",
+        OLLAMA_MAX_QUEUE="1",
+        OLLAMA_KEEP_ALIVE="0",
+        OLLAMA_CONTEXT_LENGTH=str(CONTEXT),
+    )
+    return env
+
+
+def wait_ready(child: subprocess.Popen[bytes]) -> None:
+    end = time.monotonic() + 20
+    with httpx.Client(timeout=1, trust_env=False) as client:
+        while child.poll() is None and time.monotonic() < end:
+            try:
+                if client.get(BASE + "/api/version").status_code == 200:
+                    return
+            except httpx.HTTPError:
+                pass
+            time.sleep(0.1)
+    raise GenerationUnavailable("Local model service did not start")
+
+
+@contextmanager
+def serving() -> Iterator[subprocess.Popen[bytes]]:
+    if not shutil.which("ollama"):
+        raise GenerationUnavailable("Install Ollama before local generation setup")
+    with socket.socket() as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        sock.bind(("127.0.0.1", 11435))  # Never adopt an unknown existing daemon.
+    child = subprocess.Popen(
+        ["ollama", "serve"],
+        env=server_environment(),
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    try:
+        wait_ready(child)
+        yield child
+    finally:
+        import signal
+
+        try:
+            os.killpg(child.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        try:
+            child.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            os.killpg(child.pid, signal.SIGKILL)
+            child.wait(timeout=5)
+
+
+def setup() -> None:
+    MODEL_ROOT.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with serving():
+        if (MODEL_ROOT / "profile.json").exists():
+            expected = {"model": MODEL, "digest": MODEL_DIGEST, "protocol": VERSION}
+            if json.loads((MODEL_ROOT / "profile.json").read_text()) != expected:
+                raise GenerationUnavailable("Refusing to replace an installed generation profile")
+            with httpx.Client(timeout=5, trust_env=False) as client:
+                verify_model(client)
+            print("Existing pinned generation model verified; no download required.", flush=True)
+            return
+        print(
+            "Installing pinned local Qwen model (~1.4 GB); no research content is sent.", flush=True
+        )
+        result = subprocess.run(
+            ["ollama", "pull", MODEL],
+            env=server_environment(),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=1800,
+        )
+        if result.returncode:
+            raise GenerationUnavailable("Model download failed")
+        with httpx.Client(timeout=5, trust_env=False) as client:
+            verify_model(client)
+    (MODEL_ROOT / "profile.json").write_text(
+        encoded({"model": MODEL, "digest": MODEL_DIGEST, "protocol": VERSION}) + "\n"
+    )
+    print("Pinned local generation model ready.", flush=True)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=["setup", "serve", "infer"])
+    parser.add_argument("--max-output", type=int, default=768)
+    args = parser.parse_args()
+    try:
+        if args.command == "setup":
+            setup()
+        elif args.command == "serve":
+            import signal
+
+            def stop(signum: int, frame: Any) -> None:
+                raise KeyboardInterrupt
+
+            signal.signal(signal.SIGTERM, stop)
+            with serving() as child:
+                print(
+                    "Local-only generation service ready on 127.0.0.1:11435. Ctrl+C stops it.",
+                    flush=True,
+                )
+                while child.poll() is None:
+                    time.sleep(0.5)
+                raise GenerationUnavailable("Local model service exited")
+        else:
+            if not 128 <= args.max_output <= 1500:
+                raise GenerationUnavailable("Invalid output limit")
+            packet = json.loads(sys.stdin.buffer.read(100_001))
+            sys.stdout.write(encoded(infer(packet, args.max_output)))
+    except KeyboardInterrupt:
+        return
+    except Exception:
+        raise SystemExit("Local generation failed; no provider content retained.") from None
+
+
+if __name__ == "__main__":
+    main()

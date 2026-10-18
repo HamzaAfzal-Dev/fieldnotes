@@ -22,6 +22,7 @@ class AnswerInput(BaseModel):
     question: str = Field(min_length=1, max_length=4000, pattern=r"\S")
     evidence: list[EvidenceHandle] = Field(min_length=1, max_length=8)
     consent: bool = Field(strict=True)
+    provider_id: str | None = Field(default=None, min_length=1, max_length=100)
 
 
 def answers_router(engine: Engine, actor: Callable[[Request], str], config: Settings) -> APIRouter:
@@ -72,6 +73,7 @@ def answers_router(engine: Engine, actor: Callable[[Request], str], config: Sett
                 payload.consent,
                 idempotency_key,
                 config,
+                expected_provider=payload.provider_id,
             )
 
     @router.get("/{run_id}")
