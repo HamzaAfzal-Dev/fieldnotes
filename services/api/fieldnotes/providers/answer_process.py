@@ -10,6 +10,7 @@ from threading import Timer
 from typing import Any
 
 from fieldnotes.config import Settings
+from fieldnotes.providers import groq_answers
 from fieldnotes.providers.ollama_answers import GenerationUnavailable
 
 
@@ -27,6 +28,7 @@ def generate(
     candidate_timeout_seconds: int | None = None,
     candidate_json_output: bool = False,
     qwen35_candidate: bool = False,
+    groq_prompt_version: str | None = None,
 ) -> dict[str, Any]:
     if type(qwen35_candidate) is not bool or (
         qwen35_candidate
@@ -36,6 +38,12 @@ def generate(
     if type(candidate_json_output) is not bool or (candidate_json_output and not candidate):
         raise GenerationUnavailable("Invalid evaluation response format override")
     hosted = config.answer_backend == "groq"
+    if groq_prompt_version is not None and (
+        not hosted
+        or type(groq_prompt_version) is not str
+        or groq_prompt_version not in groq_answers.POLICIES
+    ):
+        raise GenerationUnavailable("Invalid Groq evaluation profile")
     if hosted and (
         candidate
         or qwen35_candidate
@@ -76,7 +84,16 @@ def generate(
             "--max-output",
             str(config.answer_max_output_tokens),
         ]
-        + (["--timeout", str(timeout)] if hosted else [])
+        + (
+            [
+                "--timeout",
+                str(timeout),
+                "--prompt-version",
+                groq_prompt_version or groq_answers.VERSION,
+            ]
+            if hosted
+            else []
+        )
         + (["--json-output"] if candidate_json_output else [])
         + (["--model", config.answer_model] if selected and not qwen35_candidate else []),
         stdin=subprocess.PIPE,

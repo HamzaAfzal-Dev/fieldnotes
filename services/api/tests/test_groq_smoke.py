@@ -19,7 +19,8 @@ def test_groq_smoke_retains_actual_usage_evidence_and_comparison_gap() -> None:
     assert not review["independent"] and not review["quality_qualified"]
     assert not review["fresh_holdout_used"] and not review["m4_acceptance"]
     config = Settings(_env_file=None, answer_backend="groq")
-    assert run["provider_id"] == groq.identity(config)
+    version = run["prompt_version"]
+    assert run["provider_id"] == groq.identity(config, version=version)
     assert run["model_name"] == groq.MODEL and run["model_digest"] is None
     assert run["schema"] == groq.SCHEMA and run["endpoint"] == groq.ENDPOINT
     corpus = load_corpus()
@@ -29,11 +30,13 @@ def test_groq_smoke_retains_actual_usage_evidence_and_comparison_gap() -> None:
         assert label["rationale"] and row["state"] == "validated"
         assert row["packet"] == packet_for(corpus, case)
         assert row["packet_sha256"] == digest(row["packet"])
-        sent = groq.payload(row["packet"], config.answer_max_output_tokens)
+        sent = groq.payload(row["packet"], config.answer_max_output_tokens, version=version)
         encoded = json.dumps(sent, ensure_ascii=False, sort_keys=True).encode()
         assert row["request_sha256"] == hashlib.sha256(encoded).hexdigest()
-        assert row["reserved_tokens"] == groq.input_bound(row["packet"]) + 768 <= 8192
-        assert 0 < row["input_tokens"] <= groq.input_bound(row["packet"])
+        assert (
+            row["reserved_tokens"] == groq.input_bound(row["packet"], version=version) + 768 <= 8192
+        )
+        assert 0 < row["input_tokens"] <= groq.input_bound(row["packet"], version=version)
         assert 0 < row["output_tokens"] <= 768
         assert row["used_tokens"] == row["input_tokens"] + row["output_tokens"]
         assert not row["usage_estimated"]

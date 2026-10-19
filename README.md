@@ -149,3 +149,5 @@ Framework versions, provider prices, model IDs, authentication vendors, and host
 Optional Groq drafts are available through an explicit external backend, with server-only credentials and external-processing consent. Use a rotated key and [the Groq setup guide](docs/22-groq-generation.md); ordinary local startup and installed Qwen models are preserved. Live synthetic connectivity and lifecycle checks pass; broader answer-quality qualification remains pending.
 
 The [full Groq tuning benchmark](evals/answers/groq-tuning/README.md) passes factual support and abstention but fails answer/comparison completeness. Current Groq is not yet a qualified replacement for the local answer models; no model assets were removed.
+
+The [comparison prompt follow-up](evals/answers/groq-v4-tuning/README.md) completed three further twenty-case trials. Coverage improved, but none passes all existing quality gates; the active Groq profile remains v1 and M4 stays open.

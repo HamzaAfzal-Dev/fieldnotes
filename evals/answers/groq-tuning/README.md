@@ -40,6 +40,8 @@ Technically, the Groq backend already performs remote answer generation, save/re
 
 Recommendation: keep the current experimental choices and model assets; improve comparison completeness on seen tuning cases, rerun a separately versioned profile on tuning, and attempt fresh acceptance only after it qualifies. Do not install another model or delete 4B/8B to conceal this prompt/profile gap. There is no automatic cloud fallback or local/cloud model routing.
 
+The subsequent [three versioned prompt trials](../groq-v4-tuning/README.md) are complete. Coverage improves, but all three still fail qualification and none is promoted. This original v1 run, review and measurement remain unchanged.
+
 ## Protocol, usage and reproduction
 
 [run.json](run.json) retains exact packets, full key-free request bodies, request/output hashes, provider identity, schema, bounds, per-call actual usage and elapsed times. [review.json](review.json) binds all nineteen claims and six factual absence limitations, their exact text hashes, source anchors and case-level completeness judgments to that run. The original corpus/labels and all historical observations remain unchanged.

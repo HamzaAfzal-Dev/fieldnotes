@@ -55,3 +55,8 @@ Ordinary tests use deterministic HTTP responses and actual PostgreSQL publicatio
 ## Full tuning result
 
 The [twenty-case Groq benchmark](../evals/answers/groq-tuning/README.md) is complete. Current drafts preserve all nineteen emitted claims and six factual limitations and correctly abstain on all six no-answer cases, but only 11/14 answers and 1/4 comparisons retain all required facets. The unchanged 90% answer-coverage and 100% comparison gates therefore fail. Groq is a fast usable experimental backend, **not yet a qualified local answer-model replacement**. Local 4B/8B and the separate meaning-search embedding assets remain installed. This task changed no application/provider behavior. Next work is comparison-completeness remediation on seen tuning data, followed by fresh acceptance only after tuning passes. `make eval-groq-tuning-check` verifies the retained result offline; the explicit `make eval-groq-tuning-gate` remains nonzero.
+
+
+## Versioned comparison prompt trials
+
+Three isolated profiles tested explicit completeness instructions and then nullable source-context fields against all twenty original tuning questions. [The results](../evals/answers/groq-v4-tuning/README.md) improve coverage to 13/14 answers and 3/4 comparisons, but the latest version invents adoption status and causal motivation, leaving only 17/19 fully supported claims. All three fail the unchanged gates. The active profile remains `groq-evidence-draft-v1`; no new UI selection, model removal or fresh acceptance follows. `make eval-groq-prompt-trials-check` verifies every retained candidate offline. [ADR 0036](../decisions/0036-groq-comparison-prompt-trials.md) records the version/consent boundaries and rejected promotion.

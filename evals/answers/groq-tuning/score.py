@@ -28,7 +28,9 @@ def sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def assess(folder: Path = FOLDER) -> dict[str, Any]:
+def assess(
+    folder: Path = FOLDER, *, expected_version: str = "groq-evidence-draft-v1"
+) -> dict[str, Any]:
     if not __debug__:
         raise ValueError("Integrity verification requires assertions enabled")
     run = json.loads((folder / "run.json").read_text())
@@ -42,10 +44,13 @@ def assess(folder: Path = FOLDER) -> dict[str, Any]:
     assert reviewer.kind == "agent" and not reviewer.independent
     assert not review["m4_acceptance"] and not review["fresh_holdout_used"]
     config = Settings(_env_file=None, answer_backend="groq")
-    assert run["provider_id"] == groq.identity(config)
+    version = run["prompt_version"]
+    assert run["provider_id"] == groq.identity(config, version=version)
     assert run["model_name"] == groq.MODEL and run["model_digest"] is None
-    assert run["prompt_version"] == groq.VERSION
-    assert run["endpoint"] == groq.ENDPOINT and run["schema"] == groq.SCHEMA
+    assert version == expected_version
+    assert run["endpoint"] == groq.ENDPOINT and run["schema"] == groq.output_schema(
+        version
+    )
     assert run["output_limit"] == config.answer_max_output_tokens == 768
     assert run["timeout_seconds"] == config.answer_timeout_seconds == 60
     assert run["repair_enabled"] is False
@@ -54,14 +59,18 @@ def assess(folder: Path = FOLDER) -> dict[str, Any]:
         assert case.id == row["case_id"] == label.case_id
         packet = packet_for(corpus, case)
         assert packet == row["packet"] and digest(packet) == row["packet_sha256"]
-        request = groq.payload(packet, config.answer_max_output_tokens)
+        request = groq.payload(packet, config.answer_max_output_tokens, version=version)
         assert row["request"] == request
         wire = json.dumps(request, ensure_ascii=False, sort_keys=True).encode()
         assert row["request_sha256"] == hashlib.sha256(wire).hexdigest()
-        assert row["reserved_tokens"] == groq.input_bound(packet) + 768 <= 8192
+        assert (
+            row["reserved_tokens"]
+            == groq.input_bound(packet, version=version) + 768
+            <= 8192
+        )
         assert type(row["input_tokens"]) is int and 0 < row[
             "input_tokens"
-        ] <= groq.input_bound(packet)
+        ] <= groq.input_bound(packet, version=version)
         assert type(row["output_tokens"]) is int and 0 < row["output_tokens"] <= 768
         assert row["used_tokens"] == row["input_tokens"] + row["output_tokens"]
         assert not row["usage_estimated"]
@@ -70,6 +79,8 @@ def assess(folder: Path = FOLDER) -> dict[str, Any]:
             assert not label.statements and not label.facets_complete
             continue
         output = validate_output(row["output"], packet)
+        if groq.context_fields(version):
+            assert groq.assemble(row["provider_output"], version) == output
         assert digest(output) == row["output_sha256"] == label.output_sha256
         assert (output["status"] == "insufficient_evidence") == (
             label.responsiveness == "abstained"

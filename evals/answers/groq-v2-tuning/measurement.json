@@ -1,0 +1,142 @@
+{
+  "schema_version": "fieldnotes.groq-tuning-measurement.v1",
+  "run_sha256": "a2b1dc99ec8aec559fdd5e02abd5c59e4c83a136ce271da2f1e2d5008c62cdb3",
+  "review_sha256": "c56d340809639e15d6fc55f9697e242d6bb2417b4bfc2c776cc3215feea007d5",
+  "summary": {
+    "case_count": 20,
+    "validated_output": {
+      "numerator": 20,
+      "denominator": 20,
+      "rate": 1.0,
+      "wilson95": [
+        0.838875,
+        1.0
+      ]
+    },
+    "supported_claims": {
+      "numerator": 18,
+      "denominator": 18,
+      "rate": 1.0,
+      "wilson95": [
+        0.824121,
+        1.0
+      ]
+    },
+    "supported_factual_statements": {
+      "numerator": 24,
+      "denominator": 24,
+      "rate": 1.0,
+      "wilson95": [
+        0.862024,
+        1.0
+      ]
+    },
+    "correct_abstention": {
+      "numerator": 6,
+      "denominator": 6,
+      "rate": 1.0,
+      "wilson95": [
+        0.609666,
+        1.0
+      ]
+    },
+    "responsive_answer": {
+      "numerator": 11,
+      "denominator": 14,
+      "rate": 0.785714,
+      "wilson95": [
+        0.524108,
+        0.924286
+      ]
+    },
+    "disagreement_preserved": {
+      "numerator": 1,
+      "denominator": 4,
+      "rate": 0.25,
+      "wilson95": [
+        0.045587,
+        0.699358
+      ]
+    },
+    "negative_complete": {
+      "numerator": 0,
+      "denominator": 6,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.390334
+      ]
+    },
+    "negative_with_unsupported_assertions": {
+      "numerator": 0,
+      "denominator": 6,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.390334
+      ]
+    },
+    "quote_support_alignment": {
+      "numerator": 0,
+      "denominator": 0,
+      "rate": null,
+      "wilson95": null
+    },
+    "factual_limitations": 6,
+    "failures": [
+      {
+        "case_id": "Q27",
+        "category": "disagreement",
+        "reason": "The disagreement and seven-versus-thirty-day recommendations are supported by both sources. However, reducing stored data versus supporting investigations and the explicit unadopted joint-policy status required by the frozen rubric are omitted."
+      },
+      {
+        "case_id": "Q28",
+        "category": "disagreement",
+        "reason": "The forty-five-second adopted contract and sixty-second authored proposal are distinguished and supported. The required qualification that the proposal is untested is omitted; proposal status alone does not establish whether testing occurred."
+      },
+      {
+        "case_id": "Q29",
+        "category": "disagreement",
+        "reason": "The ninety-versus-eighty counts out of one hundred and their disagreement are supported. The answer omits the recommendations, explicit same-sample qualification and absence of an established explanation required by the comparison rubric."
+      }
+    ]
+  },
+  "criteria": {
+    "validated_output": {
+      "minimum": 1.0,
+      "passed": true
+    },
+    "supported_claims": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "supported_factual_statements": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "correct_abstention": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "responsive_answer": {
+      "minimum": 0.9,
+      "passed": false
+    },
+    "disagreement_preserved": {
+      "minimum": 1.0,
+      "passed": false
+    }
+  },
+  "meets_local_replacement_check": false,
+  "m4_acceptance": false,
+  "fresh_holdout_used": false,
+  "local_models_removed": false,
+  "private_beta_approved": false,
+  "usage": {
+    "calls": 20,
+    "reserved_tokens": 125233,
+    "charged_tokens": 22084,
+    "estimated_calls": 0,
+    "elapsed_seconds_sum": 16.463
+  }
+}

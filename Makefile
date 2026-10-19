@@ -211,3 +211,10 @@ eval-groq-tuning-check:
 
 eval-groq-tuning-gate:
 	uv run --inexact --project services/api python evals/answers/groq-tuning/score.py --gate
+
+# Rejected versioned candidates: retain truthful failures without live CI calls.
+.PHONY: eval-groq-prompt-trials-check
+eval-groq-prompt-trials-check:
+	uv run --inexact --project services/api python evals/answers/groq-v2-tuning/score.py
+	uv run --inexact --project services/api python evals/answers/groq-v3-tuning/score.py
+	uv run --inexact --project services/api python evals/answers/groq-v4-tuning/score.py

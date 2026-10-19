@@ -175,3 +175,8 @@ The user requested removing 8B only if Qwen3.5 4B works well enough for Fieldnot
 ## Groq full tuning and replacement check
 
 The user authorized all twenty tuning cases under the unchanged Groq profile to assess replacing local answer models. [The full source-reviewed result](evals/answers/groq-tuning/README.md) passes structure, factual support and six correct abstentions but fails complete-answer coverage (11/14) and comparisons (1/4), primarily by omitting required reasons/status/qualifications. The existing rubric and corpus remain unchanged; this is tuning, not fresh acceptance. Both local answer models and separate meaning-search assets remain installed. Groq stays an experimental remote draft option; M4 is open, and next work is comparison-completeness remediation rather than model deletion.
+
+
+## Groq comparison prompt follow-up
+
+[ADR 0036](decisions/0036-groq-comparison-prompt-trials.md) records three new complete twenty-case tuning trials. [The retained comparison](evals/answers/groq-v4-tuning/README.md) improves complete answers to 13/14 and comparisons to 3/4, but the latest candidate introduces unsupported adoption/causal claims and still fails qualification. None is promoted: the app stays on v1, no fresh holdout is consumed, both local answer models and BGE remain installed, and M4 is open. Versioned internal evaluation profiles preserve old consent identities and fail closed for stale work; they add no user-facing override.

@@ -13,6 +13,8 @@ from fieldnotes.providers import groq_answers as groq
 from fieldnotes.providers.answers import validate_output
 from fieldnotes.retrieval.answer_evaluation import digest, load_corpus, packet_for, save
 
+PROMPT_VERSION = "groq-evidence-draft-v1"
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -23,17 +25,18 @@ def main() -> None:
     cases = [case for case in corpus.cases if case.id in {"Q01", "Q27", "Q36"}]
     packets = [(case, packet_for(corpus, case)) for case in cases]
     reserved = sum(
-        groq.input_bound(packet) + config.answer_max_output_tokens
+        groq.input_bound(packet, version=PROMPT_VERSION)
+        + config.answer_max_output_tokens
         for _, packet in packets
     )
     if reserved > 30000 or not groq.available(config):
         raise ValueError("Offline budget or local credential unavailable")
     record = {
         "scope": "Three already-seen synthetic tuning cases; transport smoke, not fresh acceptance",
-        "provider_id": groq.identity(config),
+        "provider_id": groq.identity(config, version=PROMPT_VERSION),
         "model_name": groq.MODEL,
         "model_digest": None,
-        "prompt_version": groq.VERSION,
+        "prompt_version": PROMPT_VERSION,
         "maximum_reserved_tokens": 30000,
         "reserved_tokens": reserved,
         "output_limit": config.answer_max_output_tokens,
@@ -58,12 +61,14 @@ def main() -> None:
             "packet_sha256": digest(packet),
             "request_sha256": hashlib.sha256(
                 json.dumps(
-                    groq.payload(packet, config.answer_max_output_tokens),
+                    groq.payload(
+                        packet, config.answer_max_output_tokens, version=PROMPT_VERSION
+                    ),
                     ensure_ascii=False,
                     sort_keys=True,
                 ).encode()
             ).hexdigest(),
-            "reserved_tokens": groq.input_bound(packet)
+            "reserved_tokens": groq.input_bound(packet, version=PROMPT_VERSION)
             + config.answer_max_output_tokens,
             "state": "started",
         }
@@ -71,12 +76,14 @@ def main() -> None:
         save(args.output, record)
         started = time.monotonic()
         try:
-            result = answer_process.generate(packet, config, lambda: True)
+            result = answer_process.generate(
+                packet, config, lambda: True, groq_prompt_version=PROMPT_VERSION
+            )
             incoming, outgoing = result["input_tokens"], result["output_tokens"]
             if (
                 type(incoming) is not int
                 or type(outgoing) is not int
-                or not 0 < incoming <= groq.input_bound(packet)
+                or not 0 < incoming <= groq.input_bound(packet, version=PROMPT_VERSION)
                 or not 0 < outgoing <= config.answer_max_output_tokens
             ):
                 raise ValueError("Unverified usage")

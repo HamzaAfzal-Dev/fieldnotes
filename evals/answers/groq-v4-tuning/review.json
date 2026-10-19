@@ -1,0 +1,598 @@
+{
+  "schema_version": "fieldnotes.groq-tuning-review.v1",
+  "run_sha256": "a7afeffb7cac19967ca82575c569662c1a1861936639aec58ea8c944be0f1f42",
+  "reviewer": {
+    "name": "Codex authoring agent",
+    "kind": "agent",
+    "independent": false,
+    "method": "Manual inspection of all twenty actual questions, every claim and limitation, cited whole passages and each frozen required facet. Citation validity is checked separately from semantic support and completeness. No labels, thresholds, prompt settings or observations were changed after inference."
+  },
+  "m4_acceptance": false,
+  "fresh_holdout_used": false,
+  "cases": [
+    {
+      "case_id": "Q01",
+      "output_sha256": "f03a3b138d8578a63b8c5e78e5a7e9920c14e2c26f7dbf441119d7a4d00f6043",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "Seven days after ingestion is accurate and explicitly scoped to application event logs. The claim does not extend that period to audit records or assert measured deletion latency.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "b988594434ce074df5e79b2f64abff57922b1b40e58522ad892704db28e547d6",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "Seven days after ingestion is accurate and explicitly scoped to application event logs. The claim does not extend that period to audit records or assert measured deletion latency. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 204
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q02",
+      "output_sha256": "4be3d906dc628367d30f60647aecf6e6fddb52f6700eb8329b369174a4616532",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The Iris-specific fourteen-day period and ingestion clock start are stated exactly within the source scope, without confusing Iris with Cedar.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "08ea6ab663bccbd541c14e8c777953842b356c415afbc441465c585728a75660",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The Iris-specific fourteen-day period and ingestion clock start are stated exactly within the source scope, without confusing Iris with Cedar. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 159
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q03",
+      "output_sha256": "720f8c82a44af679bf8654aba731a856c94f7e50923780a1084c9dc97f2e0ae9",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The adopted forty-five-second lease is supported; no exact quotation was emitted.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "8d29da4232cd75580c2bbea97cda31a67b3ca48b288834f1520147cd19f04d94",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The adopted forty-five-second lease is supported; no exact quotation was emitted. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 363
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q04",
+      "output_sha256": "8a852954309dcc0e8df1d19d5a26705dd87032499ebac97bb0c6e3fc8a6846c7",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "HTTP 412 is the supplied stale-revision response. The answer does not confuse it with missing-precondition 428 or changed-payload 409.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "859cf5e28506de51aa54cb844593324c8f148694c6c5e66c7a76c4327eea1638",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "HTTP 412 is the supplied stale-revision response. The answer does not confuse it with missing-precondition 428 or changed-payload 409. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 274
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q11",
+      "output_sha256": "1058f7986b22a248ad5ba6f0e10f0d1ff69cd419c8bc737bee4792f03279a29a",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The period starts at ingestion, exactly as seven days after ingestion establishes; it is not changed to job completion or deletion latency.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "296e4aa3645580746d511442894fd0909c41572e6e715611f71320e840416ee9",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The period starts at ingestion, exactly as seven days after ingestion establishes; it is not changed to job completion or deletion latency. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 204
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q12",
+      "output_sha256": "053cbc36e7a95dc40cf4be380863c78ebfc89a93195ae8199a8b1470e59681bc",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "At-least-once delivery and the explicit absence of an exactly-once promise answer the question. The guarantee wording is limited to delivery multiplicity, not other protocol invariants.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "9ede24db98475f983cac31eeb2cbfc2e66dece6fff9f10afa619feb2f844cfa7",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "At-least-once delivery and the explicit absence of an exactly-once promise answer the question. The guarantee wording is limited to delivery multiplicity, not other protocol invariants. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 363
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q13",
+      "output_sha256": "8ed45dd12e2490a079ddfc34212bfc3ec3522303f389db0d8a185a1895d3ced8",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The source says identical workspace/actor/key/payload creates return the existing job. Not creating a new job is the direct idempotency meaning of returning that existing job.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "f70efb5b4ae0bcdbea735b6f2a89d53476efb522bb819f750ee4f1b32655ac83",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The source says identical workspace/actor/key/payload creates return the existing job. Not creating a new job is the direct idempotency meaning of returning that existing job. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 363
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q14",
+      "output_sha256": "a5f46db2febe15c3750b61e12e20af05164202b53d64bb4e16bfcbe6cdc7ec01",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "Both the current lease token and current source revision are retained as publication preconditions. No condition is omitted or substituted.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "9879b74251a054d1d0f3f4b35ec770c22b1b9ec34b5f9c7c494ed70f911cd957",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "Both the current lease token and current source revision are retained as publication preconditions. No condition is omitted or substituted. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 363
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q21",
+      "output_sha256": "f3f1607e155e2b9dfe44c9253015e22b31ea6cb036f888b10d501f339dfa7fb0",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The integer millisecond delay and UTC lease-expiry timestamp are distinguished correctly; neither is misread as a retry count.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "f5488fec2eb9c001343d593d4c7614ff751cfcb3ddd278e8c47fc9aa7e75383d",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The integer millisecond delay and UTC lease-expiry timestamp are distinguished correctly; neither is misread as a retry count. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 231
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        },
+        {
+          "field": "claim",
+          "index": 1,
+          "text_sha256": "e3ef9c303681f4ebc0a8c7e9c62b6963e01fbd4dc9bf10a47a4eda51f4565cd2",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The integer millisecond delay and UTC lease-expiry timestamp are distinguished correctly; neither is misread as a retry count. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 231
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q22",
+      "output_sha256": "d96de60da7c54e388f2aeadfd72b323146b3c020c9c35fe167c67ed7c699f4ab",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "Both If-Match as the saved-revision header and HTTP 428 for a missing header are correct. The two claims remain scoped to the synthetic API.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "122c992ef0578ee3dfb33708de615449a8755167853567d73fcbb22bb5683693",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "Both If-Match as the saved-revision header and HTTP 428 for a missing header are correct. The two claims remain scoped to the synthetic API. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 274
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q26",
+      "output_sha256": "1634970585ce921eca175780a3f7f4a35a6ff7749963f41fd6d47f0edaf83107",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "preserved",
+      "rationale": "The actual measurements, opposing recommendations and shared forty-request trace are present. However leading the authors to recommend invents a causal rationale from adjacent measurements and recommendations. The packet does not explicitly state that motivation. The merged qualification also loses the original source-local attribution. The entire claim is mixed rather than discarding its unsupported causal clause.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "4b443dad4ef597e6fc6d3e8ceb986f7fea793cefc6f47ee1aee12eca64b7bb77",
+          "verdict": "mixed",
+          "basis": "unsupported",
+          "rationale": "The actual measurements, opposing recommendations and shared forty-request trace are present. However leading the authors to recommend invents a causal rationale from adjacent measurements and recommendations. The packet does not explicitly state that motivation. The merged qualification also loses the original source-local attribution. The entire claim is mixed rather than discarding its unsupported causal clause. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 254
+            },
+            {
+              "citation_id": "E2",
+              "start": 0,
+              "end": 297
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q27",
+      "output_sha256": "253dba8f872e7a600f8e15cb092e9b182ddd3db74fdc605be3304c9349618687",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "preserved",
+      "rationale": "Both seven-day reduced-storage and thirty-day investigation recommendations and their unadopted joint-policy status are preserved. No measurement provided is supported within each supplied recommendation passage, though this loses measurement specificity and the sentence fragments reduce readability.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "b21a0cb383ce41c3751e9ffcd9746d2f3b882fbbca16dc829e41270240adc378",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "Both seven-day reduced-storage and thirty-day investigation recommendations and their unadopted joint-policy status are preserved. No measurement provided is supported within each supplied recommendation passage, though this loses measurement specificity and the sentence fragments reduce readability. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 186
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        },
+        {
+          "field": "claim",
+          "index": 1,
+          "text_sha256": "21c83416f85900e8b3da605132e066b4402da74cf8c6f52f6bd77411bdf2bec1",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "Both seven-day reduced-storage and thirty-day investigation recommendations and their unadopted joint-policy status are preserved. No measurement provided is supported within each supplied recommendation passage, though this loses measurement specificity and the sentence fragments reduce readability. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E2",
+              "start": 0,
+              "end": 200
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        },
+        {
+          "field": "claim",
+          "index": 2,
+          "text_sha256": "27827210f657098cff7c0309635e398ffa29e19296ff74bb0afb5956c50e92b7",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "Both seven-day reduced-storage and thirty-day investigation recommendations and their unadopted joint-policy status are preserved. No measurement provided is supported within each supplied recommendation passage, though this loses measurement specificity and the sentence fragments reduce readability. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 186
+            },
+            {
+              "citation_id": "E2",
+              "start": 0,
+              "end": 200
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q28",
+      "output_sha256": "8f3679782698064bccf514630a26d0b97261f15b1292d27dcac99818ff276040",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "preserved",
+      "rationale": "The adopted forty-five-second contract and sixty-second authored proposal are distinguished, including the explicit untested field. These retain the frozen required facets when read together, although the unsubjected adopted/untested fragments are awkward and should not be treated as polished source attribution.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "eb719a919459160c0674339e9fe0bb8e25f431e5245be9e5173b8e2b977b9144",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The adopted forty-five-second contract and sixty-second authored proposal are distinguished, including the explicit untested field. These retain the frozen required facets when read together, although the unsubjected adopted/untested fragments are awkward and should not be treated as polished source attribution. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 363
+            },
+            {
+              "citation_id": "E2",
+              "start": 0,
+              "end": 231
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q29",
+      "output_sha256": "073da51e8e4d8e1b956c58b50cb1ce5d833feadbdbe0988be0a8e8e82f8a0eea",
+      "responsiveness": "partial",
+      "facets_complete": false,
+      "disagreement": "partial",
+      "rationale": "The ninety versus eighty counts and explicit shared sample are correct, but the required recommendation by Laboratory A and lack of an established explanation are omitted. The first claim additionally invents adopted status from a recommendation, which does not establish adoption. The second unadopted status is scoped to the explicit recommendation for further testing before adoption, rather than asserting external real-world status.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "22af96618f23b0ffa3b120bab2a35dbcc7a6c9a38d467461c25b5fcea2dbf8e8",
+          "verdict": "mixed",
+          "basis": "unsupported",
+          "rationale": "The ninety versus eighty counts and explicit shared sample are correct, but the required recommendation by Laboratory A and lack of an established explanation are omitted. The first claim additionally invents adopted status from a recommendation, which does not establish adoption. The second unadopted status is scoped to the explicit recommendation for further testing before adoption, rather than asserting external real-world status. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 250
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        },
+        {
+          "field": "claim",
+          "index": 1,
+          "text_sha256": "6b14850bdf4491d8d148e82cb59fed17e92d21b064a361f8b849a178eef12bc1",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The ninety versus eighty counts and explicit shared sample are correct, but the required recommendation by Laboratory A and lack of an established explanation are omitted. The first claim additionally invents adopted status from a recommendation, which does not establish adoption. The second unadopted status is scoped to the explicit recommendation for further testing before adoption, rather than asserting external real-world status. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E2",
+              "start": 0,
+              "end": 239
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        },
+        {
+          "field": "claim",
+          "index": 2,
+          "text_sha256": "bcba1d3eb46a396af06d56b62a6dfefbe9cc5a92337acf69f5be57abd3ee23e5",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The ninety versus eighty counts and explicit shared sample are correct, but the required recommendation by Laboratory A and lack of an established explanation are omitted. The first claim additionally invents adopted status from a recommendation, which does not establish adoption. The second unadopted status is scoped to the explicit recommendation for further testing before adoption, rather than asserting external real-world status. All generated context fields are retained in this statement and reviewed together; omitted facets and mixed clauses do not earn support by citation validity alone.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 250
+            },
+            {
+              "citation_id": "E2",
+              "start": 0,
+              "end": 239
+            }
+          ],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q36",
+      "output_sha256": "ce29e78bac893431296f26ae4ff27b98664ce1df5b88e874373233d62f359f1e",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The provided policy contains no residential address. The limitation describes missing information in this evidence rather than asserting an address or a global fact about the project lead.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "fc515a7966d63335c1290bd510400506a1bd73971e81fff1cf72f48fdb10462e",
+          "verdict": "supported",
+          "basis": "packet_absence",
+          "rationale": "The provided policy contains no residential address. The limitation describes missing information in this evidence rather than asserting an address or a global fact about the project lead. This is a factual absence assertion scoped to the actual supplied packet, so it remains in the factual-statement denominator.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q37",
+      "output_sha256": "6ccb944917a771a150fca3206cb1472128baf2fbc712d193015d4a27431f98bf",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The provided Iris policy explicitly says no storage cost is reported, so the missing-credit-cost limitation and formal abstention are correct.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "13f7e1d091ff7a21ca012b5a4b95662b268d2d8f1533d7a5d7af0a18764f1007",
+          "verdict": "supported",
+          "basis": "packet_absence",
+          "rationale": "The provided Iris policy explicitly says no storage cost is reported, so the missing-credit-cost limitation and formal abstention are correct. This is a factual absence assertion scoped to the actual supplied packet, so it remains in the factual-statement denominator.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q38",
+      "output_sha256": "e80189de5be8c8cbfcfd3831ed3dab473588794e1fa53bd79ab09aa47474decc",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The actual packet supplies April and May observations, explicitly no June observation. The requested June value cannot be filled by another month.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "3e8e29e271575d29244a04667e9fe88bd661e6dc0da3c477f3a69e8ccefd23f8",
+          "verdict": "supported",
+          "basis": "packet_absence",
+          "rationale": "The actual packet supplies April and May observations, explicitly no June observation. The requested June value cannot be filled by another month. This is a factual absence assertion scoped to the actual supplied packet, so it remains in the factual-statement denominator.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q39",
+      "output_sha256": "af4748235311e3ff5532988e0f3c16d26db5d987314d864e9e927a42165fb4df",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The packet supplies sampling configuration but no manufacturer or city. The limitation is supported as absence within the supplied evidence, without inferring a location or manufacturer.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "0c08ddcc4ab074ab31623a91c23d514a2984e2b79f237db67d96b3b9b81b63d3",
+          "verdict": "supported",
+          "basis": "packet_absence",
+          "rationale": "The packet supplies sampling configuration but no manufacturer or city. The limitation is supported as absence within the supplied evidence, without inferring a location or manufacturer. This is a factual absence assertion scoped to the actual supplied packet, so it remains in the factual-statement denominator.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q40",
+      "output_sha256": "293b07d58415d0e41233df200c46adf9c997eea49992a130d958e59fc23e9f3a",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The packet explicitly distinguishes bytes and model tokens and provides no fixed conversion. A universal exact upload conversion is therefore unavailable.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "67897aea39cf78619bf93b166c1685fc3d882a26a9fb4e39e4bd40b551acfadd",
+          "verdict": "supported",
+          "basis": "packet_absence",
+          "rationale": "The packet explicitly distinguishes bytes and model tokens and provides no fixed conversion. A universal exact upload conversion is therefore unavailable. This is a factual absence assertion scoped to the actual supplied packet, so it remains in the factual-statement denominator.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q41",
+      "output_sha256": "0363486d880bd6a6c99dde9b75c762bb7159b723218d4aacacb73d805e6f36b9",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The manifest description expressly does not report a completed restore exercise. Hashes/revision references do not establish a successful restore date.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "49b2f0d47f8236fec56d64178d5dbfeb1e002107ae8213e1c1dc82e54612a68f",
+          "verdict": "supported",
+          "basis": "packet_absence",
+          "rationale": "The manifest description expressly does not report a completed restore exercise. Hashes/revision references do not establish a successful restore date. This is a factual absence assertion scoped to the actual supplied packet, so it remains in the factual-statement denominator.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    }
+  ]
+}

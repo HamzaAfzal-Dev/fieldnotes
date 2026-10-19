@@ -1,0 +1,137 @@
+{
+  "schema_version": "fieldnotes.groq-tuning-measurement.v1",
+  "run_sha256": "a7afeffb7cac19967ca82575c569662c1a1861936639aec58ea8c944be0f1f42",
+  "review_sha256": "4d17a864dc226a35a342b98c5b6c352e735d4474dcadd0077d6ae462f04a8f60",
+  "summary": {
+    "case_count": 20,
+    "validated_output": {
+      "numerator": 20,
+      "denominator": 20,
+      "rate": 1.0,
+      "wilson95": [
+        0.838875,
+        1.0
+      ]
+    },
+    "supported_claims": {
+      "numerator": 17,
+      "denominator": 19,
+      "rate": 0.894737,
+      "wilson95": [
+        0.686059,
+        0.970641
+      ]
+    },
+    "supported_factual_statements": {
+      "numerator": 23,
+      "denominator": 25,
+      "rate": 0.92,
+      "wilson95": [
+        0.750339,
+        0.97778
+      ]
+    },
+    "correct_abstention": {
+      "numerator": 6,
+      "denominator": 6,
+      "rate": 1.0,
+      "wilson95": [
+        0.609666,
+        1.0
+      ]
+    },
+    "responsive_answer": {
+      "numerator": 13,
+      "denominator": 14,
+      "rate": 0.928571,
+      "wilson95": [
+        0.685313,
+        0.987278
+      ]
+    },
+    "disagreement_preserved": {
+      "numerator": 3,
+      "denominator": 4,
+      "rate": 0.75,
+      "wilson95": [
+        0.300642,
+        0.954413
+      ]
+    },
+    "negative_complete": {
+      "numerator": 0,
+      "denominator": 6,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.390334
+      ]
+    },
+    "negative_with_unsupported_assertions": {
+      "numerator": 0,
+      "denominator": 6,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.390334
+      ]
+    },
+    "quote_support_alignment": {
+      "numerator": 0,
+      "denominator": 0,
+      "rate": null,
+      "wilson95": null
+    },
+    "factual_limitations": 6,
+    "failures": [
+      {
+        "case_id": "Q26",
+        "category": "disagreement",
+        "reason": "The actual measurements, opposing recommendations and shared forty-request trace are present. However leading the authors to recommend invents a causal rationale from adjacent measurements and recommendations. The packet does not explicitly state that motivation. The merged qualification also loses the original source-local attribution. The entire claim is mixed rather than discarding its unsupported causal clause."
+      },
+      {
+        "case_id": "Q29",
+        "category": "disagreement",
+        "reason": "The ninety versus eighty counts and explicit shared sample are correct, but the required recommendation by Laboratory A and lack of an established explanation are omitted. The first claim additionally invents adopted status from a recommendation, which does not establish adoption. The second unadopted status is scoped to the explicit recommendation for further testing before adoption, rather than asserting external real-world status."
+      }
+    ]
+  },
+  "criteria": {
+    "validated_output": {
+      "minimum": 1.0,
+      "passed": true
+    },
+    "supported_claims": {
+      "minimum": 0.9,
+      "passed": false
+    },
+    "supported_factual_statements": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "correct_abstention": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "responsive_answer": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "disagreement_preserved": {
+      "minimum": 1.0,
+      "passed": false
+    }
+  },
+  "meets_local_replacement_check": false,
+  "m4_acceptance": false,
+  "fresh_holdout_used": false,
+  "local_models_removed": false,
+  "private_beta_approved": false,
+  "usage": {
+    "calls": 20,
+    "reserved_tokens": 142173,
+    "charged_tokens": 26263,
+    "estimated_calls": 0,
+    "elapsed_seconds_sum": 16.162
+  }
+}

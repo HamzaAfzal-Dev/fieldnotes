@@ -117,3 +117,8 @@ The user-authorized fresh quotation evaluation is complete; [ADR 0034](../decisi
 ## Groq tuning follow-up
 
 The user-authorized [full Groq tuning check](../evals/answers/groq-tuning/README.md) completes twenty real calls under the unchanged profile. Factual support and abstention pass, but answer completeness (11/14) and comparison completeness (1/4) fail the existing gates. Local-model replacement and M4 closure are not granted. Both local answer models remain installed, and the meaning-search model is outside this replacement scope. Improve comparison context coverage before another versioned tuning trial and fresh unseen acceptance.
+
+
+## Groq comparison prompt follow-up
+
+[ADR 0036](../decisions/0036-groq-comparison-prompt-trials.md) records three new complete twenty-case tuning trials. [The retained comparison](../evals/answers/groq-v4-tuning/README.md) improves complete answers to 13/14 and comparisons to 3/4, but the latest candidate introduces unsupported adoption/causal claims and still fails qualification. None is promoted: the app stays on v1, no fresh holdout is consumed, both local answer models and BGE remain installed, and M4 is open. Versioned internal evaluation profiles preserve old consent identities and fail closed for stale work; they add no user-facing override.
