@@ -1,0 +1,9 @@
+# 0034: Fresh quotation-mode holdout
+
+Accepted evaluation protocol and retained failure on 2026-10-19.
+
+The user authorized proceeding with Qwen3.5 4B for quotation-based answers and completing a fresh unseen evaluation before M4 closure. Freeze fifty new synthetic cases and their adjudication/thresholds before inference, keep the deployed quotation profile unchanged, and run each case once. Review all actual selected quotations, question relevance, facets, comparisons and abstention separately from structural validity. This is authoring-agent review and fixed evidence, not independent human, representative retrieval or hosted approval.
+
+Commit `79ffaa6` froze the corpus, annotations, lock and runner before calls. The existing profile completed all fifty calls. Exact quotation fidelity was 44/44 and comparisons 10/10, but responsive coverage was 31/35 and correct abstention 13/15, below the unchanged 90% requirements. Source fidelity cannot certify selection relevance. One failed question has photographic-scope ambiguity; excluding it diagnostically raises coverage to 31/34, but abstention still fails. Eight scenario annotations mix note fixtures into `selected_sources`; no retrieval request was executed, and no runtime scope claim is made. Frozen labels/fixtures remain unchanged with those defects disclosed.
+
+Retain the full [holdout report](../evals/answers/qwen35-quotation-holdout-v1/README.md) and all inputs/outputs, review/measurement hashes, usage and protocol. Mark this set consumed. Ordinary CI checks retained integrity without inference; the explicit quality gate exits nonzero. Keep M4 open and 4B labeled experimental. No model deletion, 8B qualification, freeform-synthesis acceptance, quota change or deployment expansion follows. Further work is selection/abstention remediation on seen cases, then another corrected and frozen unseen acceptance set.

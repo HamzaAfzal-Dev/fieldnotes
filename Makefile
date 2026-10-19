@@ -190,3 +190,11 @@ generation-models-setup:
 	uv run --inexact --project services/api python -m fieldnotes.providers.answer_models setup
 generation-models-serve:
 	uv run --inexact --project services/api python -m fieldnotes.providers.answer_models serve
+
+# Frozen quotation holdout: integrity is CI-safe; the separate quality gate may fail.
+.PHONY: eval-quotation-holdout-check eval-quotation-holdout-gate
+eval-quotation-holdout-check:
+	uv run --inexact --project services/api python evals/answers/qwen35-quotation-holdout-v1/score.py
+
+eval-quotation-holdout-gate:
+	uv run --inexact --project services/api python evals/answers/qwen35-quotation-holdout-v1/score.py --gate

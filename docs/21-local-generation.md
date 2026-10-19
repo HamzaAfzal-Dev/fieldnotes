@@ -136,3 +136,7 @@ Ordinary `make check` verifies retained candidate reports without downloads or i
 ## Follow-up replacement diagnostic
 
 The user requested checking full 8B replacement. [Four new synthetic cases in both 4B modes](../evals/answers/model-qwen35-replacement/README.md) preserved comparisons and revision scope. Both modes abstained on missing cost; draft mode additionally strengthened “not a price” into “not a price factor,” an unnecessary wording overreach. The existing full draft benchmark still fails comparison coverage. Complete draft-role replacement is not qualified; the current quotation default and both installed models are unchanged. This is not evidence that 8B is superior or qualified.
+
+## Fresh unseen quotation evaluation
+
+The [new fifty-case holdout](../evals/answers/qwen35-quotation-holdout-v1/README.md) is complete under the unchanged 4B quotation profile. It preserves all ten comparisons and 44 exact quotations, but answer coverage (31/35) and correct abstention (13/15) fail the existing 90% requirements. One question ambiguity and scenario metadata defects are documented; even the ambiguity sensitivity leaves abstention below threshold. The set is now consumed. 4B remains experimental, M4 remains open, and 8B is retained without a quality claim. Remediation should address over-abstention on explicit qualifications and false complete results on insufficient/untrusted evidence before another fresh acceptance run.

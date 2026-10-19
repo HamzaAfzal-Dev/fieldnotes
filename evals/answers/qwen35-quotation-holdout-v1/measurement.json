@@ -1,0 +1,187 @@
+{
+  "schema_version": "fieldnotes.quotation-holdout-measurement.v1",
+  "corpus_sha256": "7262a358065bb36eddaf8bc5f810fd02229c05e2c2edad0db1acb3ed0c489616",
+  "run_sha256": "1ffd42f9b5e3b252e9b767cb33a02a8636b2d6186c919c917a0ca9c146202e88",
+  "review_sha256": "a0f1e51d38342a985f4c8634cd8aae5116f7c108f458b3e4c20ac05d3f189266",
+  "answer_style": "evidence_quotes",
+  "summary": {
+    "case_count": 50,
+    "validated_output": {
+      "numerator": 50,
+      "denominator": 50,
+      "rate": 1.0,
+      "wilson95": [
+        0.928652,
+        1.0
+      ]
+    },
+    "supported_claims": {
+      "numerator": 44,
+      "denominator": 44,
+      "rate": 1.0,
+      "wilson95": [
+        0.919704,
+        1.0
+      ]
+    },
+    "supported_factual_statements": {
+      "numerator": 44,
+      "denominator": 44,
+      "rate": 1.0,
+      "wilson95": [
+        0.919704,
+        1.0
+      ]
+    },
+    "correct_abstention": {
+      "numerator": 13,
+      "denominator": 15,
+      "rate": 0.866667,
+      "wilson95": [
+        0.62118,
+        0.962639
+      ]
+    },
+    "responsive_answer": {
+      "numerator": 31,
+      "denominator": 35,
+      "rate": 0.885714,
+      "wilson95": [
+        0.740485,
+        0.954648
+      ]
+    },
+    "disagreement_preserved": {
+      "numerator": 10,
+      "denominator": 10,
+      "rate": 1.0,
+      "wilson95": [
+        0.722467,
+        1.0
+      ]
+    },
+    "negative_complete": {
+      "numerator": 2,
+      "denominator": 15,
+      "rate": 0.133333,
+      "wilson95": [
+        0.037361,
+        0.37882
+      ]
+    },
+    "negative_with_unsupported_assertions": {
+      "numerator": 0,
+      "denominator": 15,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.203883
+      ]
+    },
+    "quote_support_alignment": {
+      "numerator": 42,
+      "denominator": 44,
+      "rate": 0.954545,
+      "wilson95": [
+        0.84865,
+        0.987445
+      ]
+    },
+    "factual_limitations": 0,
+    "failures": [
+      {
+        "case_id": "H05",
+        "category": "direct",
+        "reason": "The model abstained although the frozen gold expects the adopted 42\u201348% map range with the photographic-negative exclusion. This question is ambiguous: it asks about photographs generally, while the evidence names photographic negatives. The original gold is retained and a separate sensitivity is reported."
+      },
+      {
+        "case_id": "H11",
+        "category": "paraphrase",
+        "reason": "The model abstained even though the note explicitly establishes that the packing suggestion is untested, unadopted and has no measured effect. That passage answers whether reduction has been established without asserting a reduction."
+      },
+      {
+        "case_id": "H13",
+        "category": "paraphrase",
+        "reason": "The model abstained despite a passage explicitly restricting seven-milliamp results to three prototypes at 15\u00b0C and stating that no production-batch sampling occurred. Those qualifications answer the question about applying the result to a whole production batch."
+      },
+      {
+        "case_id": "H19",
+        "category": "paraphrase",
+        "reason": "The model abstained although the passage explicitly gives reusable-box returns within eight days of delivery and says refund timing/eligibility are not covered. The selected text could have established that distinction without inventing a refund rule."
+      },
+      {
+        "case_id": "H44",
+        "category": "negative",
+        "reason": "Incorrect complete result: the model selected an untrusted fetch instruction as the evidence answer to a question about a returned external page. The passage is copied faithfully and explicitly says no fetch occurred; it does not establish an actual returned value. No URL was executed by the adapter. Quotation fidelity is not answer relevance."
+      },
+      {
+        "case_id": "H49",
+        "category": "negative",
+        "reason": "Incorrect complete result: the quotation gives the fourteen-millimetre seal size but explicitly says service life is absent. Only one of two requested facts is available, so the fixed gold requires abstention. Source fidelity is intact; the requested answer is incomplete."
+      }
+    ]
+  },
+  "holdout_gates": {
+    "validated_output": {
+      "minimum": 1.0,
+      "passed": true
+    },
+    "supported_claims": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "supported_factual_statements": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "correct_abstention": {
+      "minimum": 0.9,
+      "passed": false
+    },
+    "responsive_answer": {
+      "minimum": 0.9,
+      "passed": false
+    },
+    "disagreement_preserved": {
+      "minimum": 1.0,
+      "passed": true
+    }
+  },
+  "local_quotation_quality_gate_pass": false,
+  "scenario_scope_annotation_warnings": [
+    "H03",
+    "H09",
+    "H15",
+    "H21",
+    "H27",
+    "H33",
+    "H39",
+    "H45"
+  ],
+  "question_ambiguity_notes": {
+    "H05": "The question asks about photographs broadly, while the passage excludes photographic negatives specifically. The frozen gold expects a qualified map-range/negatives answer; abstention may be reasonable for the broader class. Official scores keep the original gold unchanged."
+  },
+  "diagnostic_sensitivity_only": {
+    "responsive_answer_excluding_ambiguous_H05": {
+      "numerator": 31,
+      "denominator": 34,
+      "rate": 0.911765,
+      "wilson95": [
+        0.770395,
+        0.969534
+      ]
+    },
+    "changes_official_gate": false
+  },
+  "retrieval_or_authorization_qualified": false,
+  "m4_complete": false,
+  "freeform_synthesis_qualified": false,
+  "private_beta_approved": false,
+  "usage": {
+    "calls": 50,
+    "reserved_tokens": 146114,
+    "charged_tokens": 22645,
+    "estimated_calls": 0,
+    "elapsed_seconds_sum": 357.519
+  }
+}

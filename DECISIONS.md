@@ -163,3 +163,7 @@ The user requested removing 8B only if Qwen3.5 4B works well enough for Fieldnot
 ## Qwen3.5 quotation answers
 
 [ADR 0033](decisions/0033-qwen35-evidence-quotation-answers.md) narrows 4B to selecting immutable passages copied verbatim by the server, with explicit quotation-mode consent and labeling. The twenty-case tuning trial preserves all four comparisons and six correct abstentions. This improves source fidelity without qualifying freeform synthesis or M4 acceptance; 8B remains installed in draft mode.
+
+## Fresh quotation holdout
+
+[ADR 0034](decisions/0034-fresh-quotation-holdout.md) records the user-authorized fifty-case unseen quotation evaluation, frozen before inference. Exact quotations and all ten comparisons pass, but answer coverage (31/35) and correct abstention (13/15) fail the unchanged 90% gates. A question ambiguity and scenario-metadata defects are disclosed without editing the frozen set. The holdout is consumed, M4 remains open, and both installed models are unchanged.
