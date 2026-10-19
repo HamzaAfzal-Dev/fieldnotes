@@ -1,0 +1,13 @@
+{
+  "runtime_version": "0.40.4",
+  "models": {
+    "qwen3.5:4b": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+    "qwen3:8b": "500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41"
+  },
+  "qwen35_default_listing_digest": "7f3251fa6878a78a606bcb3c074283306e5ad2ea411a7774a9dd98a4bc7f2d13",
+  "previous_qwen3_8b_retained": true,
+  "models_removed": [],
+  "selected_runner": "llamacpp",
+  "selected_context": 8192,
+  "machine_ram_gib": 8
+}

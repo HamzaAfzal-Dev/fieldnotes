@@ -44,18 +44,22 @@ def generate(
     )
     if time.monotonic() >= end:
         raise GenerationUnavailable("Local inference deadline expired")
+    selected = bool(config.answer_models) and not candidate
     child = subprocess.Popen(
         [
             sys.executable,
             "-m",
             "fieldnotes.providers.candidate_answers"
             if candidate
+            else "fieldnotes.providers.answer_models"
+            if selected
             else "fieldnotes.providers.ollama_answers",
             "infer",
             "--max-output",
             str(config.answer_max_output_tokens),
         ]
-        + (["--json-output"] if candidate_json_output else []),
+        + (["--json-output"] if candidate_json_output else [])
+        + (["--model", config.answer_model] if selected else []),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,

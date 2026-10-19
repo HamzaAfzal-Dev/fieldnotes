@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     embedding_backend: Literal["off", "local", "fake"] = "off"
     embedding_root: Path = Path(__file__).resolve().parents[3] / ".data" / "embedding-model"
     answer_backend: Literal["off", "fake", "ollama"] = "off"
+    answer_model: Literal["qwen3:1.7b", "qwen3:8b", "qwen3.5:4b"] = "qwen3:1.7b"
+    answer_models: str = ""
     answer_daily_tokens: int = 20_000
     answer_max_output_tokens: int = 768
     answer_timeout_seconds: int = 60
@@ -53,11 +55,22 @@ class Settings(BaseSettings):
         if not (
             8192 <= self.answer_daily_tokens <= 1_000_000
             and 128 <= self.answer_max_output_tokens <= 1500
-            and 5 <= self.answer_timeout_seconds <= 90
+            and 5 <= self.answer_timeout_seconds <= 3600
         ):
             raise ValueError("Invalid local generation limits")
         if self.answer_backend in {"fake", "ollama"} and self.environment == "production":
             raise ValueError("Experimental answer providers are local/test only")
+        if self.answer_models:
+            allowed = self.answer_models.split(",")
+            if (
+                len(set(allowed)) != len(allowed)
+                or not set(allowed) <= {"qwen3:8b", "qwen3.5:4b"}
+                or self.answer_model not in allowed
+                or self.answer_backend != "ollama"
+            ):
+                raise ValueError("Invalid local answer model selection")
+        elif self.answer_model != "qwen3:1.7b":
+            raise ValueError("Selected model must be explicitly allowlisted")
         origin = urlparse(self.origin)
         if (
             not origin.hostname

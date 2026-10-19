@@ -9,6 +9,7 @@ export default defineConfig({
     ...devices['Desktop Chrome'],
     baseURL: 'http://localhost:5183',
     trace: 'off',
+    actionTimeout: 10_000,
     screenshot: 'off',
     video: 'off',
   },

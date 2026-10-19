@@ -18,6 +18,16 @@
   let history = $state<ReturnType<typeof answerHistorySchema.parse> | null>(
     null,
   );
+  let selectedProvider = $state('');
+  const selectedModel = $derived(
+    history?.model_choices.find(
+      (choice) => choice.provider_id === selectedProvider,
+    ),
+  );
+  function changeModel() {
+    consent = false;
+    recoveryConsent = false;
+  }
   let current = $state<AnswerRun | null>(null);
   let query = $state('');
   let question = $state('');
@@ -145,6 +155,18 @@
         consent = false;
         recoveryConsent = false;
       }
+      if (
+        !data.model_choices.some(
+          (choice) => choice.provider_id === selectedProvider,
+        )
+      ) {
+        const fallback = data.provider_id ?? '';
+        if (selectedProvider !== fallback) {
+          selectedProvider = fallback;
+          consent = false;
+          recoveryConsent = false;
+        }
+      }
       history = data;
       if (openLatest && data.items.length) await open(data.items[0].id);
     } catch (e) {
@@ -258,7 +280,7 @@
               }),
           consent,
           allow_repair: allowRepair,
-          provider_id: history?.provider_id,
+          provider_id: selectedProvider || history?.provider_id,
         }),
       };
     }
@@ -306,7 +328,7 @@
         body: JSON.stringify({
           consent: recoveryConsent,
           allow_repair: recoveryRepair,
-          provider_id: history?.provider_id,
+          provider_id: selectedProvider || history?.provider_id,
         }),
       };
     recovering = true;
@@ -395,13 +417,37 @@
       </p>
     </div>
   </div>
+  {#if history?.model_choices.length}
+    <div class="model-choice">
+      <label for="answer-model">Answer model</label>
+      <select
+        id="answer-model"
+        bind:value={selectedProvider}
+        onchange={changeModel}
+        disabled={locked || submitting || recovering}
+        aria-describedby="model-notice"
+      >
+        {#each history.model_choices as choice}
+          <option value={choice.provider_id}>{choice.model_name}</option>
+        {/each}
+      </select>
+      <p id="model-notice" class="muted">
+        Experimental local models. Quality acceptance is pending. Generation may
+        take several minutes; you can cancel or leave and reopen the saved run.
+        The stalled-run guard is {Math.round(
+          (selectedModel?.timeout_seconds ?? 3600) / 60,
+        )} minutes. Changing models requires fresh consent. Existing runs keep their
+        original model.
+      </p>
+    </div>
+  {/if}
   {#if history?.backend === 'ollama'}
     <div class="notice">
       <strong>Local AI · experimental</strong>
       <p>
-        {history.model_name} runs on this machine. Your question and selected passages
-        stay here. It produces a draft, which may contain mistakes. Review each claim
-        against its cited evidence.
+        {selectedModel?.model_name ?? history.model_name} runs on this machine. Your
+        question and selected passages stay here. It produces a draft, which may contain
+        mistakes. Review each claim against its cited evidence.
       </p>
     </div>
   {:else if history?.backend === 'fake'}
@@ -601,7 +647,7 @@
           disabled={locked}
         /><span
           >I choose to {history?.backend === 'ollama'
-            ? 'generate a local AI draft from this question and selected evidence'
+            ? `generate a local AI draft with ${selectedModel?.model_name ?? history.model_name} from this question and selected evidence`
             : 'run the local deterministic test with this question and evidence'}.</span
         ></label
       >
@@ -663,8 +709,9 @@
           </p>
         </div>{/if}
       {#if active}<p>
-          The run is saved and {current.status}. Keep the worker running to
-          process it.
+          The run is saved and {current.status}{current.model_name
+            ? ` with ${current.model_name}`
+            : ''}. Keep the worker running to process it.
         </p>
         <button class="secondary" onclick={cancel} disabled={cancelling}
           >{cancelling ? 'Cancelling…' : 'Cancel run'}</button
@@ -724,7 +771,7 @@
             />
             <span
               >I choose a new {history?.backend === 'ollama'
-                ? 'local AI'
+                ? `local AI (${selectedModel?.model_name ?? history.model_name})`
                 : 'deterministic test'} run from this question and pinned evidence.</span
             ></label
           >

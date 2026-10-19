@@ -62,7 +62,7 @@ For the built local deployment, open **http://localhost:5183/library**. On an ex
 
 ### Optional local answer workflow
 
-On this machine the older answer models have been removed at the user’s request, and an extended [8B runtime trial](evals/answers/model-8b-tuning/README.md) returned one supported answer in about eleven minutes using a lower-memory cache and JSON output. Broader quality and application integration remain open. The built deployment currently uses its labeled deterministic answer test provider; meaning search and saved content remain available. See [the current machine configuration](docs/21-local-generation.md#current-machine-configuration).
+The built local deployment supports an **Answer model** selector for pinned Qwen3.5 4B and retained Qwen3 8B. Both remain experimental, with model-specific consent, durable saved-run identities, cancellation and a one-hour stalled-run guard. Keep `make generation-models-serve` running, then start `make local-deploy`; see [setup and current machine configuration](docs/21-local-generation.md#current-machine-configuration). Full claim-support quality acceptance remains open.
 
 The optional historical application adapter uses the pinned local Qwen model after explicit `make generation-setup`, with `make generation-serve` kept running in another terminal. Restart the API/worker after migration/setup. The model generates experimental drafts from manually selected or automatically retrieved pinned passages; no content goes to a paid/external provider. Citation/quote checks do not establish claim support. See [local generation setup, limits and privacy](docs/21-local-generation.md).
 

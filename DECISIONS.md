@@ -151,3 +151,7 @@ The user requested Codex perform the quality review and use this machine for dep
 ## Generation latency preference
 
 The user accepts slow local generation and prioritizes completed, supported answers. [ADR 0031](decisions/0031-quality-before-generation-latency.md) removes the one-minute acceptance assumption for the isolated candidate experiment, records actual elapsed time, and allows an explicit longer stalled-request guard. Cancellation, budgets and evidence-quality requirements remain. The unqualified candidate is still unavailable through the application API.
+
+## User-selectable local models
+
+[ADR 0032](decisions/0032-selectable-local-answer-models.md) implements the user-requested Qwen3.5 4B trial alongside retained Qwen3 8B. Installed, pinned profiles are selectable with model-specific consent and durable run identities. The built local deployment uses a one-hour stalled-run guard and matching leases. Both choices remain experimental; semantic-support and fresh-holdout acceptance remain open.

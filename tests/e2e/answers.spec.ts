@@ -469,3 +469,99 @@ test('explicit recovery keeps its key after a lost response and cannot chain ano
   });
   work();
 });
+
+test('model choices name consent and clear it on every switch', async ({
+  page,
+}, testInfo) => {
+  const choices = [
+    {
+      provider_id: 'synthetic-choice-4b',
+      model_name: 'qwen3.5:4b',
+      timeout_seconds: 3600,
+    },
+    {
+      provider_id: 'synthetic-choice-8b',
+      model_name: 'qwen3:8b',
+      timeout_seconds: 3600,
+    },
+  ];
+  await page.route(
+    '**/api/v1/workspaces/local-workspace/answers',
+    async (route) => {
+      if (route.request().method() === 'GET') {
+        const response = await route.fetch();
+        const body = await response.json();
+        await route.fulfill({
+          response,
+          json: {
+            ...body,
+            backend: 'ollama',
+            provider_id: choices[0].provider_id,
+            model_name: choices[0].model_name,
+            model_choices: choices,
+          },
+        });
+      } else {
+        expect(route.request().postDataJSON().provider_id).toBe(
+          choices[1].provider_id,
+        );
+        await route.fulfill({
+          status: 409,
+          json: { error: { code: 'answer_provider_changed' } },
+        });
+      }
+    },
+  );
+  await page.goto('/answers');
+  await page.getByRole('button', { name: 'Open local workspace' }).click();
+  const selector = page.getByRole('combobox', {
+    name: 'Answer model',
+    exact: true,
+  });
+  await expect(selector).toHaveValue(choices[0].provider_id);
+  await page.getByLabel('Look for evidence in').selectOption('workspace');
+  await page
+    .getByLabel('Your question', { exact: true })
+    .fill('What does the synthetic policy say?');
+  const consent = page.getByLabel('I choose to generate a local AI draft');
+  await consent.check();
+  await selector.selectOption(choices[1].provider_id);
+  await expect(consent).not.toBeChecked();
+  await expect(consent).toHaveAccessibleName(/qwen3:8b/);
+  await expect(
+    page.getByRole('button', { name: 'Generate draft', exact: true }),
+  ).toBeDisabled();
+  await consent.check();
+  await expect(
+    page.getByRole('button', { name: 'Generate draft', exact: true }),
+  ).toBeEnabled();
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  await page.screenshot({
+    path: testInfo.outputPath('model-choices-desktop.png'),
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(selector).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath('model-choices-mobile.png'),
+    fullPage: true,
+  });
+  await page
+    .getByRole('button', { name: 'Generate draft', exact: true })
+    .click();
+  await expect(page.getByRole('alert')).toContainText(
+    'answer provider changed',
+  );
+  await page.unrouteAll({ behavior: 'wait' });
+});

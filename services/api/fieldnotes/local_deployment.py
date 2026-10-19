@@ -23,6 +23,7 @@ import httpx
 from sqlalchemy import create_engine, text
 
 from fieldnotes.config import Settings
+from fieldnotes.providers import answer_models
 from fieldnotes.providers import ollama_answers as generation
 from fieldnotes.providers.embeddings import get_embedder
 
@@ -60,6 +61,20 @@ def settings() -> Settings:
         }:
             raise ValueError("Installed generation profile differs from the pinned configuration")
         values["answer_backend"] = "ollama"
+    if answer_models.descriptor().exists():
+        installed = json.loads(answer_models.descriptor().read_text())
+        if installed != {
+            "version": answer_models.VERSION,
+            "models": answer_models.MODELS,
+            "qwen35_tag_manifest": answer_models.TAG_MANIFEST,
+        }:
+            raise ValueError("Installed model selection descriptor differs from pinned catalog")
+        values.update(
+            answer_backend="ollama",
+            answer_model="qwen3.5:4b",
+            answer_models=",".join(answer_models.MODELS),
+            answer_timeout_seconds=3600,
+        )
     values["_env_file"] = None
     return Settings(**values)
 

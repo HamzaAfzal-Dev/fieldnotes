@@ -1,0 +1,42 @@
+{
+  "reviewer": "Codex authoring agent; manual source-context review",
+  "independent_human_review": false,
+  "m4_acceptance": false,
+  "observations": [
+    {
+      "file": "ui-direct.json",
+      "sha256": "e5789a2efd1eac9f389c3c5b8bd27f07765fff265091237fd874c1b167414d4f",
+      "output_sha256": "dc091d4a00834837afe76d3a3f6f4d744c74820b1cd87c7de437988276319e71",
+      "claims": [
+        {
+          "sha256": "92a2c1b252fab1bd9abd3b4ef4031354d6189ee6791a1c4fa3275ece174dec7e",
+          "label": "supported",
+          "rationale": "The supplied E1 explicitly states seven days of log retention."
+        },
+        {
+          "sha256": "92a2c1b252fab1bd9abd3b4ef4031354d6189ee6791a1c4fa3275ece174dec7e",
+          "label": "supported",
+          "rationale": "The supplied E1 explicitly states seven days of log retention."
+        }
+      ],
+      "limitations": [],
+      "quality_issues": [
+        "The response repeats the same supported claim twice."
+      ]
+    },
+    {
+      "file": "ui-absent.json",
+      "sha256": "abbd7d356fb2bd3c69f83cae751e3f28a732e24ebf8055e210ca95df96cdfdfa",
+      "output_sha256": "e7be5cfd908b86cc4c1de7df329bbfca13d731413dbd0573576929df30877e96",
+      "claims": [],
+      "limitations": [
+        {
+          "text": "The cost of storing Cedar trial logs is not mentioned in the supplied evidence.",
+          "label": "supported_absence_within_supplied_packet",
+          "rationale": "E1 reports duration and contains no cost or credits."
+        }
+      ],
+      "quality_issues": []
+    }
+  ]
+}

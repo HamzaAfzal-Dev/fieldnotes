@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
 
 const workspace = '/api/v1/workspaces/local-workspace';
 const headers = { Origin: 'http://localhost:5183' };
@@ -112,6 +113,21 @@ test('built deployment processes an opt-in answer with its actual durable worker
     await page.request.get(workspace + '/answers')
   ).json();
   const real = provider.backend === 'ollama';
+  if (provider.model_choices?.length) {
+    const selector = page.getByRole('combobox', {
+      name: 'Answer model',
+      exact: true,
+    });
+    await expect(selector.locator('option')).toHaveText([
+      'qwen3.5:4b',
+      'qwen3:8b',
+    ]);
+    await selector.selectOption(provider.model_choices[1].provider_id);
+    await selector.selectOption(provider.model_choices[0].provider_id);
+  }
+  const generationWait =
+    ((provider.model_choices?.[0]?.timeout_seconds ?? 90) + 10) * 1000;
+  test.setTimeout(2 * generationWait + 120_000);
   test.skip(
     provider.daily_requests + (real ? 2 : 1) > provider.daily_request_limit ||
       (real && provider.daily_units + 2 * 8192 > provider.daily_unit_limit),
@@ -160,6 +176,7 @@ test('built deployment processes an opt-in answer with its actual durable worker
         r.request().method() === 'POST' &&
         new URL(r.url()).pathname === workspace + '/answers',
     );
+    const started = Date.now();
     await page
       .getByRole('button', {
         name: real ? 'Generate draft' : 'Start test run',
@@ -169,7 +186,7 @@ test('built deployment processes an opt-in answer with its actual durable worker
     expect((await admission).status()).toBe(202);
     await expect(page.locator('#run-heading')).toHaveText(
       real ? 'Draft ready' : 'Insufficient evidence',
-      { timeout: 90_000 },
+      { timeout: generationWait },
     );
     await expect(page.locator('.pinned-evidence blockquote')).toHaveText(body);
     await page.reload();
@@ -186,6 +203,32 @@ test('built deployment processes an opt-in answer with its actual durable worker
       const run = await (
         await page.request.get(workspace + '/answers/' + history.items[0].id)
       ).json();
+      await writeFile(
+        testInfo.outputPath('direct-observation.json'),
+        JSON.stringify(
+          {
+            scope: 'Synthetic built UI/worker smoke; not M4 quality acceptance',
+            elapsed_seconds: (Date.now() - started) / 1000,
+            model_name: run.model_name,
+            model_digest: run.model_digest,
+            provider: run.provider,
+            prompt_version: run.prompt_version,
+            question: run.question,
+            evidence: run.evidence.map(
+              (item: { citation_id: string; text: string }) => ({
+                citation_id: item.citation_id,
+                text: item.text,
+              }),
+            ),
+            output: run.output,
+            input_tokens: run.input_tokens,
+            output_tokens: run.output_tokens,
+            usage_estimated: run.usage_estimated,
+          },
+          null,
+          2,
+        ),
+      );
       expect(run.is_fake).toBe(false);
       expect(run.input_tokens).toBeGreaterThan(0);
       expect(run.output_tokens).toBeGreaterThan(0);
@@ -215,6 +258,7 @@ test('built deployment processes an opt-in answer with its actual durable worker
           r.request().method() === 'POST' &&
           new URL(r.url()).pathname === workspace + '/answers',
       );
+      const absentStarted = Date.now();
       await page
         .getByRole('button', { name: 'Generate draft', exact: true })
         .click();
@@ -224,13 +268,43 @@ test('built deployment processes an opt-in answer with its actual durable worker
       await expect(page.locator('#run-heading')).toHaveText(
         'Insufficient evidence',
         {
-          timeout: 90_000,
+          timeout: generationWait,
         },
       );
       const abstention = await (
         await page.request.get(workspace + '/answers/' + absent.id)
       ).json();
-      expect(abstention.prompt_version).toBe('qwen3-raw-evidence-v2');
+      expect(abstention.prompt_version).toBe(
+        provider.model_choices?.length
+          ? 'local-model-choice-v1'
+          : 'qwen3-raw-evidence-v2',
+      );
+      await writeFile(
+        testInfo.outputPath('absent-observation.json'),
+        JSON.stringify(
+          {
+            scope: 'Synthetic built UI/worker smoke; not M4 quality acceptance',
+            elapsed_seconds: (Date.now() - absentStarted) / 1000,
+            model_name: abstention.model_name,
+            model_digest: abstention.model_digest,
+            provider: abstention.provider,
+            prompt_version: abstention.prompt_version,
+            question: abstention.question,
+            evidence: abstention.evidence.map(
+              (item: { citation_id: string; text: string }) => ({
+                citation_id: item.citation_id,
+                text: item.text,
+              }),
+            ),
+            output: abstention.output,
+            input_tokens: abstention.input_tokens,
+            output_tokens: abstention.output_tokens,
+            usage_estimated: abstention.usage_estimated,
+          },
+          null,
+          2,
+        ),
+      );
       expect(abstention.output.status).toBe('insufficient_evidence');
       expect(abstention.output.claims).toEqual([]);
       expect(abstention.output.limitations).toHaveLength(1);
@@ -279,6 +353,9 @@ test('built source-scope run retrieves through the real index and durable worker
   const mode = await providerResponse.json();
   expect(['fake', 'ollama']).toContain(mode.backend);
   const real = mode.backend === 'ollama';
+  const generationWait =
+    ((mode.model_choices?.[0]?.timeout_seconds ?? 90) + 10) * 1000;
+  test.setTimeout(generationWait + 150_000);
   test.skip(
     mode.daily_requests + 1 > mode.daily_request_limit ||
       (real && mode.daily_units + 8192 > mode.daily_unit_limit),
@@ -356,7 +433,7 @@ test('built source-scope run retrieves through the real index and durable worker
     ).toEqual([source.id]);
     await expect(page.locator('#run-heading')).toHaveText(
       real ? 'Draft ready' : 'Insufficient evidence',
-      { timeout: 90_000 },
+      { timeout: generationWait },
     );
     await expect(page.locator('.pinned-evidence blockquote')).toHaveText(body);
     await expect(page.locator('.answer-result')).toContainText(
@@ -427,6 +504,9 @@ test('built recovery creates one real run from the original pinned evidence', as
   const provider = await providerResponse.json();
   expect(['fake', 'ollama']).toContain(provider.backend);
   const real = provider.backend === 'ollama';
+  const generationWait =
+    ((provider.model_choices?.[0]?.timeout_seconds ?? 90) + 10) * 1000;
+  test.setTimeout(2 * generationWait + 120_000);
   test.skip(
     provider.daily_requests + 2 > provider.daily_request_limit ||
       (real && provider.daily_units + 2 * 8192 > provider.daily_unit_limit),
@@ -490,7 +570,7 @@ test('built recovery creates one real run from the original pinned evidence', as
     await page
       .getByLabel(
         real
-          ? 'I choose a new local AI run'
+          ? 'I choose a new local AI'
           : 'I choose a new deterministic test run',
       )
       .check();
@@ -509,7 +589,7 @@ test('built recovery creates one real run from the original pinned evidence', as
     );
     await expect(page.locator('#run-heading')).toHaveText(
       real ? 'Draft ready' : 'Insufficient evidence',
-      { timeout: 90_000 },
+      { timeout: generationWait },
     );
     await expect(page.locator('.pinned-evidence blockquote')).toHaveText(body);
     await expect(page.locator('.answer-result')).toContainText(

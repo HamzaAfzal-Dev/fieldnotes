@@ -183,3 +183,10 @@ validate-grounding:
 .PHONY: probe-generation-8b
 probe-generation-8b:
 	uv run --inexact --project services/api python evals/answers/model-8b-tuning/runtime_probe.py --cache-type q8_0 --json-output --timeout-seconds 3600 --output .data/evals/answer-8b-runtime-probe.json
+
+# Explicit multi-model installation; retains all existing assets.
+.PHONY: generation-models-setup generation-models-serve
+generation-models-setup:
+	uv run --inexact --project services/api python -m fieldnotes.providers.answer_models setup
+generation-models-serve:
+	uv run --inexact --project services/api python -m fieldnotes.providers.answer_models serve

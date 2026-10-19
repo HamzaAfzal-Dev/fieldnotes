@@ -394,7 +394,7 @@ def test_token_context_and_atomic_budget_do_not_use_test_byte_accounting(
     [
         ("answer_daily_tokens", 1),
         ("answer_max_output_tokens", 1501),
-        ("answer_timeout_seconds", 91),
+        ("answer_timeout_seconds", 3601),
     ],
 )
 def test_generation_configuration_rejects_unbounded_limits(field: str, value: int) -> None:

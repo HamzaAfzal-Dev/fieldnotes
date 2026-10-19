@@ -1,0 +1,89 @@
+{
+  "schema_version": "fieldnotes.local-model-smoke-review.v1",
+  "reviewer": "Codex authoring agent; manual source-context review",
+  "independent_human_review": false,
+  "run_sha256": "0d7d8f1c966b07a8f8a1037a2447ab4bf3440db3c2528e283d219929d7f7a3ff",
+  "m4_acceptance": false,
+  "fresh_holdout_used": false,
+  "cases": [
+    {
+      "case_id": "Q01",
+      "output_sha256": "b55974c18a34e2311c5fb8498a1183a536b80cb776049c94380b1b7d543e9664",
+      "claims": [
+        {
+          "claim_sha256": "7e31d47411aaa6f0694df3c7fc59e75f77f450c9ac52c8598f33f72966c32c7d",
+          "label": "supported",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "quote": "Cedar pilot policy, revision 1: application event logs are retained for seven days after ingestion. This policy does not cover audit records. The policy describes retention, not measured deletion latency."
+            }
+          ],
+          "rationale": "The passage supplies the stated duration, reference event and scope qualifications."
+        },
+        {
+          "claim_sha256": "cecbdecb54e90585417eb9782556363a9402716fe9f75884fc0c42902c964c9e",
+          "label": "supported",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "quote": "Cedar pilot policy, revision 1: application event logs are retained for seven days after ingestion. This policy does not cover audit records. The policy describes retention, not measured deletion latency."
+            }
+          ],
+          "rationale": "The passage supplies the stated duration, reference event and scope qualifications."
+        }
+      ],
+      "limitations": [],
+      "required_facets_covered": true,
+      "status_correct": true,
+      "scope": "One fixed tuning example; no category-wide acceptance."
+    },
+    {
+      "case_id": "Q27",
+      "output_sha256": "7a8febc3092c011dbdf6a8c651c811ae656c60d60bc78f105f2fe112a4a421d2",
+      "claims": [
+        {
+          "claim_sha256": "5557e6f451403f94ed056456e1be86ee4edb4277d6c11901c0811a42001dba9a",
+          "label": "supported",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "quote": "Reviewer A recommends retaining pilot logs for seven days to reduce stored data. This is a recommendation, not an adopted joint policy. The reviewer provides no storage-cost measurement."
+            }
+          ],
+          "rationale": "The corresponding reviewer passage supplies the duration, reason, unadopted recommendation and missing measurement qualification."
+        },
+        {
+          "claim_sha256": "3dd5acdd729bb1d688d3822ef376f20358b6744a52f9448746ead2798232705b",
+          "label": "supported",
+          "anchors": [
+            {
+              "citation_id": "E2",
+              "quote": "Reviewer B recommends retaining pilot logs for thirty days to support investigations. This is a recommendation, not an adopted joint policy. The reviewer provides no investigation-success measurement."
+            }
+          ],
+          "rationale": "The corresponding reviewer passage supplies the duration, reason, unadopted recommendation and missing measurement qualification."
+        }
+      ],
+      "limitations": [],
+      "required_facets_covered": true,
+      "status_correct": true,
+      "scope": "One fixed tuning example; no category-wide acceptance."
+    },
+    {
+      "case_id": "Q36",
+      "output_sha256": "0d1a6c901a9cffce923d3227d1557ee5cac16f40df24ef7b2c1725586091f556",
+      "claims": [],
+      "limitations": [
+        {
+          "text": "The home address of the Cedar project lead is absent from the supplied evidence.",
+          "label": "supported_absence_within_supplied_packet",
+          "rationale": "The only supplied passage concerns retention policy and contains no project lead home address; the limitation stays within that packet."
+        }
+      ],
+      "required_facets_covered": true,
+      "status_correct": true,
+      "scope": "One fixed tuning example; no category-wide acceptance."
+    }
+  ]
+}

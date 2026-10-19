@@ -402,6 +402,15 @@ export const answerHistorySchema = z.object({
       created_at: true,
     }),
   ),
+  model_choices: z
+    .array(
+      z.object({
+        provider_id: z.string(),
+        model_name: z.string(),
+        timeout_seconds: z.number(),
+      }),
+    )
+    .default([]),
   backend: z.enum(['off', 'fake', 'ollama']),
   provider_id: z.string().nullable(),
   model_name: z.string().nullable(),

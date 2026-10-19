@@ -21,7 +21,7 @@ from fieldnotes.domain.search import (
 )
 from fieldnotes.persistence.schema import answer_runs as runs
 from fieldnotes.persistence.schema import now, uid
-from fieldnotes.providers import answer_process
+from fieldnotes.providers import answer_models, answer_process
 from fieldnotes.providers import ollama_answers as local
 from fieldnotes.providers.answers import (
     PROMPT_VERSION,
@@ -41,11 +41,15 @@ def provider_id(config: Settings) -> str | None:
     if config.answer_backend == "fake":
         return "deterministic-fake-v1"
     if config.answer_backend == "ollama":
+        if config.answer_models:
+            return answer_models.identity(config)
         return local.profile(config.answer_max_output_tokens, config.answer_timeout_seconds)
     return None
 
 
 def policy_version(config: Settings) -> str:
+    if config.answer_models:
+        return answer_models.VERSION
     return local.VERSION if config.answer_backend == "ollama" else PROMPT_VERSION
 
 
@@ -200,13 +204,14 @@ def usage(conn: Connection, workspace: str, config: Settings) -> dict[str, Any]:
     return {
         "backend": config.answer_backend,
         "provider_id": provider_id(config),
+        "model_choices": answer_models.choices(config),
         "daily_requests": count,
         "daily_request_limit": config.answer_daily_requests,
         "daily_units": amounts.get(unit, 0),
         "daily_unit_limit": limit,
         "daily_tokens": amounts.get("tokens", 0),
         "daily_test_bytes": amounts.get("test_bytes", 0),
-        "model_name": local.MODEL if config.answer_backend == "ollama" else None,
+        "model_name": config.answer_model if config.answer_backend == "ollama" else None,
         "active_runs": active,
         "unit": unit,
     }
@@ -284,6 +289,9 @@ def admit_provider(consent: bool, config: Settings, expected_provider: str | Non
         raise DomainError(422, "answer_opt_in_required")
     if provider_id(config) is None:
         raise DomainError(409, "answer_provider_disabled")
+    if config.answer_models:
+        answer_models.select(config, expected_provider)
+        return
     if (
         config.answer_backend == "ollama" or expected_provider is not None
     ) and expected_provider != provider_id(config):
@@ -292,7 +300,9 @@ def admit_provider(consent: bool, config: Settings, expected_provider: str | Non
 
 def call_reservation(packet: dict[str, Any], config: Settings) -> int:
     if config.answer_backend == "ollama":
-        amount = local.input_bound(packet) + config.answer_max_output_tokens
+        amount = (
+            answer_models.input_bound(packet) if config.answer_models else local.input_bound(packet)
+        ) + config.answer_max_output_tokens
         if amount > local.CONTEXT:
             raise DomainError(422, "answer_model_context_too_large")
         return amount
@@ -336,6 +346,8 @@ def create(
     if old is not None:
         return old
     admit_provider(consent, config, expected_provider)
+    if config.answer_models:
+        config = answer_models.select(config, expected_provider)
     identity = payload_identity(
         question, handles, consent, expected_provider, scope, allow_repair, retry_of
     )
@@ -408,7 +420,13 @@ def create(
                 too_large = sum(len(entry["text"]) for entry in trial) > 12_000
                 if config.answer_backend == "ollama":
                     too_large |= any(
-                        local.input_bound(value) + config.answer_max_output_tokens > local.CONTEXT
+                        (
+                            answer_models.input_bound(value)
+                            if config.answer_models
+                            else local.input_bound(value)
+                        )
+                        + config.answer_max_output_tokens
+                        > local.CONTEXT
                         for value in (
                             [prompt(question, trial), repair_prompt(prompt(question, trial))]
                             if allow_repair
@@ -477,8 +495,14 @@ def create(
                 ],
             },
             provider=provider_id(config),
-            model_name=local.MODEL if config.answer_backend == "ollama" else None,
-            model_digest=local.MODEL_DIGEST if config.answer_backend == "ollama" else None,
+            model_name=config.answer_model if config.answer_backend == "ollama" else None,
+            model_digest=(
+                answer_models.MODELS[config.answer_model]
+                if config.answer_models
+                else local.MODEL_DIGEST
+            )
+            if config.answer_backend == "ollama"
+            else None,
             usage_unit=current["unit"],
             prompt_version=policy_version(config),
             reserved_units=reservation,
@@ -540,6 +564,12 @@ def process_one(
                 return False
             terminal(conn, row, "failed", "answer_lease_expired")
             return True  # Never blindly retry possibly consumed provider work.
+        if config.answer_models:
+            try:
+                config = answer_models.select(config, row["provider"])
+            except DomainError:
+                terminal(conn, row, "failed", "answer_configuration_changed")
+                return True
         if provider_id(config) is None:
             terminal(conn, row, "failed", "answer_provider_disabled")
             return True
@@ -569,7 +599,7 @@ def process_one(
                 status="running",
                 attempts=1,
                 lease_token=token,
-                lease_until=now() + timedelta(seconds=120),
+                lease_until=now() + timedelta(seconds=max(120, config.answer_timeout_seconds + 30)),
             )
         )
     # No transaction, workspace lock or database authority is held by the provider.
@@ -608,7 +638,13 @@ def process_one(
                 if (
                     type(incoming) is not int
                     or type(outgoing) is not int
-                    or not 0 < incoming <= local.input_bound(current_packet)
+                    or not 0
+                    < incoming
+                    <= (
+                        answer_models.input_bound(current_packet)
+                        if config.answer_models
+                        else local.input_bound(current_packet)
+                    )
                     or not 0 < outgoing <= config.answer_max_output_tokens
                 ):
                     raise ValueError("Invalid token usage")

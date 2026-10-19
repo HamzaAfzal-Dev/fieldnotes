@@ -102,13 +102,31 @@ def request_json(client: httpx.Client, method: str, path: str, payload: Any = No
     return json.loads(data)
 
 
-def verify_model(client: httpx.Client, *, model: str = MODEL, manifest: str = MODEL_DIGEST) -> None:
+def verify_model(
+    client: httpx.Client,
+    *,
+    model: str = MODEL,
+    manifest: str = MODEL_DIGEST,
+    tag_manifest: str | None = None,
+    runner: str | None = None,
+) -> None:
     if request_json(client, "GET", "/api/version").get("version") != RUNTIME_VERSION:
         raise GenerationUnavailable("Local model runtime version changed")
     tags = request_json(client, "GET", "/api/tags")
     match = [item for item in tags.get("models", []) if item.get("name") == model]
-    if len(match) != 1 or match[0].get("digest", "").removeprefix("sha256:") != manifest:
+    if len(match) != 1 or match[0].get("digest", "").removeprefix("sha256:") != (
+        tag_manifest or manifest
+    ):
         raise GenerationUnavailable("Pinned local model is unavailable or changed")
+    if tag_manifest is not None:
+        shown = request_json(client, "POST", "/api/show", {"model": model, "runner": runner})
+        selected = [item for item in shown.get("manifests", []) if item.get("selected") is True]
+        if (
+            len(selected) != 1
+            or selected[0].get("digest", "").removeprefix("sha256:") != manifest
+            or selected[0].get("runner") != runner
+        ):
+            raise GenerationUnavailable("Pinned model runner manifest changed")
 
 
 def infer(
@@ -120,6 +138,8 @@ def infer(
     renderer: Callable[[dict[str, Any]], str] | None = None,
     request_timeout_seconds: int = 90,
     json_mode: bool = False,
+    runner: str | None = None,
+    tag_manifest: str | None = None,
 ) -> dict[str, Any]:
     render = raw_prompt if renderer is None else renderer
     rendered = render(packet)
@@ -133,12 +153,15 @@ def infer(
     with httpx.Client(
         timeout=request_timeout_seconds, trust_env=False, follow_redirects=False
     ) as client:
-        verify_model(client, model=model, manifest=manifest)
+        verify_model(
+            client, model=model, manifest=manifest, tag_manifest=tag_manifest, runner=runner
+        )
         raw = request_json(
             client,
             "POST",
             "/api/generate",
             {
+                **({"runner": runner} if runner is not None else {}),
                 "model": model,
                 "prompt": rendered,
                 "raw": True,
@@ -154,7 +177,9 @@ def infer(
                 },
             },
         )
-        verify_model(client, model=model, manifest=manifest)
+        verify_model(
+            client, model=model, manifest=manifest, tag_manifest=tag_manifest, runner=runner
+        )
     input_tokens, output_tokens = raw.get("prompt_eval_count"), raw.get("eval_count")
     if (
         raw.get("model") != model
@@ -208,7 +233,7 @@ def wait_ready(child: subprocess.Popen[bytes]) -> None:
 
 
 @contextmanager
-def serving() -> Iterator[subprocess.Popen[bytes]]:
+def serving(*, runtime_options: dict[str, str] | None = None) -> Iterator[subprocess.Popen[bytes]]:
     if not shutil.which("ollama"):
         raise GenerationUnavailable("Install Ollama before local generation setup")
     with socket.socket() as sock:
@@ -216,7 +241,7 @@ def serving() -> Iterator[subprocess.Popen[bytes]]:
         sock.bind(("127.0.0.1", 11435))  # Never adopt an unknown existing daemon.
     child = subprocess.Popen(
         ["ollama", "serve"],
-        env=server_environment(),
+        env=server_environment() | (runtime_options or {}),
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         start_new_session=True,

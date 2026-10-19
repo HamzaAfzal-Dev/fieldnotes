@@ -1,12 +1,29 @@
 # Local answer generation
 
-Fieldnotes can generate experimental drafts from selected passages using a pinned local Qwen 1.7B model. No model key or paid service is needed. Keep use within the project's synthetic/licensed-public scope while M4 quality acceptance and private-beta gates remain open.
+Fieldnotes can generate experimental drafts from selected passages using pinned local Qwen models. No model key or paid service is needed. Keep use within the project's synthetic/licensed-public scope while M4 quality acceptance and private-beta gates remain open.
 
 ## Current machine configuration
 
-At the user’s request, the previously installed 1.7B and 4B answer-model assets and their installed-profile descriptors were removed to reclaim space. Qwen3 8B is the sole staged answer candidate, pinned by [ADR 0030](../decisions/0030-8b-evaluation-and-model-cleanup.md). The application’s built deployment now uses its visibly labeled deterministic test provider while [extended 8B evaluation](../evals/answers/model-8b-tuning/README.md) continues after one supported answer completed in 676.678 seconds; notes, sources, existing drafts and meaning search remain available. Installing a candidate does not enable it in the application. The historical 1.7B adapter below remains reproducible through an explicit setup/download, but is no longer installed on this machine.
+The user requested Qwen3.5 4B alongside retained Qwen3 8B, with an **Answer model** selector at `/answers`. [ADR 0032](../decisions/0032-selectable-local-answer-models.md) supersedes the earlier candidate-only restriction. Both are experimental: inspect each claim against its evidence; M4 quality acceptance remains open. Existing saved runs retain their model identity when you choose another model. Changing the selector resets initial and recovery consent. Explicit recovery can select another advertised model with fresh consent and the original pinned evidence.
 
-## Setup and run
+```sh
+make generation-models-setup # explicit download/verification, retains existing models
+make generation-models-serve # separate terminal; loopback-only owned service
+make local-deploy-setup     # another terminal: build and migrate
+make local-deploy           # recognizes the verified two-model descriptor
+```
+
+Open **http://localhost:5183/answers**. The built deployment defaults to Qwen3.5 4B and advertises Qwen3 8B as the second choice. These models use JSON decoding, a quantized q8_0 cache and Flash Attention; the profile binds those settings. Keep the matching `generation-models-serve` command running. A stopped service fails the run without blocking notes or search. Setup refuses unknown manifests/listeners and does not remove older models. No paid provider or login service is installed.
+
+The local deployment uses a **3,600-second stalled-run guard**, with a lease thirty seconds longer; it does not impose a one-minute acceptance requirement. Slow generations remain cancellable. One active run per workspace and the shared daily token budget apply across both models. Only one model loads at a time. The single worker delays other queued work while generating, so avoid multiple heavy jobs on this 8 GiB machine. Concurrent capacity is not qualified.
+
+For development, both API and worker can use `FIELDNOTES_ANSWER_BACKEND=ollama FIELDNOTES_ANSWER_MODELS=qwen3.5:4b,qwen3:8b FIELDNOTES_ANSWER_MODEL=qwen3.5:4b FIELDNOTES_ANSWER_TIMEOUT_SECONDS=3600 make dev`. Ordinary development remains off; fake remains the labeled deterministic test provider. The historical single-model setup below is retained for reproduction and is not required for this machine.
+
+## Qwen3.5 observations
+
+The [retained three-case smoke](../evals/answers/model-qwen35-smoke/README.md) completed a direct answer in 18.234 seconds, a qualified comparison in 19.171 seconds and correct missing-information abstention in 9.807 seconds. Manual authoring-agent source review supports those specific results. Actual built UI/worker calls completed a direct answer in 19.259 seconds and correct absent-cost abstention in 14.059 seconds; source-scoped generation and explicit recovery also passed. One UI draft duplicated a supported claim, which remains recorded. This is promising local functionality, not full tuning, fresh-holdout, independent-human or M4 quality acceptance. The retained 8B assets were not removed or requalified through a new full UI completion.
+
+## Historical single-model setup
 
 Ollama **0.40.4** is installed on this Mac with Homebrew. The project still uses uv/Python 3.13; Homebrew's runtime dependencies do not change the application interpreter. The selected runtime/model identities are pinned in [ADR 0024](../decisions/0024-local-qwen-generation.md); review compatibility before upgrading them.
 
@@ -34,7 +51,7 @@ For ordinary development, run `make migrate`, then `FIELDNOTES_ANSWER_BACKEND=ol
 - One active answer per workspace, twenty accepted requests/day by default.
 - Real daily token limit: `FIELDNOTES_ANSWER_DAILY_TOKENS=20000`.
 - Output limit: `FIELDNOTES_ANSWER_MAX_OUTPUT_TOKENS=768` (128–1,500).
-- Wall deadline: `FIELDNOTES_ANSWER_TIMEOUT_SECONDS=60` (5–90 seconds).
+- Stalled-run guard: `FIELDNOTES_ANSWER_TIMEOUT_SECONDS=60` by default (5–3,600 seconds); built multi-model deployment uses 3,600.
 - Context: 8,192 tokens; the complete raw prompt is conservatively bounded before admission. Fewer/shorter passages may be required even below the general 12,000-character selection cap.
 
 Daily limits use the accepted request's UTC creation day. The active-run limit spans days. Reserve input upper bound plus maximum output first, reconcile validated reported input/output counts on completion, and conservatively retain the full charge when usage is unknown. The UI labels these upper-bound charges. Earlier test runs keep a separate byte budget; bytes are never relabeled as tokens. Local inference has no paid API-provider fee; power/hardware costs are not accounted here.
