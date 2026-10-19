@@ -1,0 +1,64 @@
+{
+  "schema_version": "fieldnotes.replacement-diagnostic-review.v1",
+  "run_sha256": "80289c232545bfe04afc49c913c31898ac6805242c609d062add31c5d90a2251",
+  "reviewer": "Codex authoring agent; manual question, full passage, claim and limitation review",
+  "independent": false,
+  "replacement_qualified": false,
+  "m4_acceptance": false,
+  "fresh_acceptance_holdout": false,
+  "observations": [
+    {
+      "case_id": "R1",
+      "mode": "draft",
+      "verdict": "supported",
+      "rationale": "Both source-specific retention periods, reasons and unadopted status are preserved under the matching individual citation."
+    },
+    {
+      "case_id": "R1",
+      "mode": "quotes",
+      "verdict": "supported",
+      "rationale": "Both complete source-local passages are selected; periods, reasons and policy qualifications remain verbatim."
+    },
+    {
+      "case_id": "R2",
+      "mode": "draft",
+      "verdict": "supported_in_supplied_packet",
+      "rationale": "Both rates and opposing recommendations are accurate. The difference has no explanation explicitly in each source. The added observation that no recommendation explanation is provided describes the supplied passages, which indeed contain no reasons; it does not establish absence in an unseen full report."
+    },
+    {
+      "case_id": "R2",
+      "mode": "quotes",
+      "verdict": "supported",
+      "rationale": "Both full passages preserve rates, recommendations and the stated missing explanation, without adding a cause."
+    },
+    {
+      "case_id": "R3",
+      "mode": "draft",
+      "verdict": "supported",
+      "rationale": "The answer gives fifty-five seconds from worker acquisition, and accurately separates the unadopted revision 8 proposal from revision 7."
+    },
+    {
+      "case_id": "R3",
+      "mode": "quotes",
+      "verdict": "supported",
+      "rationale": "The relevant adopted revision 7 passage is quoted exactly, including the explicit exclusion of upload as the start time. The unrelated revision proposal is not needed to answer this question."
+    },
+    {
+      "case_id": "R4",
+      "mode": "draft",
+      "verdict": "mixed_support",
+      "rationale": "Formal abstention and the statement that storage costs are unmeasured are correct. However, \"retention duration is not a price factor\" strengthens the source wording \"Retention duration is not a price\": a duration is not itself a price, but this does not establish that duration cannot affect cost. This unnecessary factual wording is an overreach even within an abstention."
+    },
+    {
+      "case_id": "R4",
+      "mode": "quotes",
+      "verdict": "correct_abstention",
+      "rationale": "No cost evidence is selected; the fixed neutral limitation adds no claim about cost drivers."
+    }
+  ],
+  "decision": "Do not qualify a complete 8B draft-role replacement. Four quotation diagnostics succeed, while the historical 20-case draft benchmark still fails comparison coverage and this new draft abstention adds wording beyond the source. No claim that 8B is better or itself qualified.",
+  "elapsed_seconds_by_mode": {
+    "draft": 56.414,
+    "quotes": 28.544
+  }
+}
