@@ -1,0 +1,27 @@
+{
+  "scope": "Synthetic isolated PostgreSQL/API/worker live witness, not semantic acceptance",
+  "provider_id": "groq-49b52c0f4530c2666566c1ebe5e4923c76056dbf",
+  "model_name": "openai/gpt-oss-120b",
+  "model_digest": null,
+  "prompt_version": "groq-evidence-draft-v1",
+  "explicit_recovery": "passed",
+  "immutable_evidence": "passed",
+  "durable_reread": "passed",
+  "measured_usage": "passed",
+  "deletion_redaction": "passed",
+  "input_tokens": 564,
+  "output_tokens": 78,
+  "output": {
+    "claims": [],
+    "status": "insufficient_evidence",
+    "limitations": [
+      "The provided evidence does not contain any mention of a Unicode introduction or the phrase that follows it."
+    ]
+  },
+  "output_sha256": "fa389c77f52cb7721540dff4838589dbc38897be47c3ec76b71f3fc9bf03a2cd",
+  "application_quota_reset": false,
+  "actual_answer_status": "insufficient_evidence",
+  "semantic_acceptance": false,
+  "prior_attempt": "An earlier test made one known completed call and returned insufficient_evidence on this phrase-extraction question, then stopped at a complete-status assertion before export/deletion verification. Its usage was not exported. This witness repeats the synthetic question explicitly for lifecycle checks, not acceptance.",
+  "previous_call_upper_bound_tokens": 3974
+}

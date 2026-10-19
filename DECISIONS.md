@@ -167,3 +167,7 @@ The user requested removing 8B only if Qwen3.5 4B works well enough for Fieldnot
 ## Fresh quotation holdout
 
 [ADR 0034](decisions/0034-fresh-quotation-holdout.md) records the user-authorized fifty-case unseen quotation evaluation, frozen before inference. Exact quotations and all ten comparisons pass, but answer coverage (31/35) and correct abstention (13/15) fail the unchanged 90% gates. A question ambiguity and scenario-metadata defects are disclosed without editing the frozen set. The holdout is consumed, M4 remains open, and both installed models are unchanged.
+
+## Optional Groq drafts
+
+[ADR 0035](decisions/0035-optional-groq-draft-provider.md) adds an explicit local/test Groq backend using the existing worker and HTTPX, strict output structure, model-bound external consent and server-only replacement credentials. Normal local startup preserves 4B/8B; there is no automatic cloud fallback. Runtime credentials are loaded only from local secret configuration. Retention is disclosed and the hosted model alias has no weight digest. Synthetic live connectivity, source-scoped generation and lifecycle checks pass; broader quality qualification remains open.

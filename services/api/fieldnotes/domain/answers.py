@@ -1,4 +1,4 @@
-"""Durable opt-in answer transport; no external provider or generated support claim."""
+"""Durable opt-in answer transport; provider output is never a support certificate."""
 
 import hashlib
 import json
@@ -21,7 +21,7 @@ from fieldnotes.domain.search import (
 )
 from fieldnotes.persistence.schema import answer_runs as runs
 from fieldnotes.persistence.schema import now, uid
-from fieldnotes.providers import answer_models, answer_process, qwen35_answers
+from fieldnotes.providers import answer_models, answer_process, groq_answers, qwen35_answers
 from fieldnotes.providers import ollama_answers as local
 from fieldnotes.providers.answers import (
     PROMPT_VERSION,
@@ -38,6 +38,8 @@ ACTIVE = ("queued", "running")
 
 
 def provider_id(config: Settings) -> str | None:
+    if config.answer_backend == "groq":
+        return groq_answers.identity(config) if groq_answers.available(config) else None
     if config.answer_backend == "fake":
         return "deterministic-fake-v1"
     if config.answer_backend == "ollama":
@@ -48,9 +50,27 @@ def provider_id(config: Settings) -> str | None:
 
 
 def policy_version(config: Settings) -> str:
+    if config.answer_backend == "groq":
+        return groq_answers.VERSION
     if config.answer_models:
         return answer_models.version(config)
     return local.VERSION if config.answer_backend == "ollama" else PROMPT_VERSION
+
+
+def provider_input_bound(packet: dict[str, Any], config: Settings) -> int:
+    if config.answer_backend == "groq":
+        return groq_answers.input_bound(packet)
+    return (
+        answer_models.input_bound(packet, config.answer_model)
+        if config.answer_models
+        else local.input_bound(packet)
+    )
+
+
+def model_name(config: Settings) -> str | None:
+    if config.answer_backend == "groq":
+        return groq_answers.MODEL
+    return config.answer_model if config.answer_backend == "ollama" else None
 
 
 OUTPUT_RESERVE = 6000  # UTF-8 transport bytes, explicitly not provider tokens or money.
@@ -158,6 +178,7 @@ def view(conn: Connection, row: dict[str, Any]) -> dict[str, Any]:
             "retry_of",
         ]
     } | {
+        "processing_location": "external" if row["provider"].startswith("groq-") else "local",
         "is_fake": row["provider"] == "deterministic-fake-v1",
         "usage_estimated": row["usage_unit"] == "tokens"
         and row["used_units"] > 0
@@ -195,7 +216,7 @@ def usage(conn: Connection, workspace: str, config: Settings) -> dict[str, Any]:
             .group_by(runs.c.usage_unit)
         )
     }
-    unit = "tokens" if config.answer_backend == "ollama" else "test_bytes"
+    unit = "tokens" if config.answer_backend in {"ollama", "groq"} else "test_bytes"
     limit = config.answer_daily_tokens if unit == "tokens" else config.answer_daily_units
     active = conn.scalar(
         select(func.count())
@@ -205,14 +226,26 @@ def usage(conn: Connection, workspace: str, config: Settings) -> dict[str, Any]:
     return {
         "backend": config.answer_backend,
         "provider_id": provider_id(config),
-        "model_choices": answer_models.choices(config),
+        "model_choices": (
+            [
+                {
+                    "provider_id": provider_id(config),
+                    "model_name": groq_answers.MODEL,
+                    "timeout_seconds": config.answer_timeout_seconds,
+                    "prompt_version": groq_answers.VERSION,
+                    "answer_style": "generated",
+                }
+            ]
+            if config.answer_backend == "groq" and provider_id(config)
+            else answer_models.choices(config)
+        ),
         "daily_requests": count,
         "daily_request_limit": config.answer_daily_requests,
         "daily_units": amounts.get(unit, 0),
         "daily_unit_limit": limit,
         "daily_tokens": amounts.get("tokens", 0),
         "daily_test_bytes": amounts.get("test_bytes", 0),
-        "model_name": config.answer_model if config.answer_backend == "ollama" else None,
+        "model_name": model_name(config),
         "active_runs": active,
         "unit": unit,
     }
@@ -294,22 +327,18 @@ def admit_provider(consent: bool, config: Settings, expected_provider: str | Non
         answer_models.select(config, expected_provider)
         return
     if (
-        config.answer_backend == "ollama" or expected_provider is not None
+        config.answer_backend in {"ollama", "groq"} or expected_provider is not None
     ) and expected_provider != provider_id(config):
         raise DomainError(409, "answer_provider_changed")
 
 
 def call_reservation(packet: dict[str, Any], config: Settings) -> int:
-    if config.answer_backend == "ollama":
+    if config.answer_backend in {"ollama", "groq"}:
         if answer_models.uses_quotes(config) and any(
             len(item["text"]) > qwen35_answers.PASSAGE_CHARS for item in packet["evidence"]
         ):
             raise DomainError(422, "answer_model_context_too_large")
-        amount = (
-            answer_models.input_bound(packet, config.answer_model)
-            if config.answer_models
-            else local.input_bound(packet)
-        ) + config.answer_max_output_tokens
+        amount = provider_input_bound(packet, config) + config.answer_max_output_tokens
         if amount > local.CONTEXT:
             raise DomainError(422, "answer_model_context_too_large")
         return amount
@@ -425,14 +454,9 @@ def create(
                     for index, entry in enumerate([*packet, item])
                 ]
                 too_large = sum(len(entry["text"]) for entry in trial) > 12_000
-                if config.answer_backend == "ollama":
+                if config.answer_backend in {"ollama", "groq"}:
                     too_large |= any(
-                        (
-                            answer_models.input_bound(value, config.answer_model)
-                            if config.answer_models
-                            else local.input_bound(value)
-                        )
-                        + config.answer_max_output_tokens
+                        provider_input_bound(value, config) + config.answer_max_output_tokens
                         > local.CONTEXT
                         for value in (
                             [prompt(question, trial), repair_prompt(prompt(question, trial))]
@@ -506,7 +530,7 @@ def create(
                 ],
             },
             provider=provider_id(config),
-            model_name=config.answer_model if config.answer_backend == "ollama" else None,
+            model_name=model_name(config),
             model_digest=(
                 answer_models.MODELS[config.answer_model]
                 if config.answer_models
@@ -649,13 +673,7 @@ def process_one(
                 if (
                     type(incoming) is not int
                     or type(outgoing) is not int
-                    or not 0
-                    < incoming
-                    <= (
-                        answer_models.input_bound(current_packet, config.answer_model)
-                        if config.answer_models
-                        else local.input_bound(current_packet)
-                    )
+                    or not 0 < incoming <= provider_input_bound(current_packet, config)
                     or not 0 < outgoing <= config.answer_max_output_tokens
                 ):
                     raise ValueError("Invalid token usage")

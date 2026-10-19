@@ -198,3 +198,8 @@ eval-quotation-holdout-check:
 
 eval-quotation-holdout-gate:
 	uv run --inexact --project services/api python evals/answers/qwen35-quotation-holdout-v1/score.py --gate
+
+# Explicit external provider selection; normal local-deploy retains local models.
+.PHONY: local-deploy-groq
+local-deploy-groq:
+	FIELDNOTES_LOCAL_ANSWER_BACKEND=groq uv run --inexact --project services/api python -m fieldnotes.local_deployment run

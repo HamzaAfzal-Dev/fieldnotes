@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,9 +23,11 @@ class Settings(BaseSettings):
     source_pending_limit: int = 3
     embedding_backend: Literal["off", "local", "fake"] = "off"
     embedding_root: Path = Path(__file__).resolve().parents[3] / ".data" / "embedding-model"
-    answer_backend: Literal["off", "fake", "ollama"] = "off"
+    answer_backend: Literal["off", "fake", "ollama", "groq"] = "off"
     answer_model: Literal["qwen3:1.7b", "qwen3:8b", "qwen3.5:4b"] = "qwen3:1.7b"
     answer_models: str = ""
+    groq_api_key: SecretStr | None = Field(default=None, repr=False, exclude=True)
+    groq_api_key_file: Path = Path(__file__).resolve().parents[3] / ".data" / "groq-api-key"
     answer_daily_tokens: int = 20_000
     answer_max_output_tokens: int = 768
     answer_timeout_seconds: int = 60
@@ -58,7 +60,7 @@ class Settings(BaseSettings):
             and 5 <= self.answer_timeout_seconds <= 3600
         ):
             raise ValueError("Invalid local generation limits")
-        if self.answer_backend in {"fake", "ollama"} and self.environment == "production":
+        if self.answer_backend in {"fake", "ollama", "groq"} and self.environment == "production":
             raise ValueError("Experimental answer providers are local/test only")
         if self.answer_models:
             allowed = self.answer_models.split(",")

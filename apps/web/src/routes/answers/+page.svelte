@@ -437,12 +437,14 @@
         {/each}
       </select>
       <p id="model-notice" class="muted">
-        Experimental local models. Quality acceptance is pending. Generation may
-        take several minutes; you can cancel or leave and reopen the saved run.
-        The stalled-run guard is {Math.round(
+        Experimental models. Quality acceptance is pending. You can cancel or
+        leave and reopen the saved run. The stalled-run guard is {Math.round(
           (selectedModel?.timeout_seconds ?? 3600) / 60,
-        )} minutes. Changing models requires fresh consent. Existing runs keep their
-        original model.
+        )}
+        {Math.round((selectedModel?.timeout_seconds ?? 3600) / 60) === 1
+          ? 'minute'
+          : 'minutes'}. Changing models requires fresh consent. Existing runs
+        keep their original model.
       </p>
     </div>
   {/if}
@@ -465,6 +467,27 @@
           evidence.
         {/if}
       </p>
+    </div>
+  {:else if history?.backend === 'groq'}
+    <div class="notice">
+      <strong>Groq · external AI · experimental</strong>
+      <p>
+        Your question, passage titles, and selected evidence text will be sent
+        to Groq for {history.model_name}. This produces a draft that may contain
+        mistakes. Groq may retain inputs and outputs for up to 30 days for
+        reliability or abuse monitoring unless your organization enables Zero
+        Data Retention. Fieldnotes cannot verify that account setting. Retained
+        customer data is stored in the US. Local deletion cannot retract a
+        completed provider request.
+        <a
+          href="https://console.groq.com/docs/your-data"
+          target="_blank"
+          rel="noreferrer">Groq data policy</a
+        >.
+      </p>
+      {#if !history.provider_id}<p>
+          Groq is unavailable. Configure a replacement key on the server.
+        </p>{/if}
     </div>
   {:else if history?.backend === 'fake'}
     <div class="notice">
@@ -489,7 +512,7 @@
       Today (UTC): {history.daily_requests}/{history.daily_request_limit} runs · {history.daily_units.toLocaleString()}/{history.daily_unit_limit.toLocaleString()}
       reserved or used {history.unit === 'tokens' ? 'tokens' : 'test bytes'}.
     </p>
-    {#if history.backend === 'off'}<p class="notice">
+    {#if history.backend === 'off' || !history.provider_id}<p class="notice">
         Answer processing is disabled. Search and reading are available.
       </p>{/if}
   {:else}<p role="status">
@@ -662,11 +685,13 @@
           required
           disabled={locked}
         /><span
-          >I choose to {history?.backend === 'ollama'
-            ? quoted
-              ? `select cited quotations with ${selectedModel?.model_name ?? history.model_name} from this question and selected evidence`
-              : `generate a local AI draft with ${selectedModel?.model_name ?? history.model_name} from this question and selected evidence`
-            : 'run the local deterministic test with this question and evidence'}.</span
+          >I choose to {history?.backend === 'groq'
+            ? `send this question, passage titles, and selected evidence to Groq (${history.model_name}) to generate a draft`
+            : history?.backend === 'ollama'
+              ? quoted
+                ? `select cited quotations with ${selectedModel?.model_name ?? history.model_name} from this question and selected evidence`
+                : `generate a local AI draft with ${selectedModel?.model_name ?? history.model_name} from this question and selected evidence`
+              : 'run the local deterministic test with this question and evidence'}.</span
         ></label
       >
       <button
@@ -679,16 +704,19 @@
               !question.trim() ||
               !consent)) ||
           !history ||
-          history.backend === 'off'}
+          history.backend === 'off' ||
+          !history.provider_id}
         >{submitting
           ? 'Submitting…'
           : pendingRequest
             ? 'Retry same run'
-            : history?.backend === 'ollama'
-              ? quoted
-                ? 'Find evidence answer'
-                : 'Generate draft'
-              : 'Start test run'}</button
+            : history?.backend === 'groq'
+              ? 'Generate with Groq'
+              : history?.backend === 'ollama'
+                ? quoted
+                  ? 'Find evidence answer'
+                  : 'Generate draft'
+                : 'Start test run'}</button
       >
     </form>
   </section>
@@ -757,6 +785,10 @@
           Recovery run using the original question and pinned evidence versions.
           Previous usage remains charged.
         </p>{/if}
+      {#if current.processing_location === 'external'}<p class="muted">
+          This run used external processing by Groq. Its question and selected
+          evidence were sent off this machine. Account retention settings apply.
+        </p>{/if}
       {#if current.repair_code}<p class="muted">
           One response repair was attempted after output validation failed.
           Rejected prose was discarded.
@@ -794,11 +826,16 @@
               bind:checked={recoveryConsent}
               disabled={locked}
             />
-            <span
-              >I choose a new {history?.backend === 'ollama'
-                ? `local AI (${selectedModel?.model_name ?? history.model_name})`
-                : 'deterministic test'} run from this question and pinned evidence.</span
-            ></label
+            <span>
+              {#if history?.backend === 'groq'}
+                I choose to send this question, passage titles, and pinned
+                evidence to Groq ({history.model_name}) for a new draft run.
+              {:else}
+                I choose a new {history?.backend === 'ollama'
+                  ? `local AI (${selectedModel?.model_name ?? history.model_name})`
+                  : 'deterministic test'} run from this question and pinned evidence.
+              {/if}
+            </span></label
           >
           <button
             class="secondary"
@@ -806,6 +843,7 @@
               !!pendingRequest ||
               !history ||
               history.backend === 'off' ||
+              !history.provider_id ||
               (!pendingRecovery && !recoveryConsent)}
             >{recovering
               ? 'Submitting…'

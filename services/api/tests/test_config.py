@@ -30,6 +30,7 @@ VALID = {
         {"session_secret": "too-short"},
         {"answer_backend": "fake"},
         {"answer_backend": "ollama"},
+        {"answer_backend": "groq"},
         {"oidc_client_secret": None},
     ],
 )

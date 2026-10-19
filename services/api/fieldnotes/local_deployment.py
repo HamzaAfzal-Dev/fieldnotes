@@ -75,6 +75,16 @@ def settings() -> Settings:
             answer_models=",".join(answer_models.MODELS),
             answer_timeout_seconds=3600,
         )
+    requested = os.environ.get("FIELDNOTES_LOCAL_ANSWER_BACKEND", "local")
+    if requested not in {"local", "groq"}:
+        raise ValueError("Unknown built deployment answer backend")
+    if requested == "groq":
+        values.update(
+            answer_backend="groq",
+            answer_models="",
+            answer_model="qwen3:1.7b",
+            answer_timeout_seconds=60,
+        )
     values["_env_file"] = None
     return Settings(**values)
 

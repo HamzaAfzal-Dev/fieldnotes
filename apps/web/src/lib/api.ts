@@ -347,6 +347,7 @@ export const answerRunSchema = z.object({
   provider: z.string(),
   prompt_version: z.string(),
   answer_style: z.enum(['generated', 'evidence_quotes']).default('generated'),
+  processing_location: z.enum(['local', 'external']).default('local'),
   is_fake: z.boolean(),
   usage_unit: z.enum(['test_bytes', 'tokens']),
   usage_estimated: z.boolean(),
@@ -416,7 +417,7 @@ export const answerHistorySchema = z.object({
       }),
     )
     .default([]),
-  backend: z.enum(['off', 'fake', 'ollama']),
+  backend: z.enum(['off', 'fake', 'ollama', 'groq']),
   provider_id: z.string().nullable(),
   model_name: z.string().nullable(),
   daily_tokens: z.number(),

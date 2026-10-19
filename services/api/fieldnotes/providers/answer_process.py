@@ -35,6 +35,14 @@ def generate(
         raise GenerationUnavailable("Invalid Qwen3.5 evaluation profile")
     if type(candidate_json_output) is not bool or (candidate_json_output and not candidate):
         raise GenerationUnavailable("Invalid evaluation response format override")
+    hosted = config.answer_backend == "groq"
+    if hosted and (
+        candidate
+        or qwen35_candidate
+        or candidate_json_output
+        or candidate_timeout_seconds is not None
+    ):
+        raise GenerationUnavailable("Invalid hosted evaluation override")
     timeout = config.answer_timeout_seconds
     if candidate_timeout_seconds is not None:
         if (
@@ -55,7 +63,9 @@ def generate(
         [
             sys.executable,
             "-m",
-            "fieldnotes.providers.qwen35_answers"
+            "fieldnotes.providers.groq_answers"
+            if hosted
+            else "fieldnotes.providers.qwen35_answers"
             if qwen35_candidate
             else "fieldnotes.providers.candidate_answers"
             if candidate
@@ -66,6 +76,7 @@ def generate(
             "--max-output",
             str(config.answer_max_output_tokens),
         ]
+        + (["--timeout", str(timeout)] if hosted else [])
         + (["--json-output"] if candidate_json_output else [])
         + (["--model", config.answer_model] if selected and not qwen35_candidate else []),
         stdin=subprocess.PIPE,
@@ -77,7 +88,19 @@ def generate(
             for name in ("PATH", "LANG", "LC_ALL", "SYSTEMROOT", "TMPDIR")
             if name in os.environ
         }
-        | {"PYTHONIOENCODING": "utf-8"},
+        | {"PYTHONIOENCODING": "utf-8"}
+        | (
+            {
+                "FIELDNOTES_GROQ_API_KEY_FILE": str(config.groq_api_key_file),
+                **(
+                    {"FIELDNOTES_GROQ_API_KEY": config.groq_api_key.get_secret_value()}
+                    if config.groq_api_key is not None
+                    else {}
+                ),
+            }
+            if hosted
+            else {}
+        ),
     )
 
     # Stay in the owning worker process group so deployment shutdown also closes

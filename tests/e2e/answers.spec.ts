@@ -659,3 +659,121 @@ test('stored quotation answers preserve source wording without duplicate prose o
     work();
   }
 });
+
+test('Groq requires explicit external consent and names the data transfer', async ({
+  page,
+}, testInfo) => {
+  let enabled = true;
+  let posts = 0;
+  const provider = 'groq-synthetic-browser-profile';
+  await page.route(
+    '**/api/v1/workspaces/local-workspace/answers',
+    async (route) => {
+      if (route.request().method() === 'GET') {
+        const response = await route.fetch();
+        const data = await response.json();
+        await route.fulfill({
+          response,
+          json: {
+            ...data,
+            backend: 'groq',
+            provider_id: enabled ? provider : null,
+            model_name: 'openai/gpt-oss-120b',
+            unit: 'tokens',
+            daily_units: data.daily_tokens,
+            daily_unit_limit: 20000,
+            model_choices: enabled
+              ? [
+                  {
+                    provider_id: provider,
+                    model_name: 'openai/gpt-oss-120b',
+                    timeout_seconds: 60,
+                    answer_style: 'generated',
+                  },
+                ]
+              : [],
+          },
+        });
+      } else {
+        posts++;
+        expect(route.request().postDataJSON()).toMatchObject({
+          provider_id: provider,
+          consent: true,
+        });
+        await route.fulfill({
+          status: 409,
+          json: { error: { code: 'answer_provider_changed' } },
+        });
+      }
+    },
+  );
+  await page.goto('/answers');
+  await page.getByRole('button', { name: 'Open local workspace' }).click();
+  await expect(
+    page.getByText('Groq · external AI · experimental', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: 'Groq data policy' }),
+  ).toHaveAttribute('href', 'https://console.groq.com/docs/your-data');
+  await expect(
+    page.getByText(/Groq may retain inputs and outputs/),
+  ).toBeVisible();
+  await page.getByLabel('Look for evidence in').selectOption('workspace');
+  await page
+    .getByLabel('Your question', { exact: true })
+    .fill('What does the synthetic source establish?');
+  const submit = page.getByRole('button', {
+    name: 'Generate with Groq',
+    exact: true,
+  });
+  const consent = page.getByLabel(
+    'I choose to send this question, passage titles, and selected evidence to Groq',
+  );
+  await expect(submit).toBeDisabled();
+  expect(posts).toBe(0);
+  await consent.check();
+  await expect(submit).toBeEnabled();
+  expect(
+    (
+      await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+    ).violations,
+  ).toEqual([]);
+  await page.evaluate(() => {
+    (document.activeElement as HTMLElement)?.blur();
+  });
+  await page.screenshot({
+    path: testInfo.outputPath('groq-consent-desktop.png'),
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: testInfo.outputPath('groq-consent-mobile.png'),
+    fullPage: true,
+  });
+  await submit.click();
+  await expect(page.getByRole('alert')).toContainText(
+    'answer provider changed',
+  );
+  expect(posts).toBe(1);
+  await expect(consent).not.toBeChecked();
+  enabled = false;
+  await page
+    .getByRole('button', { name: 'Refresh recent runs', exact: true })
+    .click();
+  await expect(
+    page.getByText(
+      'Groq is unavailable. Configure a replacement key on the server.',
+    ),
+  ).toBeVisible();
+  await consent.check();
+  await expect(submit).toBeDisabled();
+  expect(posts).toBe(1);
+  await page.unrouteAll({ behavior: 'wait' });
+});

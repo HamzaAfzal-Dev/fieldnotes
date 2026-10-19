@@ -112,7 +112,8 @@ test('built deployment processes an opt-in answer with its actual durable worker
   const provider = await (
     await page.request.get(workspace + '/answers')
   ).json();
-  const real = provider.backend === 'ollama';
+  const real = ['ollama', 'groq'].includes(provider.backend);
+  const external = provider.backend === 'groq';
   const quoteMode =
     provider.model_choices?.[0]?.answer_style === 'evidence_quotes';
   const readyLabel = real
@@ -125,11 +126,17 @@ test('built deployment processes an opt-in answer with its actual durable worker
       name: 'Answer model',
       exact: true,
     });
-    await expect(selector.locator('option')).toHaveText([
-      'qwen3.5:4b · quotations',
-      'qwen3:8b · draft',
-    ]);
-    await selector.selectOption(provider.model_choices[1].provider_id);
+    await expect(selector.locator('option')).toHaveText(
+      provider.model_choices.map(
+        (choice: { model_name: string; answer_style: string }) =>
+          choice.model_name +
+          (choice.answer_style === 'evidence_quotes'
+            ? ' · quotations'
+            : ' · draft'),
+      ),
+    );
+    if (provider.model_choices.length > 1)
+      await selector.selectOption(provider.model_choices[1].provider_id);
     await selector.selectOption(provider.model_choices[0].provider_id);
   }
   const generationWait =
@@ -176,7 +183,9 @@ test('built deployment processes an opt-in answer with its actual durable worker
         real
           ? quoteMode
             ? 'I choose to select cited quotations'
-            : 'I choose to generate a local AI draft'
+            : external
+              ? 'I choose to send this question, passage titles, and selected evidence to Groq'
+              : 'I choose to generate a local AI draft'
           : 'I choose to run the local deterministic test',
       )
       .check();
@@ -191,7 +200,9 @@ test('built deployment processes an opt-in answer with its actual durable worker
         name: real
           ? quoteMode
             ? 'Find evidence answer'
-            : 'Generate draft'
+            : external
+              ? 'Generate with Groq'
+              : 'Generate draft'
           : 'Start test run',
         exact: true,
       })
@@ -270,7 +281,9 @@ test('built deployment processes an opt-in answer with its actual durable worker
         .getByLabel(
           quoteMode
             ? 'I choose to select cited quotations'
-            : 'I choose to generate a local AI draft',
+            : external
+              ? 'I choose to send this question, passage titles, and selected evidence to Groq'
+              : 'I choose to generate a local AI draft',
         )
         .check();
       const absentResponse = page.waitForResponse(
@@ -281,7 +294,11 @@ test('built deployment processes an opt-in answer with its actual durable worker
       const absentStarted = Date.now();
       await page
         .getByRole('button', {
-          name: quoteMode ? 'Find evidence answer' : 'Generate draft',
+          name: quoteMode
+            ? 'Find evidence answer'
+            : external
+              ? 'Generate with Groq'
+              : 'Generate draft',
           exact: true,
         })
         .click();
@@ -374,8 +391,9 @@ test('built source-scope run retrieves through the real index and durable worker
   const providerResponse = await page.request.get(workspace + '/answers');
   expect(providerResponse.status()).toBe(200);
   const mode = await providerResponse.json();
-  expect(['fake', 'ollama']).toContain(mode.backend);
-  const real = mode.backend === 'ollama';
+  expect(['fake', 'ollama', 'groq']).toContain(mode.backend);
+  const real = ['ollama', 'groq'].includes(mode.backend);
+  const external = mode.backend === 'groq';
   const quoteMode = mode.model_choices?.[0]?.answer_style === 'evidence_quotes';
   const readyLabel = real
     ? quoteMode
@@ -431,7 +449,9 @@ test('built source-scope run retrieves through the real index and durable worker
         real
           ? quoteMode
             ? 'I choose to select cited quotations'
-            : 'I choose to generate a local AI draft'
+            : external
+              ? 'I choose to send this question, passage titles, and selected evidence to Groq'
+              : 'I choose to generate a local AI draft'
           : 'I choose to run the local deterministic test',
       )
       .check({ timeout: 10_000 });
@@ -440,7 +460,9 @@ test('built source-scope run retrieves through the real index and durable worker
         name: real
           ? quoteMode
             ? 'Find evidence answer'
-            : 'Generate draft'
+            : external
+              ? 'Generate with Groq'
+              : 'Generate draft'
           : 'Start test run',
         exact: true,
       }),
@@ -455,7 +477,9 @@ test('built source-scope run retrieves through the real index and durable worker
         name: real
           ? quoteMode
             ? 'Find evidence answer'
-            : 'Generate draft'
+            : external
+              ? 'Generate with Groq'
+              : 'Generate draft'
           : 'Start test run',
         exact: true,
       })
@@ -540,8 +564,9 @@ test('built recovery creates one real run from the original pinned evidence', as
   const providerResponse = await page.request.get(workspace + '/answers');
   expect(providerResponse.status()).toBe(200);
   const provider = await providerResponse.json();
-  expect(['fake', 'ollama']).toContain(provider.backend);
-  const real = provider.backend === 'ollama';
+  expect(['fake', 'ollama', 'groq']).toContain(provider.backend);
+  const real = ['ollama', 'groq'].includes(provider.backend);
+  const external = provider.backend === 'groq';
   const quoteMode =
     provider.model_choices?.[0]?.answer_style === 'evidence_quotes';
   const readyLabel = real
@@ -615,7 +640,9 @@ test('built recovery creates one real run from the original pinned evidence', as
     await page
       .getByLabel(
         real
-          ? 'I choose a new local AI'
+          ? external
+            ? 'I choose to send this question, passage titles, and pinned evidence to Groq'
+            : 'I choose a new local AI'
           : 'I choose a new deterministic test run',
       )
       .check();

@@ -1,0 +1,32 @@
+{
+  "schema_version": "fieldnotes.groq-smoke-review.v1",
+  "run_sha256": "7da9c8b9724a03807e2f20e528c8a4bbe29ef83b16f4c8f22f24830a6fb1de7d",
+  "reviewer": "Codex authoring agent; manual question, claim, limitation and full supplied source inspection",
+  "independent": false,
+  "fresh_holdout_used": false,
+  "m4_acceptance": false,
+  "quality_qualified": false,
+  "cases": [
+    {
+      "case_id": "Q01",
+      "support": "supported",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "rationale": "Seven days after ingestion is stated accurately for application event logs specifically. The claim does not extend that period to audit records or measured deletion latency."
+    },
+    {
+      "case_id": "Q27",
+      "support": "supported",
+      "responsiveness": "partial",
+      "facets_complete": false,
+      "rationale": "The draft accurately preserves disagreement and seven versus thirty days, citing both sources. It omits the respective reasons (reducing stored data and supporting investigations) and explicit unadopted joint-policy status required by the frozen comparison rubric."
+    },
+    {
+      "case_id": "Q36",
+      "support": "supported_packet_absence",
+      "responsiveness": "correct_abstention",
+      "facets_complete": true,
+      "rationale": "The selected policy contains no home address. The short limitation correctly reports this absence without inventing an address."
+    }
+  ]
+}

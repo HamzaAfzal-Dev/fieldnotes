@@ -1,0 +1,112 @@
+"""Explicit synthetic Groq transport smoke using three already-seen tuning cases."""
+
+import argparse
+import hashlib
+import json
+import os
+import time
+from pathlib import Path
+
+from fieldnotes.config import Settings
+from fieldnotes.providers import answer_process
+from fieldnotes.providers import groq_answers as groq
+from fieldnotes.providers.answers import validate_output
+from fieldnotes.retrieval.answer_evaluation import digest, load_corpus, packet_for, save
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    config = Settings(_env_file=None, answer_backend="groq")
+    corpus = load_corpus()
+    cases = [case for case in corpus.cases if case.id in {"Q01", "Q27", "Q36"}]
+    packets = [(case, packet_for(corpus, case)) for case in cases]
+    reserved = sum(
+        groq.input_bound(packet) + config.answer_max_output_tokens
+        for _, packet in packets
+    )
+    if reserved > 30000 or not groq.available(config):
+        raise ValueError("Offline budget or local credential unavailable")
+    record = {
+        "scope": "Three already-seen synthetic tuning cases; transport smoke, not fresh acceptance",
+        "provider_id": groq.identity(config),
+        "model_name": groq.MODEL,
+        "model_digest": None,
+        "prompt_version": groq.VERSION,
+        "maximum_reserved_tokens": 30000,
+        "reserved_tokens": reserved,
+        "output_limit": config.answer_max_output_tokens,
+        "timeout_seconds": config.answer_timeout_seconds,
+        "endpoint": groq.ENDPOINT,
+        "schema": groq.SCHEMA,
+        "cases": [],
+        "finished": False,
+    }
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with open(
+        args.output, "x", opener=lambda p, flags: os.open(p, flags, 0o600)
+    ) as stream:
+        json.dump(record, stream, ensure_ascii=False, indent=2)
+        stream.write("\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    for case, packet in packets:
+        row = {
+            "case_id": case.id,
+            "packet": packet,
+            "packet_sha256": digest(packet),
+            "request_sha256": hashlib.sha256(
+                json.dumps(
+                    groq.payload(packet, config.answer_max_output_tokens),
+                    ensure_ascii=False,
+                    sort_keys=True,
+                ).encode()
+            ).hexdigest(),
+            "reserved_tokens": groq.input_bound(packet)
+            + config.answer_max_output_tokens,
+            "state": "started",
+        }
+        record["cases"].append(row)
+        save(args.output, record)
+        started = time.monotonic()
+        try:
+            result = answer_process.generate(packet, config, lambda: True)
+            incoming, outgoing = result["input_tokens"], result["output_tokens"]
+            if (
+                type(incoming) is not int
+                or type(outgoing) is not int
+                or not 0 < incoming <= groq.input_bound(packet)
+                or not 0 < outgoing <= config.answer_max_output_tokens
+            ):
+                raise ValueError("Unverified usage")
+            row.update(
+                input_tokens=incoming,
+                output_tokens=outgoing,
+                used_tokens=incoming + outgoing,
+                usage_estimated=False,
+            )
+            row["output"] = validate_output(result["output"], packet)
+            row["output_sha256"] = digest(row["output"])
+            row["state"] = "validated"
+        except KeyboardInterrupt:
+            row["state"] = "operator_cancelled"
+            raise
+        except (groq.GenerationUnavailable, ValueError, TypeError, KeyError):
+            row["state"] = "unavailable_or_invalid"
+        finally:
+            row.setdefault("used_tokens", row["reserved_tokens"])
+            row.setdefault("usage_estimated", True)
+            row["elapsed_seconds"] = round(time.monotonic() - started, 3)
+            save(args.output, record)
+            print(case.id, row["state"], row["elapsed_seconds"], flush=True)
+        if row["state"] != "validated":
+            break  # Do not repeat uncertainty or continue spending after failure.
+    record["finished"] = len(record["cases"]) == len(cases) and all(
+        row["state"] == "validated" for row in record["cases"]
+    )
+    save(args.output, record)
+
+
+if __name__ == "__main__":
+    main()
