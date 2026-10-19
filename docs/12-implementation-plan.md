@@ -113,3 +113,7 @@ The [twenty-case extractive tuning trial](../evals/answers/model-qwen35-groundin
 ## Current M4 quality result
 
 The user-authorized fresh quotation evaluation is complete; [ADR 0034](../decisions/0034-fresh-quotation-holdout.md) retains fifty frozen, single-use cases. All comparisons and quotation fidelity pass, while responsive answer coverage (31/35) and correct abstention (13/15) fail the existing 90% requirements. A photographic-scope ambiguity and scenario metadata defects are disclosed; the official gold is unchanged, and diagnostic sensitivity does not repair the abstention failure. This holdout is now consumed. **M4 remains in progress**: next work is selection/abstention remediation on seen cases, then a corrected fresh unseen gate, rather than further model installation or automatically routing failures to unqualified 8B. Both models and the experimental quotation default remain unchanged.
+
+## Groq tuning follow-up
+
+The user-authorized [full Groq tuning check](../evals/answers/groq-tuning/README.md) completes twenty real calls under the unchanged profile. Factual support and abstention pass, but answer completeness (11/14) and comparison completeness (1/4) fail the existing gates. Local-model replacement and M4 closure are not granted. Both local answer models remain installed, and the meaning-search model is outside this replacement scope. Improve comparison context coverage before another versioned tuning trial and fresh unseen acceptance.

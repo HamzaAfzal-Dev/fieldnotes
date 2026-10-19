@@ -171,3 +171,7 @@ The user requested removing 8B only if Qwen3.5 4B works well enough for Fieldnot
 ## Optional Groq drafts
 
 [ADR 0035](decisions/0035-optional-groq-draft-provider.md) adds an explicit local/test Groq backend using the existing worker and HTTPX, strict output structure, model-bound external consent and server-only replacement credentials. Normal local startup preserves 4B/8B; there is no automatic cloud fallback. Runtime credentials are loaded only from local secret configuration. Retention is disclosed and the hosted model alias has no weight digest. Synthetic live connectivity, source-scoped generation and lifecycle checks pass; broader quality qualification remains open.
+
+## Groq full tuning and replacement check
+
+The user authorized all twenty tuning cases under the unchanged Groq profile to assess replacing local answer models. [The full source-reviewed result](evals/answers/groq-tuning/README.md) passes structure, factual support and six correct abstentions but fails complete-answer coverage (11/14) and comparisons (1/4), primarily by omitting required reasons/status/qualifications. The existing rubric and corpus remain unchanged; this is tuning, not fresh acceptance. Both local answer models and separate meaning-search assets remain installed. Groq stays an experimental remote draft option; M4 is open, and next work is comparison-completeness remediation rather than model deletion.

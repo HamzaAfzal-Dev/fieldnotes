@@ -147,3 +147,5 @@ The primary reference architecture is a hosted, private workspace. Option E chan
 Framework versions, provider prices, model IDs, authentication vendors, and hosting plans are deliberately not pinned in a planning document. At bootstrap, select supported versions, verify compatibility in current official documentation, commit lockfiles, and record the choices. Option B is selected; exact versions, authentication integration, deployment region, and AI providers remain to be chosen during their documented milestones.
 
 Optional Groq drafts are available through an explicit external backend, with server-only credentials and external-processing consent. Use a rotated key and [the Groq setup guide](docs/22-groq-generation.md); ordinary local startup and installed Qwen models are preserved. Live synthetic connectivity and lifecycle checks pass; broader answer-quality qualification remains pending.
+
+The [full Groq tuning benchmark](evals/answers/groq-tuning/README.md) passes factual support and abstention but fails answer/comparison completeness. Current Groq is not yet a qualified replacement for the local answer models; no model assets were removed.

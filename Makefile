@@ -203,3 +203,11 @@ eval-quotation-holdout-gate:
 .PHONY: local-deploy-groq
 local-deploy-groq:
 	FIELDNOTES_LOCAL_ANSWER_BACKEND=groq uv run --inexact --project services/api python -m fieldnotes.local_deployment run
+
+# Retained Groq tuning result: integrity is CI-safe, quality is a separate gate.
+.PHONY: eval-groq-tuning-check eval-groq-tuning-gate
+eval-groq-tuning-check:
+	uv run --inexact --project services/api python evals/answers/groq-tuning/score.py
+
+eval-groq-tuning-gate:
+	uv run --inexact --project services/api python evals/answers/groq-tuning/score.py --gate
