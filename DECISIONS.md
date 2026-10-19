@@ -155,3 +155,7 @@ The user accepts slow local generation and prioritizes completed, supported answ
 ## User-selectable local models
 
 [ADR 0032](decisions/0032-selectable-local-answer-models.md) implements the user-requested Qwen3.5 4B trial alongside retained Qwen3 8B. Installed, pinned profiles are selectable with model-specific consent and durable run identities. The built local deployment uses a one-hour stalled-run guard and matching leases. Both choices remain experimental; semantic-support and fresh-holdout acceptance remain open.
+
+## Conditional Qwen3 8B removal
+
+The user requested removing 8B only if Qwen3.5 4B works well enough for Fieldnotes. The [full twenty-case tuning review](evals/answers/model-qwen35-tuning/README.md) retains valid outputs and correct abstention, but comparison coverage is 3/4 against the unchanged 4/4 requirement, with additional mixed-support statements. The condition is not met; both models remain installed, with 4B still the experimental default. No inference/profile/installation change or M4 acceptance is implied.

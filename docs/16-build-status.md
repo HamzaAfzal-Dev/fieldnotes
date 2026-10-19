@@ -377,3 +377,5 @@ Validation: full `make check` passed with 445 tests and two opt-in skips, both k
 ### Selectable local models
 
 The user requested Qwen3.5 4B alongside retained Qwen3 8B. The local answer workflow now supports a server-allowlisted model selector, fresh consent on change, durable per-run profiles and long-run leases with cancellation. The matching owned service uses q8_0 cache/Flash Attention and JSON decoding. [ADR 0032](../decisions/0032-selectable-local-answer-models.md) records this experimental application exposure; M4 semantic-support acceptance and a fresh holdout remain open. See [current setup and observations](21-local-generation.md#current-machine-configuration).
+
+The subsequent [twenty-case Qwen3.5 tuning review](../evals/answers/model-qwen35-tuning/README.md) completes 20/20 valid outputs and 6/6 correct abstentions but preserves full comparison facets in only 3/4 cases. It fails the unchanged comparison requirement. The user's conditional removal of 8B was therefore not performed; both model choices remain available. The default stays Qwen3.5 4B, and fresh-holdout/M4 quality acceptance remains open.

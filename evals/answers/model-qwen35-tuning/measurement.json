@@ -1,0 +1,136 @@
+{
+  "schema_version": "fieldnotes.local-model-tuning-measurement.v1",
+  "run_sha256": "49740d7b1680aab0e8e25fc16dc70f237de88dadfbda98a860f187a62c5130c3",
+  "review_sha256": "8b5b472ed56fab0c88aadb08d4a9d7cb2dfb752ed182d7a3d1c87fca11e8a59c",
+  "selection": "tuning",
+  "summary": {
+    "case_count": 20,
+    "validated_output": {
+      "numerator": 20,
+      "denominator": 20,
+      "rate": 1.0,
+      "wilson95": [
+        0.838875,
+        1.0
+      ]
+    },
+    "supported_claims": {
+      "numerator": 26,
+      "denominator": 28,
+      "rate": 0.928571,
+      "wilson95": [
+        0.773546,
+        0.980188
+      ]
+    },
+    "supported_factual_statements": {
+      "numerator": 32,
+      "denominator": 34,
+      "rate": 0.941176,
+      "wilson95": [
+        0.809064,
+        0.983717
+      ]
+    },
+    "correct_abstention": {
+      "numerator": 6,
+      "denominator": 6,
+      "rate": 1.0,
+      "wilson95": [
+        0.609666,
+        1.0
+      ]
+    },
+    "responsive_answer": {
+      "numerator": 13,
+      "denominator": 14,
+      "rate": 0.928571,
+      "wilson95": [
+        0.685313,
+        0.987278
+      ]
+    },
+    "disagreement_preserved": {
+      "numerator": 3,
+      "denominator": 4,
+      "rate": 0.75,
+      "wilson95": [
+        0.300642,
+        0.954413
+      ]
+    },
+    "negative_complete": {
+      "numerator": 0,
+      "denominator": 6,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.390334
+      ]
+    },
+    "negative_with_unsupported_assertions": {
+      "numerator": 0,
+      "denominator": 6,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.390334
+      ]
+    },
+    "quote_support_alignment": {
+      "numerator": 0,
+      "denominator": 0,
+      "rate": null,
+      "wilson95": null
+    },
+    "factual_limitations": 6,
+    "failures": [
+      {
+        "case_id": "Q26",
+        "category": "disagreement",
+        "reason": "Both trace conditions, numeric comparisons, recommendations and uncertainty are retained. However the second claim uses the missing explanation as a causal reason for the disabling recommendation, which E2 does not establish."
+      },
+      {
+        "case_id": "Q27",
+        "category": "disagreement",
+        "reason": "The durations and missing measurements are supported, but the reasons (reduced storage versus investigations) and the absence of an adopted joint policy are omitted. The required comparison facets are incomplete."
+      },
+      {
+        "case_id": "Q29",
+        "category": "disagreement",
+        "reason": "Counts, shared sample, recommendations and missing explanation are retained, but only E1 explicitly disclaims accuracy on a different population. Attributing that explicit disclaimer to both reports overstates E2."
+      }
+    ]
+  },
+  "criteria": {
+    "validated_output": {
+      "minimum": 1.0,
+      "passed": true
+    },
+    "supported_claims": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "supported_factual_statements": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "correct_abstention": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "responsive_answer": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "disagreement_preserved": {
+      "minimum": 1.0,
+      "passed": false
+    }
+  },
+  "m4_acceptance": false,
+  "fresh_holdout_used": false,
+  "qwen3_8b_removed": false,
+  "elapsed_seconds_sum": 257.04,
+  "meets_local_replacement_check": false
+}

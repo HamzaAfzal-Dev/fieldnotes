@@ -23,6 +23,10 @@ For development, both API and worker can use `FIELDNOTES_ANSWER_BACKEND=ollama F
 
 The [retained three-case smoke](../evals/answers/model-qwen35-smoke/README.md) completed a direct answer in 18.234 seconds, a qualified comparison in 19.171 seconds and correct missing-information abstention in 9.807 seconds. Manual authoring-agent source review supports those specific results. Actual built UI/worker calls completed a direct answer in 19.259 seconds and correct absent-cost abstention in 14.059 seconds; source-scoped generation and explicit recovery also passed. One UI draft duplicated a supported claim, which remains recorded. This is promising local functionality, not full tuning, fresh-holdout, independent-human or M4 quality acceptance. The retained 8B assets were not removed or requalified through a new full UI completion.
 
+## Conditional 8B cleanup check
+
+The user requested uninstalling Qwen3 8B if Qwen3.5 4B met Fieldnotes' requirements. A [full twenty-case tuning run and source review](../evals/answers/model-qwen35-tuning/README.md) completed with 20/20 valid outputs and 6/6 correct abstentions, but comparison coverage was 3/4 against the existing 4/4 requirement. One answer omitted recommendation reasons and the unadopted-policy qualification; another overstated a source attribution. The condition was not met, so **8B remains installed and selectable**. This is not a qualification of 8B. Qwen3.5 remains the experimental default, and M4 quality acceptance remains open. No model settings, quotas or assets changed.
+
 ## Historical single-model setup
 
 Ollama **0.40.4** is installed on this Mac with Homebrew. The project still uses uv/Python 3.13; Homebrew's runtime dependencies do not change the application interpreter. The selected runtime/model identities are pinned in [ADR 0024](../decisions/0024-local-qwen-generation.md); review compatibility before upgrading them.
