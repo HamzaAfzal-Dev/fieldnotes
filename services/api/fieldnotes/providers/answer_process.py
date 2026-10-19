@@ -24,9 +24,22 @@ def generate(
     *,
     deadline: float | None = None,
     candidate: bool = False,
+    candidate_timeout_seconds: int | None = None,
+    candidate_json_output: bool = False,
 ) -> dict[str, Any]:
+    if type(candidate_json_output) is not bool or (candidate_json_output and not candidate):
+        raise GenerationUnavailable("Invalid evaluation response format override")
+    timeout = config.answer_timeout_seconds
+    if candidate_timeout_seconds is not None:
+        if (
+            not candidate
+            or type(candidate_timeout_seconds) is not int
+            or not 1 <= candidate_timeout_seconds <= 3600
+        ):
+            raise GenerationUnavailable("Invalid evaluation timeout override")
+        timeout = candidate_timeout_seconds
     end = min(
-        time.monotonic() + config.answer_timeout_seconds,
+        time.monotonic() + timeout,
         deadline if deadline is not None else float("inf"),
     )
     if time.monotonic() >= end:
@@ -41,7 +54,8 @@ def generate(
             "infer",
             "--max-output",
             str(config.answer_max_output_tokens),
-        ],
+        ]
+        + (["--json-output"] if candidate_json_output else []),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,

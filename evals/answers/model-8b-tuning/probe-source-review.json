@@ -1,0 +1,37 @@
+{
+  "schema_version": "fieldnotes.answer-probe-review.v1",
+  "case_id": "Q01",
+  "trial_sha256": "24e15c6401200fb2c8e678ebb08e8b8ebc81f7441946332efe68372305bac970",
+  "packet_sha256": "bbb35fd04db5b2593045c8a7db0302665ec281dd915208111c867291cc01cf31",
+  "output_sha256": "67dbfaaf423cebf63e0e3920cebb24bbf27f1a032f197e25f05aa3280d6906c2",
+  "reviewer": {
+    "name": "Codex",
+    "kind": "agent",
+    "independent": false,
+    "method": "Manual review of the actual returned claim and exact quotation against the supplied Cedar revision-1 passage and requested event-log retention period. This is an authoring-agent review of one runtime probe, not a blind review or a full tuning/holdout evaluation."
+  },
+  "expected_status": "complete",
+  "actual_status": "complete",
+  "responsive": true,
+  "required_facets_complete": true,
+  "statements": [
+    {
+      "field": "claim",
+      "index": 0,
+      "text_sha256": "48f977d343a4c5422421ab8b21eaae620aca922d512fcfbd30101bd56a20b963",
+      "verdict": "supported",
+      "rationale": "The cited Cedar revision-1 policy explicitly retains application event logs for seven days after ingestion. The returned claim preserves the entity, revision, record kind, duration and starting event; it does not claim audit-record coverage or measured deletion latency. The quotation directly supports the full claim.",
+      "anchors": [
+        {
+          "citation_id": "E1",
+          "start": 0,
+          "end": 99
+        }
+      ],
+      "quote_alignment": "supports_claim"
+    }
+  ],
+  "comparisons_tested": false,
+  "abstention_tested": false,
+  "m4_acceptance_granted": false
+}

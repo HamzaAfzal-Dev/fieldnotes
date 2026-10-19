@@ -61,6 +61,7 @@ def test_candidate_transport_pins_8b_and_never_changes_deployed_identity(monkeyp
     calls = mock_candidate(monkeypatch)
     assert candidate.infer(packet(), 768)["output"] == output()
     sent = json.loads(calls[2].content)
+    assert calls[2].extensions["timeout"]["read"] == 3600
     assert sent["model"] == candidate.MODEL and candidate.MODEL != local.MODEL
     assert sent["raw"] is True and sent["think"] is False and "tools" not in sent
     assert sent["options"]["num_ctx"] == local.CONTEXT
@@ -70,6 +71,21 @@ def test_candidate_transport_pins_8b_and_never_changes_deployed_identity(monkeyp
     assert sent["prompt"].count("<|im_start|>user\n") == 1
     assert candidate.input_bound(packet()) >= len(sent["prompt"].encode())
     assert local.profile(768, 60) == before != candidate.profile(768, 60)
+
+
+def test_candidate_json_format_keeps_the_prompt_and_evidence_checks(monkeypatch: Any) -> None:
+    calls = mock_candidate(monkeypatch)
+    incoming = packet()
+    result = candidate.infer(incoming, 768, json_mode=True)
+    sent = json.loads(calls[2].content)
+    assert sent["format"] == "json"
+    assert sent["prompt"] == candidate.raw_prompt(incoming)
+    assert sent["model"] == candidate.MODEL
+    assert result["output"] == output()
+    assert evaluation.validate_output(result["output"], incoming) == output()
+    result["output"]["claims"][0]["evidence_ids"] = ["FOREIGN"]
+    with pytest.raises(ValueError):
+        evaluation.validate_output(result["output"], incoming)
 
 
 @pytest.mark.parametrize("after", [False, True])
@@ -255,3 +271,91 @@ def test_8b_runtime_failures_preserve_exact_packet_and_unknown_usage(filename: s
         hashlib.sha256(candidate.raw_prompt(packet).encode()).hexdigest()
         == (protocol["raw_prompt_sha256s"][case.id])
     )
+
+
+def test_extended_evaluation_binds_timeout_and_cannot_resume_short_run(
+    tmp_path: Path, monkeypatch: Any
+) -> None:
+    calls = []
+
+    def controlled(packet: Any, config: Any, active: Any, **kw: Any) -> Any:
+        calls.append(kw)
+        return {
+            "output": {"status": "insufficient_evidence", "claims": [], "limitations": []},
+            "input_tokens": 100,
+            "output_tokens": 30,
+        }
+
+    monkeypatch.setattr(answer_process, "generate", controlled)
+    target = tmp_path / "extended.json"
+    run = evaluation.generate_run(
+        target, selection="tuning", candidate=True, timeout_seconds=3600, budget=180000
+    )
+    assert len(calls) == 20
+    assert all(c == {"candidate": True, "candidate_timeout_seconds": 3600} for c in calls)
+    assert run.configuration["deadline_seconds"] == 3600
+    assert run.configuration["provider_id"] == candidate.profile(768, 3600)
+    evaluation.validate_run(run, evaluation.load_corpus())
+    before = target.read_bytes()
+    with pytest.raises(ValueError, match="Resume cannot mix"):
+        evaluation.generate_run(
+            target, selection="tuning", candidate=True, budget=180000, resume=True
+        )
+    assert target.read_bytes() == before and len(calls) == 20
+
+
+@pytest.mark.parametrize("timeout", [0, 3601, True, 1.5])
+def test_evaluation_rejects_invalid_stall_guards(timeout: Any) -> None:
+    with pytest.raises(ValueError):
+        evaluation.configuration(candidate=True, timeout_seconds=timeout)
+
+
+def test_application_evaluation_cannot_select_long_candidate_timeout() -> None:
+    with pytest.raises(ValueError):
+        evaluation.configuration(timeout_seconds=3600)
+
+
+def test_completed_extended_probe_binds_cache_format_usage_and_manual_review() -> None:
+    root = evaluation.DIRECTORY / "model-8b-tuning"
+    row = json.loads((root / "runtime-probe-q8-json.json").read_text())
+    review = json.loads((root / "probe-source-review.json").read_text())
+    corpus = evaluation.load_corpus()
+    case = next(c for c in corpus.cases if c.id == row["case_id"])
+    assert case.id == "Q01" and case.split == "tuning"
+    packet = evaluation.packet_for(corpus, case, snapshot=row["configuration"])
+    assert row["configuration"] == evaluation.configuration(
+        corpus, selection="tuning", candidate=True, timeout_seconds=3600
+    )
+    assert row["packet_sha256"] == review["packet_sha256"] == evaluation.digest(packet)
+    assert row["experimental_profile_id"] == evaluation.digest(
+        [row["configuration"], row["runtime_options"], row["decoding_options"]]
+    )
+    assert row["runtime_options"]["OLLAMA_KV_CACHE_TYPE"] == "q8_0"
+    assert row["observed_runner_flags"]["--cache-type-k"] == "q8_0"
+    assert row["observed_runner_flags"]["--cache-type-v"] == "q8_0"
+    assert row["decoding_options"] == {"format": "json"}
+    assert row["outcome"] == "valid" and not row["usage_estimated"]
+    assert row["input_tokens"] + row["output_tokens"] == row["charged_tokens"] == 890
+    assert 60 < row["seconds"] < row["configuration"]["deadline_seconds"]
+    assert evaluation.validate_output(row["output"], packet) == row["output"]
+    assert review["trial_sha256"] == evaluation.digest(row)
+    assert review["output_sha256"] == evaluation.digest(row["output"])
+    assert not review["reviewer"]["independent"] and not review["m4_acceptance_granted"]
+    assert not review["comparisons_tested"] and not review["abstention_tested"]
+    for statement in review["statements"]:
+        claim = row["output"]["claims"][statement["index"]]
+        assert statement["text_sha256"] == evaluation.digest(claim["text"])
+        anchor = statement["anchors"][0]
+        evidence = next(e for e in packet["evidence"] if e["citation_id"] == anchor["citation_id"])
+        assert evidence["text"][anchor["start"] : anchor["end"]] == claim["exact_quote"]
+
+
+@pytest.mark.parametrize("filename", ["runtime-probe-extended.json", "runtime-probe-q8-cache.json"])
+def test_operator_cancelled_trials_are_not_reported_as_exhausted_deadlines(filename: str) -> None:
+    root = evaluation.DIRECTORY / "model-8b-tuning"
+    row = json.loads((root / filename).read_text())
+    assert row["ended_by_operator"] is True
+    assert row["outcome"] in {"provider_error", "cancelled"} and row["output"] is None
+    assert row["seconds"] < row["configuration"]["deadline_seconds"] == 3600
+    assert row["charged_tokens"] == row["reserved_tokens"] == 4710
+    assert row["usage_estimated"] and row["input_tokens"] is None and row["output_tokens"] is None

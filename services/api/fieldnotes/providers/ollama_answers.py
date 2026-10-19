@@ -118,13 +118,21 @@ def infer(
     model: str = MODEL,
     manifest: str = MODEL_DIGEST,
     renderer: Callable[[dict[str, Any]], str] | None = None,
+    request_timeout_seconds: int = 90,
+    json_mode: bool = False,
 ) -> dict[str, Any]:
     render = raw_prompt if renderer is None else renderer
     rendered = render(packet)
     bound = len(rendered.encode()) + 8
     if bound + maximum > CONTEXT:
         raise GenerationUnavailable("Local model context exceeds bound")
-    with httpx.Client(timeout=90, trust_env=False, follow_redirects=False) as client:
+    if type(json_mode) is not bool:
+        raise GenerationUnavailable("Invalid inference response format")
+    if type(request_timeout_seconds) is not int or not 1 <= request_timeout_seconds <= 3600:
+        raise GenerationUnavailable("Invalid inference transport timeout")
+    with httpx.Client(
+        timeout=request_timeout_seconds, trust_env=False, follow_redirects=False
+    ) as client:
         verify_model(client, model=model, manifest=manifest)
         raw = request_json(
             client,
@@ -136,7 +144,7 @@ def infer(
                 "raw": True,
                 "stream": False,
                 "think": False,
-                "format": AnswerOutput.model_json_schema(),
+                "format": "json" if json_mode else AnswerOutput.model_json_schema(),
                 "keep_alive": 0,
                 "options": {
                     "num_ctx": CONTEXT,

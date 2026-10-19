@@ -174,6 +174,61 @@ def test_model_error_and_oversized_response_are_content_free(monkeypatch: Any) -
     assert "private-output" not in str(exc.value)
 
 
+def test_candidate_can_finish_after_application_timeout(monkeypatch: Any) -> None:
+    original = subprocess.Popen
+
+    def spawn(command: Any, **kw: Any) -> Any:
+        return original(
+            [sys.executable, "-c", "import time; time.sleep(0.2); print('{\"ok\":true}')"],
+            **kw,
+        )
+
+    monkeypatch.setattr(answer_process.subprocess, "Popen", spawn)
+    config = Settings().model_copy(update={"answer_timeout_seconds": 0.01})
+    assert answer_process.generate(
+        packet(), config, lambda: True, candidate=True, candidate_timeout_seconds=3
+    ) == {"ok": True}
+
+
+@pytest.mark.parametrize("cancelled", [True, False])
+def test_extended_candidate_still_honors_cancellation_and_parent_deadline(
+    monkeypatch: Any, cancelled: bool
+) -> None:
+    original = subprocess.Popen
+    children = []
+
+    def spawn(command: Any, **kw: Any) -> Any:
+        child = original([sys.executable, "-c", "import time; time.sleep(30)"], **kw)
+        children.append(child)
+        return child
+
+    monkeypatch.setattr(answer_process.subprocess, "Popen", spawn)
+    with pytest.raises(local.GenerationUnavailable):
+        answer_process.generate(
+            packet(),
+            Settings(),
+            lambda: not cancelled,
+            candidate=True,
+            candidate_timeout_seconds=3600,
+            deadline=time.monotonic() + 0.3,
+        )
+    assert children[0].poll() is not None
+
+
+@pytest.mark.parametrize(
+    "override", [{"candidate_timeout_seconds": 3600}, {"candidate_json_output": True}]
+)
+def test_evaluation_override_cannot_change_application_route(
+    monkeypatch: Any, override: dict[str, Any]
+) -> None:
+    def forbidden(*args: Any, **kw: Any) -> Any:
+        pytest.fail("Invalid override must not launch inference")
+
+    monkeypatch.setattr(answer_process.subprocess, "Popen", forbidden)
+    with pytest.raises(local.GenerationUnavailable, match="Invalid evaluation"):
+        answer_process.generate(packet(), Settings(), lambda: True, **override)
+
+
 @pytest.mark.parametrize("cancelled", [True, False])
 @pytest.mark.parametrize("candidate", [True, False])
 def test_hard_deadline_and_cancellation_reap_the_inference_child(

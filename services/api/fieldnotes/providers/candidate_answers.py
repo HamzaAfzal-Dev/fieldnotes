@@ -72,8 +72,16 @@ def profile(max_output: int, timeout: int) -> str:
     )
 
 
-def infer(packet: dict[str, Any], maximum: int) -> dict[str, Any]:
-    return local.infer(packet, maximum, model=MODEL, manifest=MODEL_DIGEST, renderer=raw_prompt)
+def infer(packet: dict[str, Any], maximum: int, *, json_mode: bool = False) -> dict[str, Any]:
+    return local.infer(
+        packet,
+        maximum,
+        model=MODEL,
+        manifest=MODEL_DIGEST,
+        renderer=raw_prompt,
+        request_timeout_seconds=3600,
+        json_mode=json_mode,
+    )
 
 
 def setup() -> None:
@@ -110,6 +118,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["setup", "infer"])
     parser.add_argument("--max-output", type=int, default=768)
+    parser.add_argument("--json-output", action="store_true")
     args = parser.parse_args()
     try:
         if args.command == "setup":
@@ -118,7 +127,9 @@ def main() -> None:
             if not 128 <= args.max_output <= 1500:
                 raise local.GenerationUnavailable("Invalid output limit")
             packet = json.loads(sys.stdin.buffer.read(100_001))
-            sys.stdout.write(local.encoded(infer(packet, args.max_output)))
+            sys.stdout.write(
+                local.encoded(infer(packet, args.max_output, json_mode=args.json_output))
+            )
     except Exception:
         raise SystemExit("Candidate generation failed; no provider content retained.") from None
 

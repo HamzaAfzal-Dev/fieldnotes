@@ -135,8 +135,18 @@ def cases_for(corpus: Corpus, selection: str = "all") -> list[Case]:
 
 
 def configuration(
-    corpus: Corpus | None = None, *, selection: str = "all", candidate: bool = False
+    corpus: Corpus | None = None,
+    *,
+    selection: str = "all",
+    candidate: bool = False,
+    timeout_seconds: int = 60,
 ) -> dict[str, Any]:
+    if (
+        type(timeout_seconds) is not int
+        or not 1 <= timeout_seconds <= 3600
+        or (not candidate and timeout_seconds != 60)
+    ):
+        raise ValueError("Extended timeout is restricted to explicit candidate evaluation")
     corpus = corpus or load_corpus()
     cases_for(corpus, selection)
     adapter = candidate_answers if candidate else local
@@ -150,10 +160,10 @@ def configuration(
         "model_digest": adapter.MODEL_DIGEST,
         "runtime": adapter.RUNTIME_VERSION,
         "prompt_version": adapter.VERSION,
-        "provider_id": adapter.profile(768, 60),
+        "provider_id": adapter.profile(768, timeout_seconds),
         "protocol_sha256": digest([policy, REPAIR_POLICY, adapter.VERSION]),
         "output_limit": 768,
-        "deadline_seconds": 60,
+        "deadline_seconds": timeout_seconds,
         "repair_enabled": False,
         "policy": policy,
         "repair_policy": REPAIR_POLICY,
@@ -226,6 +236,8 @@ def validate_run(run: Run, corpus: Corpus, *, complete: bool = True) -> None:
         or cfg["repair_enabled"] is not False
         or cfg["output_limit"] != 768
         or cfg["context_limit"] != 8192
+        or type(cfg["deadline_seconds"]) is not int
+        or not 1 <= cfg["deadline_seconds"] <= 3600
     ):
         raise ValueError("Unsupported historical evaluation protocol")
     material = [
@@ -325,11 +337,14 @@ def generate_run(
     budget: int = 300_000,
     selection: str = "all",
     candidate: bool = False,
+    timeout_seconds: int = 60,
 ) -> Run:
     corpus = load_corpus()
     selected = cases_for(corpus, selection)
     adapter = candidate_answers if candidate else local
-    identity = configuration(corpus, selection=selection, candidate=candidate)
+    identity = configuration(
+        corpus, selection=selection, candidate=candidate, timeout_seconds=timeout_seconds
+    )
     packets = [packet_for(corpus, case, snapshot=identity) for case in selected]
     reserves = [adapter.input_bound(packet) + 768 for packet in packets]
     if any(amount > local.CONTEXT for amount in reserves) or sum(reserves) > budget:
@@ -347,7 +362,9 @@ def generate_run(
             raise ValueError("Refusing to overwrite a run; use --resume")
         run = Run.model_validate_json(path.read_text())
         validate_run(run, corpus, complete=False)
-        if run.configuration != configuration(corpus, selection=selection, candidate=candidate):
+        if run.configuration != configuration(
+            corpus, selection=selection, candidate=candidate, timeout_seconds=timeout_seconds
+        ):
             raise ValueError("Resume cannot mix model or prompt configurations")
         if budget != run.max_reserved_tokens:
             raise ValueError("Resume budget changed")
@@ -359,7 +376,9 @@ def generate_run(
         run = Run(
             schema_version="fieldnotes.answer-run.v1",
             corpus_sha256=CORPUS_SHA256,
-            configuration=configuration(corpus, selection=selection, candidate=candidate),
+            configuration=configuration(
+                corpus, selection=selection, candidate=candidate, timeout_seconds=timeout_seconds
+            ),
             fixture_only=True,
             max_reserved_tokens=budget,
             started_at=datetime.now(UTC).isoformat(),
@@ -389,11 +408,18 @@ def generate_run(
         save(path, run.model_dump())  # Durable intent before inference; resume cannot replay it.
         before = time.monotonic()
         try:
-            result = (
-                answer_process.generate(packet, config, lambda: True, candidate=True)
-                if candidate
-                else answer_process.generate(packet, config, lambda: True)
-            )
+            if candidate and timeout_seconds != 60:
+                result = answer_process.generate(
+                    packet,
+                    config,
+                    lambda: True,
+                    candidate=True,
+                    candidate_timeout_seconds=timeout_seconds,
+                )
+            elif candidate:
+                result = answer_process.generate(packet, config, lambda: True, candidate=True)
+            else:
+                result = answer_process.generate(packet, config, lambda: True)
             incoming, outgoing = result["input_tokens"], result["output_tokens"]
             if (
                 type(incoming) is not int
@@ -432,6 +458,12 @@ def main() -> None:
         help="Fixed staged 8B adapter, synthetic evaluation only",
     )
     parser.add_argument("--selection", choices=["all", "tuning"], default="all")
+    parser.add_argument(
+        "--timeout-seconds",
+        type=int,
+        default=60,
+        help="Candidate evaluation stall guard, up to 3600; not a quality threshold",
+    )
     parser.add_argument("--max-reserved-tokens", type=int, default=300_000)
     args = parser.parse_args()
     try:
@@ -441,6 +473,7 @@ def main() -> None:
             budget=args.max_reserved_tokens,
             selection=args.selection,
             candidate=args.candidate,
+            timeout_seconds=args.timeout_seconds,
         )
     except KeyboardInterrupt:
         raise SystemExit(

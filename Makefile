@@ -167,7 +167,7 @@ stage-generation-candidate:
 	uv run --inexact --project services/api python -m fieldnotes.providers.candidate_answers setup
 
 eval-answers-8b-tuning:
-	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_evaluation generate --candidate --selection tuning --resume --output .data/evals/answer-8b-tuning.json --max-reserved-tokens 180000
+	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_evaluation generate --candidate --selection tuning --timeout-seconds 3600 --resume --output .data/evals/answer-8b-extended-tuning.json --max-reserved-tokens 180000
 
 eval-answers-candidates-check:
 	uv run --inexact --project services/api python -m fieldnotes.retrieval.answer_review verify --run evals/answers/prompt-v3-tuning/run.json --review evals/answers/prompt-v3-tuning/review.json --output evals/answers/prompt-v3-tuning/measurement.json --report evals/answers/prompt-v3-tuning/report.md
@@ -178,3 +178,8 @@ eval-answers-candidates-check:
 
 validate-grounding:
 	FIELDNOTES_LIVE_GROUNDING=1 uv run --inexact --project services/api pytest services/api/tests/test_answer_grounding_live.py -q
+
+# One synthetic runtime probe, not a semantic acceptance gate; owns/stops its daemon.
+.PHONY: probe-generation-8b
+probe-generation-8b:
+	uv run --inexact --project services/api python evals/answers/model-8b-tuning/runtime_probe.py --cache-type q8_0 --json-output --timeout-seconds 3600 --output .data/evals/answer-8b-runtime-probe.json

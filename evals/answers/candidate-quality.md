@@ -1,6 +1,6 @@
 # Answer candidate comparison
 
-The retained experiments below were collected while the application used the pinned 1.7B/v2 adapter. At the user’s request, the older answer-model assets have since been removed and a fixed [8B runtime trial](model-8b-tuning/README.md) failed both 60-second attempts; the built app now uses its labeled deterministic test provider. See [ADR 0030](../../decisions/0030-8b-evaluation-and-model-cleanup.md). Three additional prompt candidates failed the original tuning requirements and were rejected. No original corpus bytes, labels, thresholds or holdout evidence were changed. No fresh acceptance holdout has been consumed.
+The retained experiments below were collected while the application used the pinned 1.7B/v2 adapter. At the user’s request, the older answer-model assets have since been removed and the [8B runtime trial](model-8b-tuning/README.md) subsequently returned one supported direct answer with a longer wait and changed cache/decoding settings; the built app now uses its labeled deterministic test provider. See [ADR 0030](../../decisions/0030-8b-evaluation-and-model-cleanup.md). Three additional prompt candidates failed the original tuning requirements and were rejected. No original corpus bytes, labels, thresholds or holdout evidence were changed. No fresh acceptance holdout has been consumed.
 
 ## Retained prompt experiments
 
@@ -50,3 +50,9 @@ Further acceptance requires a candidate that meets tuning requirements and a fre
 ## User-requested 8B trial
 
 The [8B runtime record](model-8b-tuning/README.md) retains two explicit synthetic Q01 attempts after installing the pinned model and removing the older answer-model assets. Both failed at the 60-second bound (60.659 and 60.395 seconds including child cleanup), with no answer or verified usage. The full 20-question semantic benchmark was not started; no grounding/comparison improvement can be claimed. The two unknown-usage calls retain 9,420 upper-bound tokens, independently of workspace quota. The inference service was stopped; only 8B remains installed and the app uses labeled deterministic answer mode. The separate meaning-search model remains verified and available.
+
+## Extended runtime observation
+
+The user accepts slow generation. [ADR 0031](../../decisions/0031-quality-before-generation-latency.md) records an explicit extended candidate guard and safe-resume binding. The [extended trial](model-8b-tuning/README.md) completed synthetic Q01 in 676.678 seconds with q8_0 context cache, Flash Attention and JSON output. It measured 808 input and 82 output tokens; a manual source-context review finds the returned retention claim and quotation supported. The default-cache/schema attempt was operator-cancelled after 1,602.862 seconds without an answer, and the q8_0/schema attempt was cancelled after 434.534 seconds to investigate decoding. Neither reached the 3,600-second guard. These differently terminated, memory-contended experiments cannot isolate a causal speedup or establish how long the cancelled calls would have needed.
+
+One completed direct answer is not a 20-case tuning evaluation or a comparison/abstention/holdout gate. No model promotion, application integration or M4 acceptance follows. Concurrent PostgreSQL checks suffered connection closures during the first memory-heavy trial and were rerun with inference stopped; concurrent application operation remains unqualified.
