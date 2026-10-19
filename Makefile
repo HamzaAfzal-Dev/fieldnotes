@@ -218,3 +218,9 @@ eval-groq-prompt-trials-check:
 	uv run --inexact --project services/api python evals/answers/groq-v2-tuning/score.py
 	uv run --inexact --project services/api python evals/answers/groq-v3-tuning/score.py
 	uv run --inexact --project services/api python evals/answers/groq-v4-tuning/score.py
+
+# Gemini candidates remain evaluation-only; these checks make no Google calls.
+.PHONY: eval-gemini-tuning-check
+eval-gemini-tuning-check:
+	uv run --inexact --project services/api python evals/answers/gemini-tuning/score.py
+	uv run --inexact --project services/api python evals/answers/gemini-tuning/score.py --folder evals/answers/gemini-flashlite-tuning

@@ -1,0 +1,19 @@
+{
+  "schema_version": "fieldnotes.gemini-tuning-measurement.v1",
+  "run_sha256": "8a76f7c146b10c9d142cb902d66e019db015bfe36bccbab4257a7f9681ce041b",
+  "complete_benchmark": false,
+  "meets_local_replacement_check": false,
+  "m4_acceptance": false,
+  "fresh_holdout_used": false,
+  "private_beta_approved": false,
+  "local_models_removed": false,
+  "usage": {
+    "calls": 1,
+    "reserved_tokens_for_planned_run": 137993,
+    "attempted_reservations": 6785,
+    "charged_tokens": 6785,
+    "estimated_calls": 1,
+    "elapsed_seconds_sum": 2.181
+  },
+  "stopped_error": "http_503"
+}

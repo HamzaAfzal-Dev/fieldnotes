@@ -151,3 +151,5 @@ Optional Groq drafts are available through an explicit external backend, with se
 The [full Groq tuning benchmark](evals/answers/groq-tuning/README.md) passes factual support and abstention but fails answer/comparison completeness. Current Groq is not yet a qualified replacement for the local answer models; no model assets were removed.
 
 The [comparison prompt follow-up](evals/answers/groq-v4-tuning/README.md) completed three further twenty-case trials. Coverage improved, but none passes all existing quality gates; the active Groq profile remains v1 and M4 stays open.
+
+The [Gemini key evaluation](evals/answers/gemini-tuning/README.md) confirms authentication, but Flash 3.8 was unavailable and the twenty-case Flash-Lite trial fails quality gates. The user confirmed a free-tier account; testing used only synthetic text. Gemini is not an application backend, and the current app/model selections remain unchanged.

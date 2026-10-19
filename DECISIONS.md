@@ -180,3 +180,8 @@ The user authorized all twenty tuning cases under the unchanged Groq profile to 
 ## Groq comparison prompt follow-up
 
 [ADR 0036](decisions/0036-groq-comparison-prompt-trials.md) records three new complete twenty-case tuning trials. [The retained comparison](evals/answers/groq-v4-tuning/README.md) improves complete answers to 13/14 and comparisons to 3/4, but the latest candidate introduces unsupported adoption/causal claims and still fails qualification. None is promoted: the app stays on v1, no fresh holdout is consumed, both local answer models and BGE remain installed, and M4 is open. Versioned internal evaluation profiles preserve old consent identities and fail closed for stale work; they add no user-facing override.
+
+
+## Gemini candidate evaluation
+
+[ADR 0037](decisions/0037-gemini-candidate-qualification.md) records the user-authorized Gemini key check. Authentication succeeds; Flash 3.8 returns HTTP 503 without retry. A separate twenty-case Flash-Lite trial has 19/20 valid outputs, 16/18 supported claims, 10/14 complete answers and 1/4 complete comparisons, failing existing quality gates. The user confirmed a free-tier account, so only synthetic evidence was sent. Gemini remains evaluation-only; no private-library transfer, provider switch, fresh acceptance or local-model removal follows. [The report](evals/answers/gemini-tuning/README.md) distinguishes account data-use limits, availability and quality. M4 remains open.

@@ -1,0 +1,157 @@
+{
+  "schema_version": "fieldnotes.gemini-tuning-measurement.v1",
+  "run_sha256": "0f86ebb019acb809ad4a53cdcd42d19a54675502974ebc26231402a6c46f4eb7",
+  "complete_benchmark": true,
+  "meets_local_replacement_check": false,
+  "m4_acceptance": false,
+  "fresh_holdout_used": false,
+  "private_beta_approved": false,
+  "local_models_removed": false,
+  "usage": {
+    "calls": 20,
+    "reserved_tokens_for_planned_run": 137993,
+    "attempted_reservations": 137993,
+    "charged_tokens": 17522,
+    "estimated_calls": 0,
+    "elapsed_seconds_sum": 40.21
+  },
+  "review_sha256": "809e97dd6f81324d3422252d25a29dcd6e3720b02a0f317447bf564282815b24",
+  "summary": {
+    "case_count": 20,
+    "validated_output": {
+      "numerator": 19,
+      "denominator": 20,
+      "rate": 0.95,
+      "wilson95": [
+        0.763869,
+        0.991119
+      ]
+    },
+    "supported_claims": {
+      "numerator": 16,
+      "denominator": 18,
+      "rate": 0.888889,
+      "wilson95": [
+        0.672002,
+        0.96898
+      ]
+    },
+    "supported_factual_statements": {
+      "numerator": 22,
+      "denominator": 24,
+      "rate": 0.916667,
+      "wilson95": [
+        0.741512,
+        0.976841
+      ]
+    },
+    "correct_abstention": {
+      "numerator": 6,
+      "denominator": 6,
+      "rate": 1.0,
+      "wilson95": [
+        0.609666,
+        1.0
+      ]
+    },
+    "responsive_answer": {
+      "numerator": 10,
+      "denominator": 14,
+      "rate": 0.714286,
+      "wilson95": [
+        0.453509,
+        0.882786
+      ]
+    },
+    "disagreement_preserved": {
+      "numerator": 1,
+      "denominator": 4,
+      "rate": 0.25,
+      "wilson95": [
+        0.045587,
+        0.699358
+      ]
+    },
+    "negative_complete": {
+      "numerator": 0,
+      "denominator": 6,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.390334
+      ]
+    },
+    "negative_with_unsupported_assertions": {
+      "numerator": 0,
+      "denominator": 6,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.390334
+      ]
+    },
+    "quote_support_alignment": {
+      "numerator": 16,
+      "denominator": 16,
+      "rate": 1.0,
+      "wilson95": [
+        0.806392,
+        1.0
+      ]
+    },
+    "factual_limitations": 6,
+    "failures": [
+      {
+        "case_id": "Q12",
+        "category": "paraphrase",
+        "reason": "This response was rejected by the existing output validator and has no retained usable answer. Known usage is preserved. The provider response body and precise validation failure were not retained, so this record does not establish whether schema, citation, quote or another final-output condition caused rejection. It receives no semantic or completeness credit."
+      },
+      {
+        "case_id": "Q26",
+        "category": "disagreement",
+        "reason": "Both actual measurement pairs, shared forty-request trace and opposing recommendations are retained, meeting the frozen comparison facets. Each claim adds leading the authors to recommend, asserting a causal motivation not explicitly established by its source. Measurements and recommendations stated together do not prove that motive. Both whole statements are mixed, consistently with the prior Groq v4 review."
+      },
+      {
+        "case_id": "Q27",
+        "category": "disagreement",
+        "reason": "Seven days to reduce stored data and thirty days to support investigations, and both actual quotations, are supported. The frozen required distinction that neither recommendation is an adopted joint policy is omitted."
+      },
+      {
+        "case_id": "Q28",
+        "category": "disagreement",
+        "reason": "The adopted forty-five-second lease and authored sixty-second proposal and their actual quotations are supported. The required explicit untested qualification is omitted; a proposal need not be untested."
+      },
+      {
+        "case_id": "Q29",
+        "category": "disagreement",
+        "reason": "Both ninety versus eighty correct classifications and the same one-hundred-sample basis are supported, as are the corresponding exact quotations. The required different recommendations and absence of an established explanation for the difference are omitted."
+      }
+    ]
+  },
+  "criteria": {
+    "validated_output": {
+      "minimum": 1.0,
+      "passed": false
+    },
+    "supported_claims": {
+      "minimum": 0.9,
+      "passed": false
+    },
+    "supported_factual_statements": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "correct_abstention": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "responsive_answer": {
+      "minimum": 0.9,
+      "passed": false
+    },
+    "disagreement_preserved": {
+      "minimum": 1.0,
+      "passed": false
+    }
+  }
+}
