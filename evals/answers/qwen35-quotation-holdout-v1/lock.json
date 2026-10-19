@@ -1,0 +1,16 @@
+{
+  "schema_version": "fieldnotes.quotation-holdout-lock.v1",
+  "frozen_at_utc": "2026-10-19T08:06:12.442484+00:00",
+  "corpus_sha256": "7262a358065bb36eddaf8bc5f810fd02229c05e2c2edad0db1acb3ed0c489616",
+  "adjudication_sha256": "5af3208a107cb818003d587ee79c1cc0311089c9d1d68d8c1311e35775978f6f",
+  "prompt_version": "qwen35-evidence-quotes-v4",
+  "provider_id": "local-choice-cbdf278b74f74ec92b9d6d7a11228032e94d3b2e",
+  "question_count": 50,
+  "answerable_count": 35,
+  "negative_count": 15,
+  "comparison_count": 10,
+  "maximum_reserved_tokens": 300000,
+  "review_kind": "authoring agent; not independent human",
+  "acceptance_scope": "Local quotation selection only; not freeform synthesis, live retrieval, hosted or private-beta acceptance",
+  "first_run_output": "run.json"
+}
