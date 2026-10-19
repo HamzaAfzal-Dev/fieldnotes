@@ -24,6 +24,7 @@
       (choice) => choice.provider_id === selectedProvider,
     ),
   );
+  const quoted = $derived(selectedModel?.answer_style === 'evidence_quotes');
   function changeModel() {
     consent = false;
     recoveryConsent = false;
@@ -428,7 +429,11 @@
         aria-describedby="model-notice"
       >
         {#each history.model_choices as choice}
-          <option value={choice.provider_id}>{choice.model_name}</option>
+          <option value={choice.provider_id}
+            >{choice.model_name} · {choice.answer_style === 'evidence_quotes'
+              ? 'quotations'
+              : 'draft'}</option
+          >
         {/each}
       </select>
       <p id="model-notice" class="muted">
@@ -443,11 +448,22 @@
   {/if}
   {#if history?.backend === 'ollama'}
     <div class="notice">
-      <strong>Local AI · experimental</strong>
+      <strong
+        >{quoted
+          ? 'AI-selected quotations · experimental'
+          : 'Local AI · experimental'}</strong
+      >
       <p>
-        {selectedModel?.model_name ?? history.model_name} runs on this machine. Your
-        question and selected passages stay here. It produces a draft, which may contain
-        mistakes. Review each claim against its cited evidence.
+        {selectedModel?.model_name ?? history.model_name} runs on this machine.
+        {#if quoted}
+          It selects passages and preserves their exact wording. This mode
+          returns source quotations, not a rewritten synthesis. Selection may be
+          incomplete or irrelevant; inspect the cited evidence.
+        {:else}
+          Your question and selected passages stay here. It produces a draft,
+          which may contain mistakes. Review each claim against its cited
+          evidence.
+        {/if}
       </p>
     </div>
   {:else if history?.backend === 'fake'}
@@ -647,7 +663,9 @@
           disabled={locked}
         /><span
           >I choose to {history?.backend === 'ollama'
-            ? `generate a local AI draft with ${selectedModel?.model_name ?? history.model_name} from this question and selected evidence`
+            ? quoted
+              ? `select cited quotations with ${selectedModel?.model_name ?? history.model_name} from this question and selected evidence`
+              : `generate a local AI draft with ${selectedModel?.model_name ?? history.model_name} from this question and selected evidence`
             : 'run the local deterministic test with this question and evidence'}.</span
         ></label
       >
@@ -667,7 +685,9 @@
           : pendingRequest
             ? 'Retry same run'
             : history?.backend === 'ollama'
-              ? 'Generate draft'
+              ? quoted
+                ? 'Find evidence answer'
+                : 'Generate draft'
               : 'Start test run'}</button
       >
     </form>
@@ -679,12 +699,17 @@
           ? 'RETRIEVAL RESULT · NO DRAFT GENERATED'
           : current.is_fake
             ? 'STORED TEST RUN · NO RESEARCH ANSWER'
-            : 'AI DRAFT · REVIEW CITED EVIDENCE'}</span
+            : current.answer_style === 'evidence_quotes'
+              ? 'AI-SELECTED QUOTATIONS · REVIEW CITED EVIDENCE'
+              : 'AI DRAFT · REVIEW CITED EVIDENCE'}</span
       >
       <h2 id="run-heading" aria-live="polite" tabindex="-1">
         {current.status === 'running' && current.attempts === 2
           ? 'Repairing response'
-          : labels[current.status]}
+          : current.status === 'complete' &&
+              current.answer_style === 'evidence_quotes'
+            ? 'Evidence answer ready'
+            : labels[current.status]}
       </h2>
       {#if current.question}<p class="run-question">{current.question}</p>{/if}
       {#if current.retrieval}<div class="notice">
@@ -791,15 +816,18 @@
         </form>
       {/if}
       {#if !current.is_fake && current.status === 'complete'}<p class="muted">
-          Citation references and quotations were checked. Claim support has not
-          been evaluated.
+          {current.answer_style === 'evidence_quotes'
+            ? 'These are exact quotations from the pinned passages. Source fidelity was checked; relevance and completeness still need your review.'
+            : 'Citation references and quotations were checked. Claim support has not been evaluated.'}
         </p>{/if}
       {#if current.output}
         {#each current.output.limitations as limitation}<p>
             {limitation}
           </p>{/each}
         {#each current.output.claims as claim}<div>
-            <p>{claim.text}</p>
+            {#if current.answer_style !== 'evidence_quotes'}<p>
+                {claim.text}
+              </p>{/if}
             {#if claim.exact_quote}<blockquote>
                 {claim.exact_quote}
               </blockquote>{/if}{#each claim.evidence_ids as citation}{@const item =

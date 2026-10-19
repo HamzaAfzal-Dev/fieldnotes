@@ -67,7 +67,7 @@ def test_selection_persists_and_worker_uses_pinned_model_with_long_lease(
                 )
         if outcome != "complete":
             assert not active()
-        return {
+        generated = {
             "output": {
                 "status": "complete",
                 "claims": [
@@ -82,6 +82,11 @@ def test_selection_persists_and_worker_uses_pinned_model_with_long_lease(
             "input_tokens": 120,
             "output_tokens": 40,
         }
+        if models.uses_quotes(config):
+            from fieldnotes.providers.qwen35_answers import quotations
+
+            generated["output"] = quotations({"evidence_ids": ["E1"]}, value)
+        return generated
 
     monkeypatch.setattr(answer_process, "generate", generate)
     assert answers.process_one(t["engine"], t["settings"], workspace=t["workspace"])
@@ -165,7 +170,11 @@ def test_transport_uses_exact_selected_manifest_and_json_contract(
         local.httpx, "Client", lambda **kw: original(transport=httpx.MockTransport(handle), **kw)
     )
     assert models.infer(packet(), 768, model)["input_tokens"] == 100
-    assert sent[0]["model"] == model and sent[0]["format"] == "json"
+    assert sent[0]["model"] == model
+    if model == "qwen3.5:4b":
+        assert sent[0]["format"]["properties"]["evidence_ids"]["items"]["enum"] == ["E1"]
+    else:
+        assert sent[0]["format"] == "json"
     assert sent[0].get("runner") == ("llamacpp" if model == "qwen3.5:4b" else None)
     assert "never-fetch.invalid" not in sent[0]["prompt"]
 
@@ -287,15 +296,12 @@ def test_retained_qwen35_smoke_binds_tuning_packets_outputs_and_source_review() 
     raw = (folder / "run.json").read_bytes()
     run = json.loads(raw)
     review = json.loads((folder / "review.json").read_text())
-    config = Settings(
-        _env_file=None,
-        environment="test",
-        answer_backend="ollama",
-        answer_models=",".join(models.MODELS),
-        answer_model="qwen3.5:4b",
-        answer_timeout_seconds=3600,
+    protocol = json.loads((ROOT / "evals/answers/model-qwen35-tuning/protocol.json").read_text())
+    assert (
+        run["provider_id"]
+        == "local-choice-"
+        + hashlib.sha256(local.encoded(protocol["profile_material"]).encode()).hexdigest()[:40]
     )
-    assert run["provider_id"] == models.identity(config)
     assert review["run_sha256"] == hashlib.sha256(raw).hexdigest()
     assert review["m4_acceptance"] is False and review["fresh_holdout_used"] is False
     assert not review["independent_human_review"]

@@ -1,6 +1,6 @@
 # Local answer generation
 
-Fieldnotes can generate experimental drafts from selected passages using pinned local Qwen models. No model key or paid service is needed. Keep use within the project's synthetic/licensed-public scope while M4 quality acceptance and private-beta gates remain open.
+Fieldnotes can select exact evidence quotations with Qwen3.5 4B or generate experimental drafts with Qwen3 8B. No model key or paid service is needed. Keep use within the project's synthetic/licensed-public scope while M4 quality acceptance and private-beta gates remain open.
 
 ## Current machine configuration
 
@@ -19,13 +19,21 @@ The local deployment uses a **3,600-second stalled-run guard**, with a lease thi
 
 For development, both API and worker can use `FIELDNOTES_ANSWER_BACKEND=ollama FIELDNOTES_ANSWER_MODELS=qwen3.5:4b,qwen3:8b FIELDNOTES_ANSWER_MODEL=qwen3.5:4b FIELDNOTES_ANSWER_TIMEOUT_SECONDS=3600 make dev`. Ordinary development remains off; fake remains the labeled deterministic test provider. The historical single-model setup below is retained for reproduction and is not required for this machine.
 
-## Qwen3.5 observations
+## Current Qwen3.5 quotation mode
+
+[ADR 0033](../decisions/0033-qwen35-evidence-quotation-answers.md) changes the default 4B behavior to **AI-selected quotations**. Choose “qwen3.5:4b · quotations” and consent to selecting cited quotations. The model selects up to three evidence IDs; the server copies whole pinned passages and rejects rewritten prose. Quotes retain source qualifications, but relevance, completeness and source truth still need review. No new packages, model downloads or paid services are required.
+
+Each passage must fit 2,000 Unicode characters, the prompt must fit the existing context budget, and expanded output must fit 16,000 UTF-8 bytes. Token usage measures the selection call; server-copied quotations are not generated tokens. Old saved drafts keep their style; old queued profiles fail before inference and need fresh consent for the new profile. The 8B draft choice, installation descriptor and assets are unchanged.
+
+The [retained quotation trial](../evals/answers/model-qwen35-grounding/README.md) covers fourteen answerable questions, four comparisons and six unanswerable questions successfully on the existing tuning set, in 136.495 seconds total. This narrower behavior does not qualify freeform synthesis or satisfy fresh-holdout/M4 acceptance. 8B remains installed.
+
+## Historical Qwen3.5 draft observations
 
 The [retained three-case smoke](../evals/answers/model-qwen35-smoke/README.md) completed a direct answer in 18.234 seconds, a qualified comparison in 19.171 seconds and correct missing-information abstention in 9.807 seconds. Manual authoring-agent source review supports those specific results. Actual built UI/worker calls completed a direct answer in 19.259 seconds and correct absent-cost abstention in 14.059 seconds; source-scoped generation and explicit recovery also passed. One UI draft duplicated a supported claim, which remains recorded. This is promising local functionality, not full tuning, fresh-holdout, independent-human or M4 quality acceptance. The retained 8B assets were not removed or requalified through a new full UI completion.
 
-## Conditional 8B cleanup check
+## Historical conditional 8B cleanup check
 
-The user requested uninstalling Qwen3 8B if Qwen3.5 4B met Fieldnotes' requirements. A [full twenty-case tuning run and source review](../evals/answers/model-qwen35-tuning/README.md) completed with 20/20 valid outputs and 6/6 correct abstentions, but comparison coverage was 3/4 against the existing 4/4 requirement. One answer omitted recommendation reasons and the unadopted-policy qualification; another overstated a source attribution. The condition was not met, so **8B remains installed and selectable**. This is not a qualification of 8B. Qwen3.5 remains the experimental default, and M4 quality acceptance remains open. No model settings, quotas or assets changed.
+The user requested uninstalling Qwen3 8B if Qwen3.5 4B met Fieldnotes' requirements. A [full twenty-case tuning run and source review](../evals/answers/model-qwen35-tuning/README.md) completed with 20/20 valid outputs and 6/6 correct abstentions, but comparison coverage was 3/4 against the existing 4/4 requirement. One answer omitted recommendation reasons and the unadopted-policy qualification; another overstated a source attribution. The condition was not met, so **8B remains installed and selectable**. This is not a qualification of 8B. Qwen3.5 remains the experimental default, and M4 quality acceptance remains open. That cleanup check changed no model settings, quotas or assets; the later quotation-mode improvement is documented above.
 
 ## Historical single-model setup
 

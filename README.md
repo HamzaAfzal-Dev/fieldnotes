@@ -62,7 +62,7 @@ For the built local deployment, open **http://localhost:5183/library**. On an ex
 
 ### Optional local answer workflow
 
-The built local deployment supports an **Answer model** selector for pinned Qwen3.5 4B and retained Qwen3 8B. Both remain experimental, with model-specific consent, durable saved-run identities, cancellation and a one-hour stalled-run guard. Keep `make generation-models-serve` running, then start `make local-deploy`; see [setup and current machine configuration](docs/21-local-generation.md#current-machine-configuration). Full claim-support quality acceptance remains open.
+The built local deployment supports an **Answer model** selector for pinned Qwen3.5 4B and retained Qwen3 8B. Both remain experimental, with model-specific consent, durable saved-run identities, cancellation and a one-hour stalled-run guard. Keep `make generation-models-serve` running, then start `make local-deploy`; see [setup and current machine configuration](docs/21-local-generation.md#current-machine-configuration). Qwen3.5 now selects exact source quotations; Qwen3 8B retains draft generation. See [the quotation-mode decision](decisions/0033-qwen35-evidence-quotation-answers.md). Freeform synthesis and full quality acceptance remain open.
 
 The optional historical application adapter uses the pinned local Qwen model after explicit `make generation-setup`, with `make generation-serve` kept running in another terminal. Restart the API/worker after migration/setup. The model generates experimental drafts from manually selected or automatically retrieved pinned passages; no content goes to a paid/external provider. Citation/quote checks do not establish claim support. See [local generation setup, limits and privacy](docs/21-local-generation.md).
 

@@ -1,0 +1,31 @@
+{
+  "scope": "Synthetic built UI/worker smoke; not M4 quality acceptance",
+  "elapsed_seconds": 21.93,
+  "model_name": "qwen3.5:4b",
+  "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+  "provider": "local-choice-cbdf278b74f74ec92b9d6d7a11228032e94d3b2e",
+  "prompt_version": "qwen35-evidence-quotes-v4",
+  "question": "How many days does the Cedar trial retain its logs?",
+  "evidence": [
+    {
+      "citation_id": "E1",
+      "text": "The Cedar trial retains its logs for seven days. Café 学習. builtanswertrail1792394259043."
+    }
+  ],
+  "output": {
+    "claims": [
+      {
+        "text": "The Cedar trial retains its logs for seven days. Café 学習. builtanswertrail1792394259043.",
+        "exact_quote": "The Cedar trial retains its logs for seven days. Café 学習. builtanswertrail1792394259043.",
+        "evidence_ids": [
+          "E1"
+        ]
+      }
+    ],
+    "status": "complete",
+    "limitations": []
+  },
+  "input_tokens": 431,
+  "output_tokens": 9,
+  "usage_estimated": false
+}

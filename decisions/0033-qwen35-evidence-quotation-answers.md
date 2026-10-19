@@ -1,0 +1,13 @@
+# 0033: Qwen3.5 evidence quotation answers
+
+Accepted for the experimental local application on 2026-10-19; M4 quality acceptance remains open.
+
+The user asked to improve Qwen3.5 4B. The baseline twenty-case tuning review failed full comparison coverage. Two further freeform prompts still produced unsupported interpretation or mixed facts from different sources under a single citation. Their actual observations and rejection witnesses are retained, without rerunning the historical holdout.
+
+Use Qwen3.5 to select evidence IDs, then have the server copy each selected immutable passage verbatim. The model cannot publish rewritten factual prose in this mode. The UI labels this **AI-selected quotations**, shows source links and requests consent for selecting quotations. Qwen3 8B retains its experimental draft mode. This narrows the 4B behavior: it does not deliver freeform synthesis. Selecting irrelevant or incomplete evidence remains possible, and a source quotation does not establish real-world truth.
+
+The fixed selection schema permits at most three authorized IDs, rejects duplicates and extra fields, and is revalidated after the bounded child returns. Each admitted passage is at most 2,000 Unicode characters. Expanded answer JSON is capped at 16,000 UTF-8 bytes; token reservations and measured usage concern the actual selection prompt/output, not the copied source text. Context remains 8,192 tokens, output limit 768, with the existing one-hour stalled-run guard. Server access, lease, cancellation, budget, repair, recovery and deletion fences remain mandatory.
+
+The new prompt/schema profile is `qwen35-evidence-quotes-v4`. Consent is bound to its new provider identity. Old queued profiles fail before inference; saved historical drafts keep their original style. The installation descriptor and 8B profile remain unchanged, and no assets are removed. Because quotation selection changes the product behavior, it does not fulfill a freeform-synthesis replacement qualification for the user's conditional 8B removal.
+
+On the existing tuning set, fourteen answerable questions select the required passages, all four comparisons retain both sources, and six unanswerable questions select nothing. Eighteen displayed quotations match their pinned sources exactly. Total measured inference time is 136.495 seconds (5.324–9.394 per case). This authoring-agent review concerns twenty synthetic tuning cases, not independent review or unseen acceptance. Full protocols, measurements, reviews and rejected experiments are in [the experiment record](../evals/answers/model-qwen35-grounding/README.md). Fresh-holdout and broader M4 acceptance remain pending.

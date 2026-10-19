@@ -1,0 +1,25 @@
+{
+  "scope": "Synthetic built UI/worker smoke; not M4 quality acceptance",
+  "elapsed_seconds": 14.082,
+  "model_name": "qwen3.5:4b",
+  "model_digest": "d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04",
+  "provider": "local-choice-cbdf278b74f74ec92b9d6d7a11228032e94d3b2e",
+  "prompt_version": "qwen35-evidence-quotes-v4",
+  "question": "How many credits does storing the Cedar trial logs cost?",
+  "evidence": [
+    {
+      "citation_id": "E1",
+      "text": "The Cedar trial retains its logs for seven days. Café 学習. builtanswertrail1792394259043."
+    }
+  ],
+  "output": {
+    "claims": [],
+    "status": "insufficient_evidence",
+    "limitations": [
+      "No sufficient evidence was selected for this question. Review the supplied passages or narrow the question."
+    ]
+  },
+  "input_tokens": 431,
+  "output_tokens": 7,
+  "usage_estimated": false
+}

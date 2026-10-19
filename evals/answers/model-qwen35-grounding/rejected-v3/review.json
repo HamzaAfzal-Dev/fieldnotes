@@ -1,0 +1,20 @@
+{
+  "schema_version": "fieldnotes.prompt-rejection-review.v1",
+  "run_sha256": "a708e514b74c9e883a00cfdbb2c32f091432934fa72b1afbaed3dd3675a7d984",
+  "reviewer": "Codex authoring agent; manual source-context review",
+  "independent_human_review": false,
+  "complete_twenty_case_review": false,
+  "decision": "rejected_cross_source_claims_despite_single_citation_grammar",
+  "cases": [
+    {
+      "case_id": "Q26",
+      "rationale": "The first claim cites only E1 while asserting Experiment B facts from E2; the second cites only E2 while asserting Experiment A facts from E1. One-citation grammar does not establish source support."
+    },
+    {
+      "case_id": "Q27",
+      "rationale": "Both claims cite E1 while asserting Reviewer B facts; recommendation reasons remain omitted. The grammar and prompt did not keep claims local to their cited source."
+    }
+  ],
+  "m4_acceptance": false,
+  "fresh_holdout_used": false
+}

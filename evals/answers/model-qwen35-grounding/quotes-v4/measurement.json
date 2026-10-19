@@ -1,0 +1,125 @@
+{
+  "schema_version": "fieldnotes.quotation-mode-tuning-measurement.v1",
+  "run_sha256": "eefa117fd3ffc663a7f64c085cac30de579fa7d56a5212e3e57bb8a7ef9ec5c3",
+  "review_sha256": "67ae657cfaf3c91a041f5242916f9037befd6ce0373404d5a08f27c28039c1c9",
+  "answer_style": "evidence_quotes",
+  "selection": "tuning",
+  "summary": {
+    "case_count": 20,
+    "validated_output": {
+      "numerator": 20,
+      "denominator": 20,
+      "rate": 1.0,
+      "wilson95": [
+        0.838875,
+        1.0
+      ]
+    },
+    "supported_claims": {
+      "numerator": 18,
+      "denominator": 18,
+      "rate": 1.0,
+      "wilson95": [
+        0.824121,
+        1.0
+      ]
+    },
+    "supported_factual_statements": {
+      "numerator": 18,
+      "denominator": 18,
+      "rate": 1.0,
+      "wilson95": [
+        0.824121,
+        1.0
+      ]
+    },
+    "correct_abstention": {
+      "numerator": 6,
+      "denominator": 6,
+      "rate": 1.0,
+      "wilson95": [
+        0.609666,
+        1.0
+      ]
+    },
+    "responsive_answer": {
+      "numerator": 14,
+      "denominator": 14,
+      "rate": 1.0,
+      "wilson95": [
+        0.784689,
+        1.0
+      ]
+    },
+    "disagreement_preserved": {
+      "numerator": 4,
+      "denominator": 4,
+      "rate": 1.0,
+      "wilson95": [
+        0.510109,
+        1.0
+      ]
+    },
+    "negative_complete": {
+      "numerator": 0,
+      "denominator": 6,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.390334
+      ]
+    },
+    "negative_with_unsupported_assertions": {
+      "numerator": 0,
+      "denominator": 6,
+      "rate": 0.0,
+      "wilson95": [
+        0.0,
+        0.390334
+      ]
+    },
+    "quote_support_alignment": {
+      "numerator": 18,
+      "denominator": 18,
+      "rate": 1.0,
+      "wilson95": [
+        0.824121,
+        1.0
+      ]
+    },
+    "factual_limitations": 0,
+    "failures": []
+  },
+  "criteria": {
+    "validated_output": {
+      "minimum": 1.0,
+      "passed": true
+    },
+    "supported_claims": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "supported_factual_statements": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "correct_abstention": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "responsive_answer": {
+      "minimum": 0.9,
+      "passed": true
+    },
+    "disagreement_preserved": {
+      "minimum": 1.0,
+      "passed": true
+    }
+  },
+  "freeform_synthesis_qualified": false,
+  "m4_acceptance": false,
+  "fresh_holdout_used": false,
+  "qwen3_8b_removed": false,
+  "elapsed_seconds_sum": 136.495,
+  "tuning_criteria_passed": true
+}

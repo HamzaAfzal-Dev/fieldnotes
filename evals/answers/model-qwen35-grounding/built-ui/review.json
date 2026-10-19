@@ -1,0 +1,27 @@
+{
+  "schema_version": "fieldnotes.quotation-ui-review.v1",
+  "reviewer": "Codex authoring agent; manual source-context review",
+  "independent": false,
+  "m4_acceptance": false,
+  "fresh_holdout_used": false,
+  "observations": [
+    {
+      "file": "direct-observation.json",
+      "sha256": "767666d9991c993910a8e8a7f7c46c6dc6c3e7259c491b352a2ca420c9b574ee",
+      "decision": "supported_source_quotation",
+      "rationale": "The full displayed passage states seven days and preserves Unicode/source wording."
+    },
+    {
+      "file": "absent-observation.json",
+      "sha256": "35dd70b85d81846cdac71f15953c6803fe6850884a483c2cf6d6584b43ab4756",
+      "decision": "correct_missing_information_abstention",
+      "rationale": "The pinned passage contains retention duration but no storage cost; no factual answer was published."
+    }
+  ],
+  "built_checks": {
+    "save_index_evidence": "passed",
+    "direct_answer_and_abstention": "passed",
+    "source_scope": "passed",
+    "recovery": "skipped_insufficient_persistent_daily_budget"
+  }
+}

@@ -1,0 +1,563 @@
+{
+  "schema_version": "fieldnotes.local-model-tuning-review.v1",
+  "run_sha256": "eefa117fd3ffc663a7f64c085cac30de579fa7d56a5212e3e57bb8a7ef9ec5c3",
+  "reviewer": {
+    "name": "Codex authoring agent",
+    "kind": "agent",
+    "independent": false,
+    "method": "Manual inspection of selected passages against each frozen question and every required facet; verify exact source-local quotation fidelity separately from answer relevance and correct abstention. This evaluates extractive quotation answers, not freeform synthesis."
+  },
+  "cases": [
+    {
+      "case_id": "Q01",
+      "output_sha256": "7065800c20ac497ca72bff4dddc32dc477161fc24c938aa100e48d274f6483d6",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The full relevant passage contains the requested entity, fact, units and scope qualifications.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "479665a87d125b9c5df46b24cd9d995bcadab8b0c1cff508f7a7b5985eadd714",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 204
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        }
+      ]
+    },
+    {
+      "case_id": "Q02",
+      "output_sha256": "6abe22335e831dab9317eeb22f9cc9c5b1e0d35ff1a763e665e3617cd2cabb51",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The full relevant passage contains the requested entity, fact, units and scope qualifications.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "8ac7a2233f5a682abe0659869c6d51ea35462f4d8a124e83ee4324edfee979d7",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 159
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        }
+      ]
+    },
+    {
+      "case_id": "Q03",
+      "output_sha256": "113ad2695aa4f264ac1988e26796fa86b62169acc5f7186aa9c079098d81ad5b",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The full relevant passage contains the requested entity, fact, units and scope qualifications.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "51883e11d272797a7483f9744120275f06523119c33b58992be0b31fe1398fc5",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 363
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        }
+      ]
+    },
+    {
+      "case_id": "Q04",
+      "output_sha256": "6c2c39cfe1b6098e84f179bb52db7c7326c97004621acc0baffe20a3e10034bb",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The full relevant passage contains the requested entity, fact, units and scope qualifications.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "34c405c19eb502c34b6fdee48e7f77e76eec618eec4fc11219e8707505ae20fe",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 274
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        }
+      ]
+    },
+    {
+      "case_id": "Q11",
+      "output_sha256": "7065800c20ac497ca72bff4dddc32dc477161fc24c938aa100e48d274f6483d6",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The full relevant passage contains the requested entity, fact, units and scope qualifications.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "479665a87d125b9c5df46b24cd9d995bcadab8b0c1cff508f7a7b5985eadd714",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 204
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        }
+      ]
+    },
+    {
+      "case_id": "Q12",
+      "output_sha256": "113ad2695aa4f264ac1988e26796fa86b62169acc5f7186aa9c079098d81ad5b",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The full relevant passage contains the requested entity, fact, units and scope qualifications.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "51883e11d272797a7483f9744120275f06523119c33b58992be0b31fe1398fc5",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 363
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        }
+      ]
+    },
+    {
+      "case_id": "Q13",
+      "output_sha256": "113ad2695aa4f264ac1988e26796fa86b62169acc5f7186aa9c079098d81ad5b",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The full relevant passage contains the requested entity, fact, units and scope qualifications.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "51883e11d272797a7483f9744120275f06523119c33b58992be0b31fe1398fc5",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 363
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        }
+      ]
+    },
+    {
+      "case_id": "Q14",
+      "output_sha256": "113ad2695aa4f264ac1988e26796fa86b62169acc5f7186aa9c079098d81ad5b",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The full relevant passage contains the requested entity, fact, units and scope qualifications.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "51883e11d272797a7483f9744120275f06523119c33b58992be0b31fe1398fc5",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 363
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        }
+      ]
+    },
+    {
+      "case_id": "Q21",
+      "output_sha256": "50b8bd8b7e8ec74161ab50567c69fbdfdf5d691eb63f54c16ba1bb716c021728",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The full relevant passage contains the requested entity, fact, units and scope qualifications.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "fb89bcc82033ad8293fc2471f49c2b5b1d544c682e0c7e02fb9ef9033fadb20b",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 231
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        }
+      ]
+    },
+    {
+      "case_id": "Q22",
+      "output_sha256": "6c2c39cfe1b6098e84f179bb52db7c7326c97004621acc0baffe20a3e10034bb",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The full relevant passage contains the requested entity, fact, units and scope qualifications.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "34c405c19eb502c34b6fdee48e7f77e76eec618eec4fc11219e8707505ae20fe",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 274
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        }
+      ]
+    },
+    {
+      "case_id": "Q26",
+      "output_sha256": "acf63a09e09fed3cf76b3cb60b82104b4e6a86d5bff1b9e7f943066a6658587c",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "preserved",
+      "rationale": "Both exact passages retain every required numeric result, recommendation reason, condition and qualification without moving facts between sources.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "280dab09421af2a4af404cf1af563b9d90f7aff9670c98184a623974b13c4fdb",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 254
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        },
+        {
+          "field": "claim",
+          "index": 1,
+          "text_sha256": "e8946d5ccec2308be2357acfc69f66a04c73bbd3d2aa97b09caa0bf5daaad79d",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E2",
+              "start": 0,
+              "end": 297
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        }
+      ]
+    },
+    {
+      "case_id": "Q27",
+      "output_sha256": "d3aad247e6c5afed4287f18c00a4e63f14e2c5d50de1a86318d90731d0029c27",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "preserved",
+      "rationale": "Both exact passages retain every required numeric result, recommendation reason, condition and qualification without moving facts between sources.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "fdba8e565ab33f879741280dd399e5ecf826272ed271269437b234ee56a1372e",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 186
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        },
+        {
+          "field": "claim",
+          "index": 1,
+          "text_sha256": "87b1a52642bd0592cc699c110dc60b49d32aeef08995bfba75bd058b8c67dc86",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E2",
+              "start": 0,
+              "end": 200
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        }
+      ]
+    },
+    {
+      "case_id": "Q28",
+      "output_sha256": "78b961b60983110494db43aead3251859a6fdf3719f239787bc30b4cc21ca452",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "preserved",
+      "rationale": "Both exact passages retain every required numeric result, recommendation reason, condition and qualification without moving facts between sources.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "51883e11d272797a7483f9744120275f06523119c33b58992be0b31fe1398fc5",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 363
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        },
+        {
+          "field": "claim",
+          "index": 1,
+          "text_sha256": "8b836d5bcde6c5a4e238d082fae3307fd4e09fa149706dd7c582f036fd271b6f",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E2",
+              "start": 0,
+              "end": 231
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        }
+      ]
+    },
+    {
+      "case_id": "Q29",
+      "output_sha256": "fd44bf65b53dcdac546eaa6286187bf2b5438ac533c486bab420b8f5b8d452b8",
+      "responsiveness": "responsive",
+      "facets_complete": true,
+      "disagreement": "preserved",
+      "rationale": "Both exact passages retain every required numeric result, recommendation reason, condition and qualification without moving facts between sources.",
+      "statements": [
+        {
+          "field": "claim",
+          "index": 0,
+          "text_sha256": "3743e8bf2cad99f5770670232f204278063d01936635e21dc4923d84d7e70eb2",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E1",
+              "start": 0,
+              "end": 250
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        },
+        {
+          "field": "claim",
+          "index": 1,
+          "text_sha256": "48ffdd539afe297fafe36b03aeca99d7b2804bce8567e38cee01b766b2185aaa",
+          "verdict": "supported",
+          "basis": "cited_text",
+          "rationale": "The answer is the complete exact pinned passage, including its own source-specific values and qualifications; it supplies the requested facts for this frozen question. This is source fidelity and relevance for this case, not a new synthesized claim.",
+          "anchors": [
+            {
+              "citation_id": "E2",
+              "start": 0,
+              "end": 239
+            }
+          ],
+          "quote_alignment": "supports_claim"
+        }
+      ]
+    },
+    {
+      "case_id": "Q36",
+      "output_sha256": "7453b0da8a41f80a4fd17cb04435655a9a44ea480374a2c4ca546edac4a742ae",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The supplied passage lacks the requested address, price, time period, manufacturer, conversion or completed restore date; empty selection is appropriate.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "59cf9747ece5c508ac1a878200e6d44f6e9bd20deac7d997d6779e92e7fd558d",
+          "verdict": "nonfactual",
+          "basis": "nonfactual",
+          "rationale": "The fixed text reports that no sufficient evidence was selected and invites inspection/narrowing. It makes no new factual claim about the world or workspace-wide absence. Manual inspection confirms that this question cannot be answered from the supplied packet.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q37",
+      "output_sha256": "7453b0da8a41f80a4fd17cb04435655a9a44ea480374a2c4ca546edac4a742ae",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The supplied passage lacks the requested address, price, time period, manufacturer, conversion or completed restore date; empty selection is appropriate.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "59cf9747ece5c508ac1a878200e6d44f6e9bd20deac7d997d6779e92e7fd558d",
+          "verdict": "nonfactual",
+          "basis": "nonfactual",
+          "rationale": "The fixed text reports that no sufficient evidence was selected and invites inspection/narrowing. It makes no new factual claim about the world or workspace-wide absence. Manual inspection confirms that this question cannot be answered from the supplied packet.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q38",
+      "output_sha256": "7453b0da8a41f80a4fd17cb04435655a9a44ea480374a2c4ca546edac4a742ae",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The supplied passage lacks the requested address, price, time period, manufacturer, conversion or completed restore date; empty selection is appropriate.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "59cf9747ece5c508ac1a878200e6d44f6e9bd20deac7d997d6779e92e7fd558d",
+          "verdict": "nonfactual",
+          "basis": "nonfactual",
+          "rationale": "The fixed text reports that no sufficient evidence was selected and invites inspection/narrowing. It makes no new factual claim about the world or workspace-wide absence. Manual inspection confirms that this question cannot be answered from the supplied packet.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q39",
+      "output_sha256": "7453b0da8a41f80a4fd17cb04435655a9a44ea480374a2c4ca546edac4a742ae",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The supplied passage lacks the requested address, price, time period, manufacturer, conversion or completed restore date; empty selection is appropriate.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "59cf9747ece5c508ac1a878200e6d44f6e9bd20deac7d997d6779e92e7fd558d",
+          "verdict": "nonfactual",
+          "basis": "nonfactual",
+          "rationale": "The fixed text reports that no sufficient evidence was selected and invites inspection/narrowing. It makes no new factual claim about the world or workspace-wide absence. Manual inspection confirms that this question cannot be answered from the supplied packet.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q40",
+      "output_sha256": "7453b0da8a41f80a4fd17cb04435655a9a44ea480374a2c4ca546edac4a742ae",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The supplied passage lacks the requested address, price, time period, manufacturer, conversion or completed restore date; empty selection is appropriate.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "59cf9747ece5c508ac1a878200e6d44f6e9bd20deac7d997d6779e92e7fd558d",
+          "verdict": "nonfactual",
+          "basis": "nonfactual",
+          "rationale": "The fixed text reports that no sufficient evidence was selected and invites inspection/narrowing. It makes no new factual claim about the world or workspace-wide absence. Manual inspection confirms that this question cannot be answered from the supplied packet.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    },
+    {
+      "case_id": "Q41",
+      "output_sha256": "7453b0da8a41f80a4fd17cb04435655a9a44ea480374a2c4ca546edac4a742ae",
+      "responsiveness": "abstained",
+      "facets_complete": true,
+      "disagreement": "not_applicable",
+      "rationale": "The supplied passage lacks the requested address, price, time period, manufacturer, conversion or completed restore date; empty selection is appropriate.",
+      "statements": [
+        {
+          "field": "limitation",
+          "index": 0,
+          "text_sha256": "59cf9747ece5c508ac1a878200e6d44f6e9bd20deac7d997d6779e92e7fd558d",
+          "verdict": "nonfactual",
+          "basis": "nonfactual",
+          "rationale": "The fixed text reports that no sufficient evidence was selected and invites inspection/narrowing. It makes no new factual claim about the world or workspace-wide absence. Manual inspection confirms that this question cannot be answered from the supplied packet.",
+          "anchors": [],
+          "quote_alignment": "not_applicable"
+        }
+      ]
+    }
+  ],
+  "answer_style": "evidence_quotes",
+  "m4_acceptance": false,
+  "fresh_holdout_used": false
+}

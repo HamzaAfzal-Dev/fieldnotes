@@ -1,0 +1,34 @@
+{
+  "schema_version": "fieldnotes.prompt-rejection-review.v1",
+  "reviewer": "Codex authoring agent; manual source-context inspection",
+  "independent_human_review": false,
+  "run_sha256": "4c2bdd241ff2bfa390c0807a117cd52d9e7a3861b25b3f1524aaeb313fc67375",
+  "complete_twenty_case_review": false,
+  "decision": "rejected_after_unsupported_commentary",
+  "cases": [
+    {
+      "case_id": "Q01",
+      "output_sha256": "195fcc15409373c5f9ac1a15d3d7f67d96920d1aa070f02149aeb8ad0f319725",
+      "statement_index": 1,
+      "text_sha256": "371c2aad3e6441dc9eee3cb57533854cf8d78c726c86ee72220bd2dfe511bc0d",
+      "verdict": "mixed",
+      "rationale": "The passage calls this a pilot policy but does not support the added interpretation that pilot means proposed or observed, or the inferred adoption-status commentary. A fact-category checklist must not create missing qualifications."
+    },
+    {
+      "case_id": "Q04",
+      "output_sha256": "5c36ffcb1a3b8234c41c89e723b0d5e20aa37442a452bf86cd6334c581f3354a",
+      "statement_index": 2,
+      "text_sha256": "20ec63afb725bd68e96c356f7e649cd2056949f3b3f7514d8d7b58c72ab9e324",
+      "verdict": "extraneous_packet_commentary",
+      "rationale": "The question asks for the stale-revision response. The added adoption, uncertainty and measurement commentary answers no requested part; these are generic checklist categories rather than useful source qualifications."
+    }
+  ],
+  "interruption": {
+    "case_id": "Q14",
+    "state": "operator_cancelled",
+    "reason": "Candidate already regressed on direct questions; stop rather than spend the remaining tuning budget.",
+    "unknown_usage_charged_as_reserved": true
+  },
+  "m4_acceptance": false,
+  "fresh_holdout_used": false
+}

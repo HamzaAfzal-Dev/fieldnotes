@@ -72,8 +72,8 @@ def size(value: Any) -> int:
     return len(json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode())
 
 
-def validate_output(raw: Any, packet: dict[str, Any]) -> dict[str, Any]:
-    if size(raw) > 6000:
+def validate_output(raw: Any, packet: dict[str, Any], *, max_bytes: int = 6000) -> dict[str, Any]:
+    if size(raw) > max_bytes:
         raise ValueError("Oversized output")
     result = AnswerOutput.model_validate(raw)
     allowed = {item["citation_id"]: item for item in packet["evidence"]}

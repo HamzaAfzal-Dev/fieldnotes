@@ -15,6 +15,7 @@ import httpx
 from fieldnotes.config import Settings
 from fieldnotes.providers import candidate_answers as candidate
 from fieldnotes.providers import ollama_answers as local
+from fieldnotes.providers import qwen35_answers as quoted
 from fieldnotes.providers.answers import REPAIR_POLICY
 
 MODELS = {
@@ -36,14 +37,34 @@ def names(config: Settings) -> list[str]:
     return config.answer_models.split(",") if config.answer_models else []
 
 
-def raw_prompt(packet: dict[str, Any]) -> str:
-    # Both pinned tokenizers use this ChatML/nonthinking suffix. Qwen3.5's
-    # official enable_thinking=false template has the same text-only form.
-    return candidate.raw_prompt(packet)
+def version(config: Settings) -> str:
+    return quoted.VERSION if config.answer_model == "qwen3.5:4b" else VERSION
 
 
-def input_bound(packet: dict[str, Any]) -> int:
-    return len(raw_prompt(packet).encode()) + 8
+def style_for_version(prompt_version: str) -> str:
+    return (
+        "evidence_quotes" if prompt_version.startswith("qwen35-evidence-quotes-") else "generated"
+    )
+
+
+def uses_quotes(config: Settings) -> bool:
+    return bool(config.answer_models) and config.answer_model == "qwen3.5:4b"
+
+
+def raw_prompt(packet: dict[str, Any], model: str = "qwen3.5:4b") -> str:
+    return quoted.raw_prompt(packet) if model == "qwen3.5:4b" else candidate.raw_prompt(packet)
+
+
+def input_bound(packet: dict[str, Any], model: str = "qwen3.5:4b") -> int:
+    return len(raw_prompt(packet, model).encode()) + 8
+
+
+def validate_output(raw: Any, packet: dict[str, Any], config: Settings) -> dict[str, Any]:
+    from fieldnotes.providers.answers import validate_output as validate_answer
+
+    return (
+        quoted.validate_output(raw, packet) if uses_quotes(config) else validate_answer(raw, packet)
+    )
 
 
 def identity(config: Settings) -> str:
@@ -56,16 +77,16 @@ def identity(config: Settings) -> str:
                     MODELS[config.answer_model],
                     TAG_MANIFEST if config.answer_model == "qwen3.5:4b" else None,
                     local.RUNTIME_VERSION,
-                    VERSION,
+                    version(config),
                     hashlib.sha256(
-                        raw_prompt({"question": "", "evidence": []}).encode()
+                        raw_prompt({"question": "", "evidence": []}, config.answer_model).encode()
                     ).hexdigest(),
                     local.CONTEXT,
                     config.answer_max_output_tokens,
                     config.answer_timeout_seconds,
                     REPAIR_POLICY,
                     RUNTIME_OPTIONS,
-                    "json",
+                    quoted.FORMAT if uses_quotes(config) else "json",
                     "llamacpp" if config.answer_model == "qwen3.5:4b" else "ggml",
                 ]
             ).encode()
@@ -81,6 +102,10 @@ def choices(config: Settings) -> list[dict[str, Any]]:
             "provider_id": identity(config.model_copy(update={"answer_model": name})),
             "model_name": name,
             "timeout_seconds": config.answer_timeout_seconds,
+            "prompt_version": version(config.model_copy(update={"answer_model": name})),
+            "answer_style": style_for_version(
+                version(config.model_copy(update={"answer_model": name}))
+            ),
         }
         for name in names(config)
     ]
@@ -98,12 +123,14 @@ def select(config: Settings, provider: str | None) -> Settings:
 def infer(packet: dict[str, Any], maximum: int, model: str) -> dict[str, Any]:
     if model not in MODELS:
         raise local.GenerationUnavailable("Unknown model profile")
+    if model == "qwen3.5:4b":
+        return quoted.infer(packet, maximum)
     return local.infer(
         packet,
         maximum,
         model=model,
         manifest=MODELS[model],
-        renderer=raw_prompt,
+        renderer=lambda packet: raw_prompt(packet, model),
         request_timeout_seconds=3600,
         json_mode=True,
         runner="llamacpp" if model == "qwen3.5:4b" else None,

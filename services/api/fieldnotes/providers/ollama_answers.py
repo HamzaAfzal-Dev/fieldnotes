@@ -140,12 +140,15 @@ def infer(
     json_mode: bool = False,
     runner: str | None = None,
     tag_manifest: str | None = None,
+    response_schema: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     render = raw_prompt if renderer is None else renderer
     rendered = render(packet)
     bound = len(rendered.encode()) + 8
     if bound + maximum > CONTEXT:
         raise GenerationUnavailable("Local model context exceeds bound")
+    if response_schema is not None and (not isinstance(response_schema, dict) or json_mode):
+        raise GenerationUnavailable("Invalid inference schema override")
     if type(json_mode) is not bool:
         raise GenerationUnavailable("Invalid inference response format")
     if type(request_timeout_seconds) is not int or not 1 <= request_timeout_seconds <= 3600:
@@ -167,7 +170,11 @@ def infer(
                 "raw": True,
                 "stream": False,
                 "think": False,
-                "format": "json" if json_mode else AnswerOutput.model_json_schema(),
+                "format": "json"
+                if json_mode
+                else response_schema
+                if response_schema is not None
+                else AnswerOutput.model_json_schema(),
                 "keep_alive": 0,
                 "options": {
                     "num_ctx": CONTEXT,

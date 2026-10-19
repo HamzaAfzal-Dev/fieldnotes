@@ -21,7 +21,7 @@ from fieldnotes.domain.search import (
 )
 from fieldnotes.persistence.schema import answer_runs as runs
 from fieldnotes.persistence.schema import now, uid
-from fieldnotes.providers import answer_models, answer_process
+from fieldnotes.providers import answer_models, answer_process, qwen35_answers
 from fieldnotes.providers import ollama_answers as local
 from fieldnotes.providers.answers import (
     PROMPT_VERSION,
@@ -49,7 +49,7 @@ def provider_id(config: Settings) -> str | None:
 
 def policy_version(config: Settings) -> str:
     if config.answer_models:
-        return answer_models.VERSION
+        return answer_models.version(config)
     return local.VERSION if config.answer_backend == "ollama" else PROMPT_VERSION
 
 
@@ -166,6 +166,7 @@ def view(conn: Connection, row: dict[str, Any]) -> dict[str, Any]:
             or row["used_units"] != row["input_tokens"] + row["output_tokens"]
         ),
         "support_state": "not_evaluated",
+        "answer_style": answer_models.style_for_version(row["prompt_version"]),
         "evidence": packet,
         "can_recover": row["status"] in {"failed", "cancelled"}
         and row["retry_of"] is None
@@ -300,8 +301,14 @@ def admit_provider(consent: bool, config: Settings, expected_provider: str | Non
 
 def call_reservation(packet: dict[str, Any], config: Settings) -> int:
     if config.answer_backend == "ollama":
+        if answer_models.uses_quotes(config) and any(
+            len(item["text"]) > qwen35_answers.PASSAGE_CHARS for item in packet["evidence"]
+        ):
+            raise DomainError(422, "answer_model_context_too_large")
         amount = (
-            answer_models.input_bound(packet) if config.answer_models else local.input_bound(packet)
+            answer_models.input_bound(packet, config.answer_model)
+            if config.answer_models
+            else local.input_bound(packet)
         ) + config.answer_max_output_tokens
         if amount > local.CONTEXT:
             raise DomainError(422, "answer_model_context_too_large")
@@ -421,7 +428,7 @@ def create(
                 if config.answer_backend == "ollama":
                     too_large |= any(
                         (
-                            answer_models.input_bound(value)
+                            answer_models.input_bound(value, config.answer_model)
                             if config.answer_models
                             else local.input_bound(value)
                         )
@@ -432,6 +439,10 @@ def create(
                             if allow_repair
                             else [prompt(question, trial)]
                         )
+                    )
+                if answer_models.uses_quotes(config):
+                    too_large |= any(
+                        len(entry["text"]) > qwen35_answers.PASSAGE_CHARS for entry in trial
                     )
                 if len(packet) >= 8 or too_large:
                     assert retrieval is not None
@@ -641,7 +652,7 @@ def process_one(
                     or not 0
                     < incoming
                     <= (
-                        answer_models.input_bound(current_packet)
+                        answer_models.input_bound(current_packet, config.answer_model)
                         if config.answer_models
                         else local.input_bound(current_packet)
                     )
@@ -663,7 +674,11 @@ def process_one(
             if time.monotonic() >= deadline:
                 raise local.GenerationUnavailable("Run deadline expired")
             try:
-                output = validate_output(raw, current_packet)
+                output = (
+                    answer_models.validate_output(raw, current_packet, config)
+                    if config.answer_models
+                    else validate_output(raw, current_packet)
+                )
             except (ValueError, TypeError):
                 # Repair only a completed, bounded response with verified usage.
                 # Rejected prose is never persisted, logged or sent back to a model.

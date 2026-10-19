@@ -26,7 +26,13 @@ def generate(
     candidate: bool = False,
     candidate_timeout_seconds: int | None = None,
     candidate_json_output: bool = False,
+    qwen35_candidate: bool = False,
 ) -> dict[str, Any]:
+    if type(qwen35_candidate) is not bool or (
+        qwen35_candidate
+        and (candidate or config.answer_model != "qwen3.5:4b" or not config.answer_models)
+    ):
+        raise GenerationUnavailable("Invalid Qwen3.5 evaluation profile")
     if type(candidate_json_output) is not bool or (candidate_json_output and not candidate):
         raise GenerationUnavailable("Invalid evaluation response format override")
     timeout = config.answer_timeout_seconds
@@ -49,7 +55,9 @@ def generate(
         [
             sys.executable,
             "-m",
-            "fieldnotes.providers.candidate_answers"
+            "fieldnotes.providers.qwen35_answers"
+            if qwen35_candidate
+            else "fieldnotes.providers.candidate_answers"
             if candidate
             else "fieldnotes.providers.answer_models"
             if selected
@@ -59,7 +67,7 @@ def generate(
             str(config.answer_max_output_tokens),
         ]
         + (["--json-output"] if candidate_json_output else [])
-        + (["--model", config.answer_model] if selected else []),
+        + (["--model", config.answer_model] if selected and not qwen35_candidate else []),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.DEVNULL,

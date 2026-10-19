@@ -159,3 +159,7 @@ The user accepts slow local generation and prioritizes completed, supported answ
 ## Conditional Qwen3 8B removal
 
 The user requested removing 8B only if Qwen3.5 4B works well enough for Fieldnotes. The [full twenty-case tuning review](evals/answers/model-qwen35-tuning/README.md) retains valid outputs and correct abstention, but comparison coverage is 3/4 against the unchanged 4/4 requirement, with additional mixed-support statements. The condition is not met; both models remain installed, with 4B still the experimental default. No inference/profile/installation change or M4 acceptance is implied.
+
+## Qwen3.5 quotation answers
+
+[ADR 0033](decisions/0033-qwen35-evidence-quotation-answers.md) narrows 4B to selecting immutable passages copied verbatim by the server, with explicit quotation-mode consent and labeling. The twenty-case tuning trial preserves all four comparisons and six correct abstentions. This improves source fidelity without qualifying freeform synthesis or M4 acceptance; 8B remains installed in draft mode.

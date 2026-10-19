@@ -1,0 +1,19 @@
+# Qwen3.5 grounding experiments
+
+These records improve the experimental application by narrowing Qwen3.5 4B to **AI-selected exact quotations**. They do not qualify freeform synthesis, remove Qwen3 8B, or grant M4 acceptance. All inference used the existing twenty synthetic tuning cases. No fresh holdout was created or consumed. Review was performed by the authoring Codex agent.
+
+| Experiment | Actual execution | Source review / decision |
+| --- | --- | --- |
+| `rejected-v2` | Seven validated outputs, then Q14 operator cancellation with unknown usage conservatively charged | Rejected: unsupported interpretation and irrelevant checklist commentary; witness review only |
+| `rejected-v3` | All twenty cases completed with valid output structure | Rejected: Q26/Q27 mix facts from different sources under single citations; witness review only, no complete semantic score |
+| `quotes-v4` | Twenty validated outputs; 136.495 seconds total, 5.324–9.394 seconds per case | Fourteen responsive evidence answers, four complete comparisons, six correct empty selections, eighteen exact source quotations |
+
+The rejected folders retain their run, provider source and review. `quotes-v4/run.json` embeds the actual prompt, profile material, packet hashes, per-question response schemas, wire hashes, selections, expanded outputs and measured token usage. `review.json` covers every displayed quotation and limitation; `measurement.json` recalculates the existing rubric specifically for this extractive mode. Quote fidelity is separate from question relevance, completeness and source truth. The small tuning denominators and confidence intervals remain visible.
+
+The model returns only up to three allowed evidence IDs. The server expands those IDs to complete pinned passages and rejects altered prose. UI quotations retain source qualifications and link to immutable evidence. This can be less concise than a synthesized answer and cannot answer questions requiring new calculation or interpretation. Passages are limited to 2,000 Unicode characters each, expanded JSON to 16,000 UTF-8 bytes, within the unchanged 8,192-token context. Provider token usage counts selection inference; copied source text is not billed as generated tokens.
+
+`quotes-v4/probe.py` is the retained operator-only tuning harness. With the exact installed runtime/model profile and the owned loopback model service running, invoke it using the repository uv environment, then `--help` for its bounded output path. It refuses existing output files and invokes real local inference; ordinary CI runs no model. The historical baseline protocol referenced by the harness remains retained in `model-qwen35-tuning`. The current provider implementation lives in `fieldnotes.providers.qwen35_answers`; [ADR 0033](../../../decisions/0033-qwen35-evidence-quotation-answers.md) records the application decision.
+
+## Built application verification
+
+Three built-deployment browser workflows passed against the real local worker: authenticated save/index/evidence, direct quotation plus missing-cost abstention, and source-scoped retrieval. The [direct observation](built-ui/direct-observation.json), [abstention observation](built-ui/absent-observation.json), and [source-context review](built-ui/review.json) preserve the synthetic outputs. UI wall times were 21.930 seconds and 14.082 seconds, including admission, worker scheduling, polling and reload; these differ from isolated inference timings. The live recovery test skipped because conservative persistent daily request/token capacity was insufficient. Usage was not reset or raised. Nine ordinary browser tests passed, including deterministic recovery, model consent, quotation rendering, script escaping, mobile layout and accessibility. The complete backend check passed 489 tests with two optional skips; three additional experiment-integrity tests passed separately.

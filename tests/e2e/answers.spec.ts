@@ -478,11 +478,13 @@ test('model choices name consent and clear it on every switch', async ({
       provider_id: 'synthetic-choice-4b',
       model_name: 'qwen3.5:4b',
       timeout_seconds: 3600,
+      answer_style: 'evidence_quotes',
     },
     {
       provider_id: 'synthetic-choice-8b',
       model_name: 'qwen3:8b',
       timeout_seconds: 3600,
+      answer_style: 'generated',
     },
   ];
   await page.route(
@@ -523,9 +525,9 @@ test('model choices name consent and clear it on every switch', async ({
   await page
     .getByLabel('Your question', { exact: true })
     .fill('What does the synthetic policy say?');
-  const consent = page.getByLabel('I choose to generate a local AI draft');
-  await consent.check();
+  await page.getByLabel('I choose to select cited quotations').check();
   await selector.selectOption(choices[1].provider_id);
+  const consent = page.getByLabel('I choose to generate a local AI draft');
   await expect(consent).not.toBeChecked();
   await expect(consent).toHaveAccessibleName(/qwen3:8b/);
   await expect(
@@ -564,4 +566,96 @@ test('model choices name consent and clear it on every switch', async ({
     'answer provider changed',
   );
   await page.unrouteAll({ behavior: 'wait' });
+});
+
+test('stored quotation answers preserve source wording without duplicate prose or script execution', async ({
+  page,
+}, testInfo) => {
+  const { note, body } = await prepare(page);
+  const admitted = page.waitForResponse(
+    (r) =>
+      r.request().method() === 'POST' &&
+      new URL(r.url()).pathname === workspace + '/answers',
+  );
+  await page
+    .getByRole('button', { name: 'Start test run', exact: true })
+    .click();
+  const run = await (await admitted).json();
+  try {
+    await page.route(
+      '**/api/v1/workspaces/local-workspace/answers/' + run.id,
+      async (route) => {
+        const response = await route.fetch();
+        const value = await response.json();
+        await route.fulfill({
+          response,
+          json: {
+            ...value,
+            status: 'complete',
+            is_fake: false,
+            answer_style: 'evidence_quotes',
+            prompt_version: 'qwen35-evidence-quotes-v4',
+            model_name: 'qwen3.5:4b',
+            output: {
+              status: 'complete',
+              claims: [{ text: body, exact_quote: body, evidence_ids: ['E1'] }],
+              limitations: [],
+            },
+          },
+        });
+      },
+    );
+    await page
+      .getByRole('button', { name: 'Refresh run', exact: true })
+      .click();
+    await expect(page.locator('#run-heading')).toHaveText(
+      'Evidence answer ready',
+    );
+    await expect(page.locator('.answer-result')).toContainText(
+      'AI-SELECTED QUOTATIONS',
+    );
+    await expect(
+      page.locator('.answer-result > div:not(.pinned-evidence) > blockquote'),
+    ).toHaveText(body);
+    expect(await page.locator('.answer-result script').count()).toBe(0);
+    expect(
+      await page.evaluate(
+        () => (window as Window & { injected?: boolean }).injected,
+      ),
+    ).toBeUndefined();
+    expect(
+      (
+        await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+          .analyze()
+      ).violations,
+    ).toEqual([]);
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement)?.blur();
+      window.scrollTo(0, 0);
+    });
+    await page.screenshot({
+      path: testInfo.outputPath('quotation-answer-desktop.png'),
+      fullPage: true,
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: testInfo.outputPath('quotation-answer-mobile.png'),
+      fullPage: true,
+    });
+    await page.unrouteAll({ behavior: 'wait' });
+  } finally {
+    await page.request.post(workspace + '/answers/' + run.id + '/cancel', {
+      headers,
+    });
+    await page.request.delete(workspace + '/notes/' + note.id, {
+      headers: { ...headers, 'If-Match': `"${note.revision_id}"` },
+    });
+    work();
+  }
 });

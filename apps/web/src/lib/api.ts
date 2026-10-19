@@ -346,6 +346,7 @@ export const answerRunSchema = z.object({
   ]),
   provider: z.string(),
   prompt_version: z.string(),
+  answer_style: z.enum(['generated', 'evidence_quotes']).default('generated'),
   is_fake: z.boolean(),
   usage_unit: z.enum(['test_bytes', 'tokens']),
   usage_estimated: z.boolean(),
@@ -408,6 +409,10 @@ export const answerHistorySchema = z.object({
         provider_id: z.string(),
         model_name: z.string(),
         timeout_seconds: z.number(),
+        prompt_version: z.string().optional(),
+        answer_style: z
+          .enum(['generated', 'evidence_quotes'])
+          .default('generated'),
       }),
     )
     .default([]),

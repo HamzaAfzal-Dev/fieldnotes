@@ -103,3 +103,9 @@ flowchart TD
 Use this handoff with the accepted Option B stack:
 
 > Read AGENTS.md, README.md, DECISIONS.md, the accepted ADRs, and the milestone specification. Implement the next incomplete milestone in user-visible vertical slices, batching related infrastructure/API/UI/checks using the selected stack. Preserve tenant isolation, immutable evidence, reliable revision saves, and deletion safety. Begin by inspecting the repository and current checks. Use deterministic provider fakes unless a live-provider task is explicitly needed. Run the relevant checks, update documentation to reflect actual behavior, and report completed acceptance criteria and remaining gaps.
+
+## Experimental Qwen3.5 quotation mode
+
+[ADR 0033](../decisions/0033-qwen35-evidence-quotation-answers.md) supersedes the default 4B freeform prompt with AI-selected exact quotations. The model emits at most three allowed evidence IDs; the server copies and revalidates complete pinned passages. Each passage is bounded to 2,000 Unicode characters and expanded output to 16,000 UTF-8 bytes. Selection inference retains the existing token accounting, deadlines, cancellation, repair/recovery and deletion fences. The API advertises `answer_style` and `prompt_version` in model choices and returns the stored run style; historical drafts remain `generated`, while the new profile returns `evidence_quotes`. Model-specific provider identity and fresh consent prevent reuse of an old 4B profile. The installation descriptor and 8B draft profile are unchanged.
+
+The [twenty-case extractive tuning trial](../evals/answers/model-qwen35-grounding/README.md) selects the required evidence for fourteen questions, both sides of four comparisons, and nothing for six unanswerable cases. This is source fidelity and reviewed tuning relevance, not freeform synthesis qualification, independent review, or fresh-holdout/M4 acceptance. Both models remain installed.

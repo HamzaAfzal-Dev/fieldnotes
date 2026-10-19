@@ -113,14 +113,21 @@ test('built deployment processes an opt-in answer with its actual durable worker
     await page.request.get(workspace + '/answers')
   ).json();
   const real = provider.backend === 'ollama';
+  const quoteMode =
+    provider.model_choices?.[0]?.answer_style === 'evidence_quotes';
+  const readyLabel = real
+    ? quoteMode
+      ? 'Evidence answer ready'
+      : 'Draft ready'
+    : 'Insufficient evidence';
   if (provider.model_choices?.length) {
     const selector = page.getByRole('combobox', {
       name: 'Answer model',
       exact: true,
     });
     await expect(selector.locator('option')).toHaveText([
-      'qwen3.5:4b',
-      'qwen3:8b',
+      'qwen3.5:4b · quotations',
+      'qwen3:8b · draft',
     ]);
     await selector.selectOption(provider.model_choices[1].provider_id);
     await selector.selectOption(provider.model_choices[0].provider_id);
@@ -167,7 +174,9 @@ test('built deployment processes an opt-in answer with its actual durable worker
     await page
       .getByLabel(
         real
-          ? 'I choose to generate a local AI draft'
+          ? quoteMode
+            ? 'I choose to select cited quotations'
+            : 'I choose to generate a local AI draft'
           : 'I choose to run the local deterministic test',
       )
       .check();
@@ -179,22 +188,27 @@ test('built deployment processes an opt-in answer with its actual durable worker
     const started = Date.now();
     await page
       .getByRole('button', {
-        name: real ? 'Generate draft' : 'Start test run',
+        name: real
+          ? quoteMode
+            ? 'Find evidence answer'
+            : 'Generate draft'
+          : 'Start test run',
         exact: true,
       })
       .click();
     expect((await admission).status()).toBe(202);
-    await expect(page.locator('#run-heading')).toHaveText(
-      real ? 'Draft ready' : 'Insufficient evidence',
-      { timeout: generationWait },
-    );
+    await expect(page.locator('#run-heading')).toHaveText(readyLabel, {
+      timeout: generationWait,
+    });
     await expect(page.locator('.pinned-evidence blockquote')).toHaveText(body);
     await page.reload();
-    await expect(page.locator('#run-heading')).toHaveText(
-      real ? 'Draft ready' : 'Insufficient evidence',
-    );
+    await expect(page.locator('#run-heading')).toHaveText(readyLabel);
     await expect(page.locator('.answer-result')).toContainText(
-      real ? 'AI DRAFT' : 'No research answer was generated',
+      real
+        ? quoteMode
+          ? 'AI-SELECTED QUOTATIONS'
+          : 'AI DRAFT'
+        : 'No research answer was generated',
     );
     if (real) {
       const history = await (
@@ -252,7 +266,13 @@ test('built deployment processes an opt-in answer with its actual durable worker
       await page
         .getByLabel('Your question', { exact: true })
         .fill('How many credits does storing the Cedar trial logs cost?');
-      await page.getByLabel('I choose to generate a local AI draft').check();
+      await page
+        .getByLabel(
+          quoteMode
+            ? 'I choose to select cited quotations'
+            : 'I choose to generate a local AI draft',
+        )
+        .check();
       const absentResponse = page.waitForResponse(
         (r) =>
           r.request().method() === 'POST' &&
@@ -260,7 +280,10 @@ test('built deployment processes an opt-in answer with its actual durable worker
       );
       const absentStarted = Date.now();
       await page
-        .getByRole('button', { name: 'Generate draft', exact: true })
+        .getByRole('button', {
+          name: quoteMode ? 'Find evidence answer' : 'Generate draft',
+          exact: true,
+        })
         .click();
       const absentAdmission = await absentResponse;
       expect(absentAdmission.status()).toBe(202);
@@ -276,7 +299,7 @@ test('built deployment processes an opt-in answer with its actual durable worker
       ).json();
       expect(abstention.prompt_version).toBe(
         provider.model_choices?.length
-          ? 'local-model-choice-v1'
+          ? provider.model_choices[0].prompt_version
           : 'qwen3-raw-evidence-v2',
       );
       await writeFile(
@@ -353,6 +376,12 @@ test('built source-scope run retrieves through the real index and durable worker
   const mode = await providerResponse.json();
   expect(['fake', 'ollama']).toContain(mode.backend);
   const real = mode.backend === 'ollama';
+  const quoteMode = mode.model_choices?.[0]?.answer_style === 'evidence_quotes';
+  const readyLabel = real
+    ? quoteMode
+      ? 'Evidence answer ready'
+      : 'Draft ready'
+    : 'Insufficient evidence';
   const generationWait =
     ((mode.model_choices?.[0]?.timeout_seconds ?? 90) + 10) * 1000;
   test.setTimeout(generationWait + 150_000);
@@ -400,13 +429,19 @@ test('built source-scope run retrieves through the real index and durable worker
     await page
       .getByLabel(
         real
-          ? 'I choose to generate a local AI draft'
+          ? quoteMode
+            ? 'I choose to select cited quotations'
+            : 'I choose to generate a local AI draft'
           : 'I choose to run the local deterministic test',
       )
       .check({ timeout: 10_000 });
     await expect(
       page.getByRole('button', {
-        name: real ? 'Generate draft' : 'Start test run',
+        name: real
+          ? quoteMode
+            ? 'Find evidence answer'
+            : 'Generate draft'
+          : 'Start test run',
         exact: true,
       }),
     ).toBeEnabled({ timeout: 10_000 });
@@ -417,7 +452,11 @@ test('built source-scope run retrieves through the real index and durable worker
     );
     await page
       .getByRole('button', {
-        name: real ? 'Generate draft' : 'Start test run',
+        name: real
+          ? quoteMode
+            ? 'Find evidence answer'
+            : 'Generate draft'
+          : 'Start test run',
         exact: true,
       })
       .click({ timeout: 10_000 });
@@ -431,10 +470,9 @@ test('built source-scope run retrieves through the real index and durable worker
     expect(
       accepted.evidence.map((item: { target_id: string }) => item.target_id),
     ).toEqual([source.id]);
-    await expect(page.locator('#run-heading')).toHaveText(
-      real ? 'Draft ready' : 'Insufficient evidence',
-      { timeout: generationWait },
-    );
+    await expect(page.locator('#run-heading')).toHaveText(readyLabel, {
+      timeout: generationWait,
+    });
     await expect(page.locator('.pinned-evidence blockquote')).toHaveText(body);
     await expect(page.locator('.answer-result')).toContainText(
       'Retrieval within 1 selected source',
@@ -504,6 +542,13 @@ test('built recovery creates one real run from the original pinned evidence', as
   const provider = await providerResponse.json();
   expect(['fake', 'ollama']).toContain(provider.backend);
   const real = provider.backend === 'ollama';
+  const quoteMode =
+    provider.model_choices?.[0]?.answer_style === 'evidence_quotes';
+  const readyLabel = real
+    ? quoteMode
+      ? 'Evidence answer ready'
+      : 'Draft ready'
+    : 'Insufficient evidence';
   const generationWait =
     ((provider.model_choices?.[0]?.timeout_seconds ?? 90) + 10) * 1000;
   test.setTimeout(2 * generationWait + 120_000);
@@ -587,10 +632,9 @@ test('built recovery creates one real run from the original pinned evidence', as
     expect(child.evidence[0].evidence_id).toBe(
       original.evidence[0].evidence_id,
     );
-    await expect(page.locator('#run-heading')).toHaveText(
-      real ? 'Draft ready' : 'Insufficient evidence',
-      { timeout: generationWait },
-    );
+    await expect(page.locator('#run-heading')).toHaveText(readyLabel, {
+      timeout: generationWait,
+    });
     await expect(page.locator('.pinned-evidence blockquote')).toHaveText(body);
     await expect(page.locator('.answer-result')).toContainText(
       'Recovery run using the original question',
