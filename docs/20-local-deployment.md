@@ -4,13 +4,12 @@ This is the selected M3 deployment target: built SvelteKit/Node frontend, Caddy 
 
 ## Start and check
 
-Prerequisites are the existing Docker/Bun/uv/Node toolchain, installed local embedding model and Caddy. Caddy 2.11.7 was installed with Homebrew on this Mac; Linux users can use the [official installation instructions](https://caddyserver.com/docs/install). This repository does not enable a system-wide Caddy service. All listeners bind to loopback.
+Prerequisites are the existing Docker/Bun/uv/Node toolchain, a configured private Groq key and Caddy. Caddy 2.11.7 was installed with Homebrew on this Mac; Linux users can use the [official installation instructions](https://caddyserver.com/docs/install). This repository does not enable a system-wide Caddy service. All listeners bind to loopback.
 
 ```sh
 # If needed: brew install caddy
-make semantic-setup        # optional runtime + pinned model; verifies a matching existing installation
 make local-deploy-setup    # infra, built frontend, separate DB migrations and idempotent synthetic seed
-make local-deploy         # foreground supervisor; keep this terminal running
+make local-deploy         # foreground supervisor, Groq by default; keep this terminal running
 ```
 
 In another terminal:
@@ -20,7 +19,9 @@ make local-deploy-check    # Chromium against the actual built deployment; no fi
 make bench-local-deployment # opt-in compiled gateway + real inference load on a disposable DB
 ```
 
-Select **Open local workspace** in the application. After `make generation-models-setup`, the Answers screen at `/answers` offers Qwen3.5 4B and retained Qwen3 8B, defaults to 4B, and uses a one-hour stalled-run guard with matching leases. Keep `make generation-models-serve` running separately. The historical single-model setup uses `make generation-serve`. Without an installed generation profile, the deterministic test provider remains selected. See [ADR 0032](../decisions/0032-selectable-local-answer-models.md). Both modes are labeled and require explicit per-run consent. See [local generation](21-local-generation.md) and [ADR 0024](../decisions/0024-local-qwen-generation.md). The seeded examples are synthetic. This deployment uses local identity and HTTP loopback; it does not weaken the production HTTPS/OIDC settings or enable a public/private-beta release. Keep content within the repository's synthetic/licensed-public validation scope until the remaining release gates are addressed.
+Select **Open local workspace** in the application. The built runner defaults to Groq with local embeddings disabled; it starts without Qwen/BGE files or Ollama. Save the private key using [the Groq setup](22-groq-generation.md). Missing provider configuration disables generation while reading, editing and keyword search remain available. Meaning/hybrid requests show the keyword fallback. The user requested removal of local model files; optional local mode requires explicit reinstallation and `FIELDNOTES_LOCAL_ANSWER_BACKEND=local make local-deploy`.
+
+Use `make showcase` for the additive fictional research library, or `make showcase-answers` to opt in to three actual Groq requests using only its fictional evidence. See [the showcase guide](../examples/showcase/README.md). This deployment uses local identity and HTTP loopback; production HTTPS/OIDC settings and outstanding release gates remain unchanged.
 
 ## Processes and data
 

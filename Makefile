@@ -199,7 +199,7 @@ eval-quotation-holdout-check:
 eval-quotation-holdout-gate:
 	uv run --inexact --project services/api python evals/answers/qwen35-quotation-holdout-v1/score.py --gate
 
-# Explicit external provider selection; normal local-deploy retains local models.
+# Explicit external provider selection; built local-deploy also defaults to Groq.
 .PHONY: local-deploy-groq
 local-deploy-groq:
 	FIELDNOTES_LOCAL_ANSWER_BACKEND=groq uv run --inexact --project services/api python -m fieldnotes.local_deployment run
@@ -224,3 +224,11 @@ eval-groq-prompt-trials-check:
 eval-gemini-tuning-check:
 	uv run --inexact --project services/api python evals/answers/gemini-tuning/score.py
 	uv run --inexact --project services/api python evals/answers/gemini-tuning/score.py --folder evals/answers/gemini-flashlite-tuning
+
+# Additive fictional data for the running built loopback application.
+.PHONY: showcase showcase-answers
+showcase:
+	uv run --inexact --project services/api python -m fieldnotes.showcase
+
+showcase-answers:
+	uv run --inexact --project services/api python -m fieldnotes.showcase --answers

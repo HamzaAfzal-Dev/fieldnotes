@@ -25,6 +25,7 @@ def test_local_configuration_is_separate_and_cannot_inherit_hosted_settings(
     assert config.environment == "local" and config.database_url == deployment.APP_URL
     assert config.origin == "http://localhost:5183" and config.oidc_client_secret is None
     assert config.blob_root == tmp_path / "source-blobs"
+    assert config.answer_backend == "groq" and config.embedding_backend == "off"
     env = deployment.backend_environment(config)
     assert env["FIELDNOTES_OIDC_CLIENT_SECRET"] == ""
     assert env["FIELDNOTES_SESSION_SECRET"] == "synthetic-local-key"
@@ -82,6 +83,7 @@ def test_local_generation_requires_the_exact_installed_profile(
     from fieldnotes.providers import ollama_answers as local
 
     monkeypatch.setattr(deployment, "DIRECTORY", tmp_path)
+    monkeypatch.setenv("FIELDNOTES_LOCAL_ANSWER_BACKEND", "local")
     monkeypatch.setattr(local, "MODEL_ROOT", tmp_path / "models")
     (tmp_path / "credentials.json").write_text(json.dumps({"session_secret": "synthetic-key"}))
     local.MODEL_ROOT.mkdir()
@@ -103,6 +105,7 @@ def test_evaluation_candidate_alone_does_not_enable_app_generation(
     from fieldnotes.providers import ollama_answers as local
 
     monkeypatch.setattr(deployment, "DIRECTORY", tmp_path)
+    monkeypatch.setenv("FIELDNOTES_LOCAL_ANSWER_BACKEND", "local")
     monkeypatch.setattr(local, "MODEL_ROOT", tmp_path / "models")
     (tmp_path / "credentials.json").write_text(json.dumps({"session_secret": "synthetic-key"}))
     local.MODEL_ROOT.mkdir()

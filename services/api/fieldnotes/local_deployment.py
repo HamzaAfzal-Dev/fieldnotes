@@ -48,36 +48,40 @@ def settings() -> Settings:
         origin=ORIGIN,
         session_secret=credentials["session_secret"],
         blob_root=DIRECTORY / "source-blobs",
-        embedding_backend="local",
+        embedding_backend="off",
         answer_backend="fake",
     )
-    model_profile = generation.MODEL_ROOT / "profile.json"
-    if model_profile.exists():
-        installed = json.loads(model_profile.read_text())
-        if installed != {
-            "model": generation.MODEL,
-            "digest": generation.MODEL_DIGEST,
-            "protocol": generation.VERSION,
-        }:
-            raise ValueError("Installed generation profile differs from the pinned configuration")
-        values["answer_backend"] = "ollama"
-    if answer_models.descriptor().exists():
-        installed = json.loads(answer_models.descriptor().read_text())
-        if installed != {
-            "version": answer_models.VERSION,
-            "models": answer_models.MODELS,
-            "qwen35_tag_manifest": answer_models.TAG_MANIFEST,
-        }:
-            raise ValueError("Installed model selection descriptor differs from pinned catalog")
-        values.update(
-            answer_backend="ollama",
-            answer_model="qwen3.5:4b",
-            answer_models=",".join(answer_models.MODELS),
-            answer_timeout_seconds=3600,
-        )
-    requested = os.environ.get("FIELDNOTES_LOCAL_ANSWER_BACKEND", "local")
+    requested = os.environ.get("FIELDNOTES_LOCAL_ANSWER_BACKEND", "groq")
     if requested not in {"local", "groq"}:
         raise ValueError("Unknown built deployment answer backend")
+    if requested == "local":
+        values["embedding_backend"] = "local"
+        model_profile = generation.MODEL_ROOT / "profile.json"
+        if model_profile.exists():
+            installed = json.loads(model_profile.read_text())
+            if installed != {
+                "model": generation.MODEL,
+                "digest": generation.MODEL_DIGEST,
+                "protocol": generation.VERSION,
+            }:
+                raise ValueError(
+                    "Installed generation profile differs from the pinned configuration"
+                )
+            values["answer_backend"] = "ollama"
+        if answer_models.descriptor().exists():
+            installed = json.loads(answer_models.descriptor().read_text())
+            if installed != {
+                "version": answer_models.VERSION,
+                "models": answer_models.MODELS,
+                "qwen35_tag_manifest": answer_models.TAG_MANIFEST,
+            }:
+                raise ValueError("Installed model selection descriptor differs from pinned catalog")
+            values.update(
+                answer_backend="ollama",
+                answer_model="qwen3.5:4b",
+                answer_models=",".join(answer_models.MODELS),
+                answer_timeout_seconds=3600,
+            )
     if requested == "groq":
         values.update(
             answer_backend="groq",
@@ -236,8 +240,6 @@ def run() -> None:
     if not build.is_file():
         raise ValueError("Run make local-deploy-setup to build the frontend")
     provider = get_embedder(config)
-    if provider is None:
-        raise ValueError("Install the local model with make semantic-setup")
     for port in [4183, 5183, 8003]:
         with socket.socket() as sock:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
@@ -317,7 +319,7 @@ def run() -> None:
                 if config.answer_backend == "ollama"
                 else None,
                 "git_revision": revision,
-                "profile_id": provider.profile_id,
+                "profile_id": provider.profile_id if provider else None,
                 "frontend_sha256": build_fingerprint(build.parent),
                 "processes": {name: child.pid for name, child in children.items()},
                 "mode": "built frontend, local identity, loopback only; no hosted production claim",

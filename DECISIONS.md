@@ -190,3 +190,8 @@ The user authorized all twenty tuning cases under the unchanged Groq profile to 
 ## Functional completion with the accepted Groq baseline
 
 The user accepted current deployed Groq performance for experimental development and requested completion of all remaining functional areas instead of further model benchmarking. [The delivered lifecycle slice](docs/23-functional-completion.md) adds owner-authorized durable exports, expiring/revocable downloads, whole workspace/account erasure, accurate settings/usage and a generation pause through the existing worker and stack. No new dependencies, failed-profile promotion, account/billing change or live model evaluation is required. AI quality, hosted operation and backup/restore acceptance remain release gates.
+
+
+## Cloud-only local showcase
+
+The user requested a populated demonstration library and removal of installed local AI models. Built startup now defaults to Groq with embeddings off and honest keyword fallback; Qwen/BGE weights and profiles were removed from this machine. Optional local adapters remain available only through explicit setup/selection. The additive [fictional research library](examples/showcase/README.md) uses ordinary authorized APIs and optional actual Groq calls with synthetic evidence, preserving existing material and provenance. No online embedding provider is silently chosen.

@@ -1,0 +1,305 @@
+{
+  "version": "showcase-v1",
+  "sources": [
+    {
+      "key": "return",
+      "title": "Returning to a reading thread",
+      "body": "# Returning to a reading thread\n\nSYNTHETIC SHOWCASE SOURCE — fictional research, not a real study.\nPrepared by the Fieldnotes demonstration desk, October 2026.\n\n## Observation\n\nReturn visits helped readers recover context in this fictional pilot.\n\nTwelve fictional readers used a research notebook for four weeks. Six saw a short question and a pinned quotation when reopening a note; six saw only a title. The question-and-quotation group recovered their previous line of thought in a median of 42 seconds, compared with 79 seconds for the title-only group.\n\n## Limits and alternative explanations\n\nThe groups were small and not randomized. The exercise measured context recovery, not long-term understanding. A useful next trial would randomize the reopening view while holding source difficulty constant.\n\n## Research implication\n\nA reopening note should preserve the question that made the passage worth saving.\n\n## Provenance\n\nAll participants, organizations, measurements and results in this document are invented. Use this material to explore the application, not as factual or professional advice.\n",
+      "quote": "Return visits helped readers recover context in this fictional pilot.",
+      "collection": "Reading & learning",
+      "tags": [
+        "learning",
+        "synthetic",
+        "evidence"
+      ],
+      "format": "md"
+    },
+    {
+      "key": "retrieval",
+      "title": "Recall before rereading",
+      "body": "# Recall before rereading\n\nSYNTHETIC SHOWCASE SOURCE — fictional research, not a real study.\nPrepared by the Fieldnotes demonstration desk, October 2026.\n\n## Observation\n\nReaders in the recall exercise wrote an explanation before reopening the source.\n\nIn a fictional workshop, eighteen participants read the same short explanation. Nine wrote a two-minute summary from memory before rereading; nine reread immediately. One week later the recall group reproduced five of eight target ideas at the median, compared with three in the rereading group.\n\n## Limits and alternative explanations\n\nParticipants chose their own groups, and the facilitator scored the summaries without blinding. These numbers are invented for demonstration and cannot establish that recall caused the difference.\n\n## Research implication\n\nA note can hold a prediction or explanation before the source is revealed.\n\n## Provenance\n\nAll participants, organizations, measurements and results in this document are invented. Use this material to explore the application, not as factual or professional advice.\n",
+      "quote": "Readers in the recall exercise wrote an explanation before reopening the source.",
+      "collection": "Reading & learning",
+      "tags": [
+        "learning",
+        "synthetic",
+        "limitations"
+      ],
+      "format": "md"
+    },
+    {
+      "key": "counter",
+      "title": "When retrieval practice interrupts reading",
+      "body": "# When retrieval practice interrupts reading\n\nSYNTHETIC SHOWCASE SOURCE — fictional research, not a real study.\nPrepared by the Fieldnotes demonstration desk, October 2026.\n\n## Observation\n\nSome fictional participants preferred uninterrupted reading for unfamiliar material.\n\nA second fictional workshop asked ten beginners to stop after every paragraph and recall its content. Seven reported that the interruptions made the argument harder to follow. In a later session with a familiar topic, six preferred the recall pauses. These are preference reports, not a controlled comparison of retention.\n\n## Limits and alternative explanations\n\nTopic familiarity and session order changed together. The observation challenges a universal pause-after-every-paragraph workflow, rather than disproving all recall practice.\n\n## Research implication\n\nOffer a deliberate recall action instead of forcing repeated interruptions.\n\n## Provenance\n\nAll participants, organizations, measurements and results in this document are invented. Use this material to explore the application, not as factual or professional advice.\n",
+      "quote": "Some fictional participants preferred uninterrupted reading for unfamiliar material.",
+      "collection": "Reading & learning",
+      "tags": [
+        "learning",
+        "synthetic",
+        "evidence"
+      ],
+      "format": "md"
+    },
+    {
+      "key": "quotes",
+      "title": "Quotations and interpretations need different homes",
+      "body": "# Quotations and interpretations need different homes\n\nSYNTHETIC SHOWCASE SOURCE — fictional research, not a real study.\nPrepared by the Fieldnotes demonstration desk, October 2026.\n\n## Observation\n\nA quotation records source wording; a commentary records the reader’s interpretation.\n\nA fictional audit reviewed twenty research notes. Eight mixed copied sentences and paraphrases without labels. Reviewers could not reliably tell which words came from the source in six of those eight notes. Notes with a pinned quotation and separate commentary preserved the distinction.\n\n## Limits and alternative explanations\n\nThe audit concerned attribution clarity. It did not determine whether the underlying sources or the commentary were true. Exact offsets should refer to an immutable source generation.\n\n## Research implication\n\nKeep quotations pinned, commentary editable, and personal conclusions in authored notes.\n\n## Provenance\n\nAll participants, organizations, measurements and results in this document are invented. Use this material to explore the application, not as factual or professional advice.\n",
+      "quote": "A quotation records source wording; a commentary records the reader’s interpretation.",
+      "collection": "Reading & learning",
+      "tags": [
+        "learning",
+        "synthetic",
+        "limitations"
+      ],
+      "format": "md"
+    },
+    {
+      "key": "retry",
+      "title": "The acknowledgement gap",
+      "body": "# The acknowledgement gap\n\nSYNTHETIC SHOWCASE SOURCE — fictional research, not a real study.\nPrepared by the Fieldnotes demonstration desk, October 2026.\n\n## Observation\n\nA worker can finish an operation and crash before acknowledging its message.\n\nIn a fictional payment-free document pipeline, a worker wrote a published extraction and crashed before queue acknowledgement. Redelivery created a duplicate when the operation had no stable key. A stable operation key plus an atomic publication check returned the original result instead.\n\n## Limits and alternative explanations\n\nThis exercise used synthetic documents and a single database. External side effects need their own idempotency boundary. A stable key does not establish that a worker still owns a lease.\n\n## Research implication\n\nIdempotency identifies the action; a lease identifies who may finish it now.\n\n## Provenance\n\nAll participants, organizations, measurements and results in this document are invented. Use this material to explore the application, not as factual or professional advice.\n",
+      "quote": "A worker can finish an operation and crash before acknowledging its message.",
+      "collection": "Reliable software",
+      "tags": [
+        "systems",
+        "synthetic",
+        "evidence"
+      ],
+      "format": "pdf"
+    },
+    {
+      "key": "lease",
+      "title": "A stale worker must not publish",
+      "body": "# A stale worker must not publish\n\nSYNTHETIC SHOWCASE SOURCE — fictional research, not a real study.\nPrepared by the Fieldnotes demonstration desk, October 2026.\n\n## Observation\n\nA lease token is checked again when a worker tries to publish.\n\nA fictional indexing experiment paused worker A after it read a source. Its lease expired, and worker B published a newer generation. When A resumed, a token-and-generation comparison rejected its publication. Checking ownership only at job admission allowed stale output in the control implementation.\n\n## Limits and alternative explanations\n\nLease duration affects recovery time but does not by itself fence publication. The final database transaction must compare the expected token and source generation.\n\n## Research implication\n\nPut stale-work rejection at the publication boundary, not only at dequeue time.\n\n## Provenance\n\nAll participants, organizations, measurements and results in this document are invented. Use this material to explore the application, not as factual or professional advice.\n",
+      "quote": "A lease token is checked again when a worker tries to publish.",
+      "collection": "Reliable software",
+      "tags": [
+        "systems",
+        "synthetic",
+        "limitations"
+      ],
+      "format": "md"
+    },
+    {
+      "key": "deletion",
+      "title": "Deletion is a visibility decision followed by cleanup",
+      "body": "# Deletion is a visibility decision followed by cleanup\n\nSYNTHETIC SHOWCASE SOURCE — fictional research, not a real study.\nPrepared by the Fieldnotes demonstration desk, October 2026.\n\n## Observation\n\nDeletion removed visibility before slower artifact cleanup completed.\n\nThe fictional notebook service marked a source deleted in one transaction, invalidated its evidence lookups, and queued cleanup. A delayed parser then tried to publish the old generation. Its final check saw the tombstone and rejected the write. Original files and vectors were removed later by a retryable cleanup job.\n\n## Limits and alternative explanations\n\nA completed cleanup receipt covers application artifacts, not already downloaded copies or provider-held requests. Backup restore must replay tombstones before reopening access.\n\n## Research implication\n\nMake disappearance immediate and cleanup durable, with honest progress states.\n\n## Provenance\n\nAll participants, organizations, measurements and results in this document are invented. Use this material to explore the application, not as factual or professional advice.\n",
+      "quote": "Deletion removed visibility before slower artifact cleanup completed.",
+      "collection": "Reliable software",
+      "tags": [
+        "systems",
+        "synthetic",
+        "evidence"
+      ],
+      "format": "md"
+    },
+    {
+      "key": "revisions",
+      "title": "An old quotation should stay old",
+      "body": "# An old quotation should stay old\n\nSYNTHETIC SHOWCASE SOURCE — fictional research, not a real study.\nPrepared by the Fieldnotes demonstration desk, October 2026.\n\n## Observation\n\nA quotation must resolve to the source revision and generation that supplied its words.\n\nA fictional report initially recommended a seven-day retention window. Revision two changed that recommendation to three days after a cost review. A note quoting the first revision still opened the original seven-day passage. The reader showed that a newer revision existed without silently replacing the evidence.\n\n## Limits and alternative explanations\n\nRevision history preserves provenance rather than endorsing an outdated recommendation. A user deciding what to do now should compare versions explicitly.\n\n## Research implication\n\nSource updates should add context rather than rewrite the meaning of old citations.\n\n## Provenance\n\nAll participants, organizations, measurements and results in this document are invented. Use this material to explore the application, not as factual or professional advice.\n",
+      "quote": "A quotation must resolve to the source revision and generation that supplied its words.",
+      "collection": "Reliable software",
+      "tags": [
+        "systems",
+        "synthetic",
+        "limitations"
+      ],
+      "format": "md"
+    },
+    {
+      "key": "shade",
+      "title": "Shade at the afternoon bus stop",
+      "body": "# Shade at the afternoon bus stop\n\nSYNTHETIC SHOWCASE SOURCE — fictional research, not a real study.\nPrepared by the Fieldnotes demonstration desk, October 2026.\n\n## Observation\n\nThe shaded stop had a lower measured surface temperature in this fictional survey.\n\nA fictional street survey measured two bus stops at 15:00 on five dry days. The tree-shaded stop had a median pavement surface temperature of 34 C; the unshaded stop measured 46 C. Both readings used the same handheld instrument. These are surface temperatures, not ambient air temperatures.\n\n## Limits and alternative explanations\n\nThe stops differed in paving material and traffic exposure. The observations cannot isolate the effect of trees, and five days do not describe an entire summer.\n\n## Research implication\n\nDistinguish a plausible shade benefit from an unearned causal claim.\n\n## Provenance\n\nAll participants, organizations, measurements and results in this document are invented. Use this material to explore the application, not as factual or professional advice.\n",
+      "quote": "The shaded stop had a lower measured surface temperature in this fictional survey.",
+      "collection": "Cooler streets",
+      "tags": [
+        "climate",
+        "synthetic",
+        "evidence"
+      ],
+      "format": "pdf"
+    },
+    {
+      "key": "water",
+      "title": "The maintenance budget behind a tree canopy",
+      "body": "# The maintenance budget behind a tree canopy\n\nSYNTHETIC SHOWCASE SOURCE — fictional research, not a real study.\nPrepared by the Fieldnotes demonstration desk, October 2026.\n\n## Observation\n\nThe fictional planting plan reserved funding for watering and replacement.\n\nA fictional neighborhood proposed forty street trees. The first-year plan allocated 60 percent of its budget to planting, 25 percent to watering and inspection, and 15 percent to replacement contingencies. A competing proposal used 90 percent for planting and left maintenance to volunteers.\n\n## Limits and alternative explanations\n\nThese are illustrative budget shares, not horticultural guidance or an estimate for a real city. Species, climate, soil volume and available water would change costs and survival.\n\n## Research implication\n\nCompare lifecycle commitments rather than the planting count alone.\n\n## Provenance\n\nAll participants, organizations, measurements and results in this document are invented. Use this material to explore the application, not as factual or professional advice.\n",
+      "quote": "The fictional planting plan reserved funding for watering and replacement.",
+      "collection": "Cooler streets",
+      "tags": [
+        "climate",
+        "synthetic",
+        "limitations"
+      ],
+      "format": "md"
+    },
+    {
+      "key": "coolroof",
+      "title": "A cool roof solves a different exposure problem",
+      "body": "# A cool roof solves a different exposure problem\n\nSYNTHETIC SHOWCASE SOURCE — fictional research, not a real study.\nPrepared by the Fieldnotes demonstration desk, October 2026.\n\n## Observation\n\nReflective roofs and pedestrian shade address different locations and times of exposure.\n\nIn a fictional comparison, a reflective roof reduced the afternoon temperature of an empty top-floor test room by 2 C relative to its previous dark coating. The bus-stop shade survey measured pavement surfaces outdoors. Combining the two results into one temperature ranking would compare different outcomes.\n\n## Limits and alternative explanations\n\nThe roof exercise had no simultaneous control room and no occupied comfort survey. Neither source establishes a citywide reduction in heat-related illness.\n\n## Research implication\n\nAsk who experiences the heat, where, and at what time before comparing interventions.\n\n## Provenance\n\nAll participants, organizations, measurements and results in this document are invented. Use this material to explore the application, not as factual or professional advice.\n",
+      "quote": "Reflective roofs and pedestrian shade address different locations and times of exposure.",
+      "collection": "Cooler streets",
+      "tags": [
+        "climate",
+        "synthetic",
+        "evidence"
+      ],
+      "format": "md"
+    },
+    {
+      "key": "equity",
+      "title": "Map exposure before choosing a planting site",
+      "body": "# Map exposure before choosing a planting site\n\nSYNTHETIC SHOWCASE SOURCE — fictional research, not a real study.\nPrepared by the Fieldnotes demonstration desk, October 2026.\n\n## Observation\n\nThe fictional access map combined walking routes, waiting time and existing shade.\n\nA fictional planning team mapped routes to a clinic, a school and two bus stops. The clinic route had the longest unshaded walk, while one bus stop had the longest waiting time. Residents asked the team to prioritize both walking exposure and places where people cannot easily leave.\n\n## Limits and alternative explanations\n\nThe map did not contain health records or identify individual residents. It was a planning exercise, not evidence of clinical outcomes. Accessibility, maintenance and water availability still needed review.\n\n## Research implication\n\nA tree count is an incomplete proxy for equitable access to shade.\n\n## Provenance\n\nAll participants, organizations, measurements and results in this document are invented. Use this material to explore the application, not as factual or professional advice.\n",
+      "quote": "The fictional access map combined walking routes, waiting time and existing shade.",
+      "collection": "Cooler streets",
+      "tags": [
+        "climate",
+        "synthetic",
+        "limitations"
+      ],
+      "format": "md"
+    }
+  ],
+  "notes": [
+    {
+      "key": "start",
+      "title": "Start here — explore the Fieldnotes research library",
+      "body": "# A small library with connected questions\n\nThis is a fictional research library prepared to demonstrate Fieldnotes. All study results and measurements are invented. Your existing material is preserved.\n\n## A ten-minute tour\n\n1. Browse the three collections: Reading & learning, Reliable software, and Cooler streets.\n2. Open a source. Read its observation and limitations; try the PDF page reader on the bus-stop or acknowledgement-gap report.\n3. Follow a saved highlight into its attached authored note. Quotations and commentary are separate.\n4. Follow a connection or backlink. Contrast recall practice with the interruption report, or shade with cool roofs.\n5. Search for “lease”, “quotation”, “shade” or “recall”. Keyword search works without local models; meaning search currently falls back to keyword.\n6. Visit Answers to inspect genuine Groq-generated examples, if available. Open the citations and compare each claim with its exact evidence.\n7. Open Settings & privacy to inspect usage, pause generation, or request a portable ZIP.\n\n## Questions worth trying\n\n- What protects publication when a worker lease expires?\n- What limitations prevent the bus-stop survey from proving that trees caused cooler pavement?\n- How do the recall and interruption exercises differ?\n- Does this library establish a reduction in heat-related illness?\n\n## Keep the boundaries visible\n\nSources are fictional observations. Notes are authored interpretations. AI output is separately labeled and can be incomplete. No workspace erasure or account closure is performed as part of this demonstration.\n",
+      "collection": "Reading & learning",
+      "tags": [
+        "synthetic",
+        "guide"
+      ]
+    },
+    {
+      "key": "return",
+      "title": "A reopening note should preserve the question that made the passage worth saving",
+      "body": "# Returning to a reading thread: working interpretation\n\n> Synthetic showcase · authored demonstration note, not a source quotation or a generated answer.\n\n## What I take from this\n\nA reopening note should preserve the question that made the passage worth saving. Return visits helped readers recover context in this fictional pilot. This is an interpretation of the fictional exercise, not a general conclusion about the real world.\n\n## Evidence to inspect\n\nThe attached source annotation preserves the exact wording. Open it before relying on this interpretation.\n\n## What could change my mind\n\nThe groups were small and not randomized. The exercise measured context recovery, not long-term understanding. A useful next trial would randomize the reopening view while holding source difficulty constant.\n\n## Next question\n\nWhat observation would separate the proposed explanation from the alternatives? Compare the connected notes, then ask a narrow source-scoped question.\n",
+      "collection": "Reading & learning",
+      "tags": [
+        "learning",
+        "synthetic",
+        "working-note"
+      ]
+    },
+    {
+      "key": "retrieval",
+      "title": "A note can hold a prediction or explanation before the source is revealed",
+      "body": "# Recall before rereading: working interpretation\n\n> Synthetic showcase · authored demonstration note, not a source quotation or a generated answer.\n\n## What I take from this\n\nA note can hold a prediction or explanation before the source is revealed. Readers in the recall exercise wrote an explanation before reopening the source. This is an interpretation of the fictional exercise, not a general conclusion about the real world.\n\n## Evidence to inspect\n\nThe attached source annotation preserves the exact wording. Open it before relying on this interpretation.\n\n## What could change my mind\n\nParticipants chose their own groups, and the facilitator scored the summaries without blinding. These numbers are invented for demonstration and cannot establish that recall caused the difference.\n\n## Next question\n\nWhat observation would separate the proposed explanation from the alternatives? Compare the connected notes, then ask a narrow source-scoped question.\n",
+      "collection": "Reading & learning",
+      "tags": [
+        "learning",
+        "synthetic",
+        "working-note"
+      ]
+    },
+    {
+      "key": "counter",
+      "title": "Offer a deliberate recall action instead of forcing repeated interruptions",
+      "body": "# When retrieval practice interrupts reading: working interpretation\n\n> Synthetic showcase · authored demonstration note, not a source quotation or a generated answer.\n\n## What I take from this\n\nOffer a deliberate recall action instead of forcing repeated interruptions. Some fictional participants preferred uninterrupted reading for unfamiliar material. This is an interpretation of the fictional exercise, not a general conclusion about the real world.\n\n## Evidence to inspect\n\nThe attached source annotation preserves the exact wording. Open it before relying on this interpretation.\n\n## What could change my mind\n\nTopic familiarity and session order changed together. The observation challenges a universal pause-after-every-paragraph workflow, rather than disproving all recall practice.\n\n## Next question\n\nWhat observation would separate the proposed explanation from the alternatives? Compare the connected notes, then ask a narrow source-scoped question.\n",
+      "collection": "Reading & learning",
+      "tags": [
+        "learning",
+        "synthetic",
+        "working-note"
+      ]
+    },
+    {
+      "key": "quotes",
+      "title": "Keep quotations pinned, commentary editable, and personal conclusions in authored notes",
+      "body": "# Quotations and interpretations need different homes: working interpretation\n\n> Synthetic showcase · authored demonstration note, not a source quotation or a generated answer.\n\n## What I take from this\n\nKeep quotations pinned, commentary editable, and personal conclusions in authored notes. A quotation records source wording; a commentary records the reader’s interpretation. This is an interpretation of the fictional exercise, not a general conclusion about the real world.\n\n## Evidence to inspect\n\nThe attached source annotation preserves the exact wording. Open it before relying on this interpretation.\n\n## What could change my mind\n\nThe audit concerned attribution clarity. It did not determine whether the underlying sources or the commentary were true. Exact offsets should refer to an immutable source generation.\n\n## Next question\n\nWhat observation would separate the proposed explanation from the alternatives? Compare the connected notes, then ask a narrow source-scoped question.\n",
+      "collection": "Reading & learning",
+      "tags": [
+        "learning",
+        "synthetic",
+        "working-note"
+      ]
+    },
+    {
+      "key": "retry",
+      "title": "Idempotency identifies the action; a lease identifies who may finish it now",
+      "body": "# The acknowledgement gap: working interpretation\n\n> Synthetic showcase · authored demonstration note, not a source quotation or a generated answer.\n\n## What I take from this\n\nIdempotency identifies the action; a lease identifies who may finish it now. A worker can finish an operation and crash before acknowledging its message. This is an interpretation of the fictional exercise, not a general conclusion about the real world.\n\n## Evidence to inspect\n\nThe attached source annotation preserves the exact wording. Open it before relying on this interpretation.\n\n## What could change my mind\n\nThis exercise used synthetic documents and a single database. External side effects need their own idempotency boundary. A stable key does not establish that a worker still owns a lease.\n\n## Next question\n\nWhat observation would separate the proposed explanation from the alternatives? Compare the connected notes, then ask a narrow source-scoped question.\n",
+      "collection": "Reliable software",
+      "tags": [
+        "systems",
+        "synthetic",
+        "working-note"
+      ]
+    },
+    {
+      "key": "lease",
+      "title": "Put stale-work rejection at the publication boundary, not only at dequeue time",
+      "body": "# A stale worker must not publish: working interpretation\n\n> Synthetic showcase · authored demonstration note, not a source quotation or a generated answer.\n\n## What I take from this\n\nPut stale-work rejection at the publication boundary, not only at dequeue time. A lease token is checked again when a worker tries to publish. This is an interpretation of the fictional exercise, not a general conclusion about the real world.\n\n## Evidence to inspect\n\nThe attached source annotation preserves the exact wording. Open it before relying on this interpretation.\n\n## What could change my mind\n\nLease duration affects recovery time but does not by itself fence publication. The final database transaction must compare the expected token and source generation.\n\n## Next question\n\nWhat observation would separate the proposed explanation from the alternatives? Compare the connected notes, then ask a narrow source-scoped question.\n",
+      "collection": "Reliable software",
+      "tags": [
+        "systems",
+        "synthetic",
+        "working-note"
+      ]
+    },
+    {
+      "key": "deletion",
+      "title": "Make disappearance immediate and cleanup durable, with honest progress states",
+      "body": "# Deletion is a visibility decision followed by cleanup: working interpretation\n\n> Synthetic showcase · authored demonstration note, not a source quotation or a generated answer.\n\n## What I take from this\n\nMake disappearance immediate and cleanup durable, with honest progress states. Deletion removed visibility before slower artifact cleanup completed. This is an interpretation of the fictional exercise, not a general conclusion about the real world.\n\n## Evidence to inspect\n\nThe attached source annotation preserves the exact wording. Open it before relying on this interpretation.\n\n## What could change my mind\n\nA completed cleanup receipt covers application artifacts, not already downloaded copies or provider-held requests. Backup restore must replay tombstones before reopening access.\n\n## Next question\n\nWhat observation would separate the proposed explanation from the alternatives? Compare the connected notes, then ask a narrow source-scoped question.\n",
+      "collection": "Reliable software",
+      "tags": [
+        "systems",
+        "synthetic",
+        "working-note"
+      ]
+    },
+    {
+      "key": "revisions",
+      "title": "Source updates should add context rather than rewrite the meaning of old citations",
+      "body": "# An old quotation should stay old: working interpretation\n\n> Synthetic showcase · authored demonstration note, not a source quotation or a generated answer.\n\n## What I take from this\n\nSource updates should add context rather than rewrite the meaning of old citations. A quotation must resolve to the source revision and generation that supplied its words. This is an interpretation of the fictional exercise, not a general conclusion about the real world.\n\n## Evidence to inspect\n\nThe attached source annotation preserves the exact wording. Open it before relying on this interpretation.\n\n## What could change my mind\n\nRevision history preserves provenance rather than endorsing an outdated recommendation. A user deciding what to do now should compare versions explicitly.\n\n## Next question\n\nWhat observation would separate the proposed explanation from the alternatives? Compare the connected notes, then ask a narrow source-scoped question.\n",
+      "collection": "Reliable software",
+      "tags": [
+        "systems",
+        "synthetic",
+        "working-note"
+      ]
+    },
+    {
+      "key": "shade",
+      "title": "Distinguish a plausible shade benefit from an unearned causal claim",
+      "body": "# Shade at the afternoon bus stop: working interpretation\n\n> Synthetic showcase · authored demonstration note, not a source quotation or a generated answer.\n\n## What I take from this\n\nDistinguish a plausible shade benefit from an unearned causal claim. The shaded stop had a lower measured surface temperature in this fictional survey. This is an interpretation of the fictional exercise, not a general conclusion about the real world.\n\n## Evidence to inspect\n\nThe attached source annotation preserves the exact wording. Open it before relying on this interpretation.\n\n## What could change my mind\n\nThe stops differed in paving material and traffic exposure. The observations cannot isolate the effect of trees, and five days do not describe an entire summer.\n\n## Next question\n\nWhat observation would separate the proposed explanation from the alternatives? Compare the connected notes, then ask a narrow source-scoped question.\n",
+      "collection": "Cooler streets",
+      "tags": [
+        "climate",
+        "synthetic",
+        "working-note"
+      ]
+    },
+    {
+      "key": "water",
+      "title": "Compare lifecycle commitments rather than the planting count alone",
+      "body": "# The maintenance budget behind a tree canopy: working interpretation\n\n> Synthetic showcase · authored demonstration note, not a source quotation or a generated answer.\n\n## What I take from this\n\nCompare lifecycle commitments rather than the planting count alone. The fictional planting plan reserved funding for watering and replacement. This is an interpretation of the fictional exercise, not a general conclusion about the real world.\n\n## Evidence to inspect\n\nThe attached source annotation preserves the exact wording. Open it before relying on this interpretation.\n\n## What could change my mind\n\nThese are illustrative budget shares, not horticultural guidance or an estimate for a real city. Species, climate, soil volume and available water would change costs and survival.\n\n## Next question\n\nWhat observation would separate the proposed explanation from the alternatives? Compare the connected notes, then ask a narrow source-scoped question.\n",
+      "collection": "Cooler streets",
+      "tags": [
+        "climate",
+        "synthetic",
+        "working-note"
+      ]
+    },
+    {
+      "key": "coolroof",
+      "title": "Ask who experiences the heat, where, and at what time before comparing interventions",
+      "body": "# A cool roof solves a different exposure problem: working interpretation\n\n> Synthetic showcase · authored demonstration note, not a source quotation or a generated answer.\n\n## What I take from this\n\nAsk who experiences the heat, where, and at what time before comparing interventions. Reflective roofs and pedestrian shade address different locations and times of exposure. This is an interpretation of the fictional exercise, not a general conclusion about the real world.\n\n## Evidence to inspect\n\nThe attached source annotation preserves the exact wording. Open it before relying on this interpretation.\n\n## What could change my mind\n\nThe roof exercise had no simultaneous control room and no occupied comfort survey. Neither source establishes a citywide reduction in heat-related illness.\n\n## Next question\n\nWhat observation would separate the proposed explanation from the alternatives? Compare the connected notes, then ask a narrow source-scoped question.\n",
+      "collection": "Cooler streets",
+      "tags": [
+        "climate",
+        "synthetic",
+        "working-note"
+      ]
+    },
+    {
+      "key": "equity",
+      "title": "A tree count is an incomplete proxy for equitable access to shade",
+      "body": "# Map exposure before choosing a planting site: working interpretation\n\n> Synthetic showcase · authored demonstration note, not a source quotation or a generated answer.\n\n## What I take from this\n\nA tree count is an incomplete proxy for equitable access to shade. The fictional access map combined walking routes, waiting time and existing shade. This is an interpretation of the fictional exercise, not a general conclusion about the real world.\n\n## Evidence to inspect\n\nThe attached source annotation preserves the exact wording. Open it before relying on this interpretation.\n\n## What could change my mind\n\nThe map did not contain health records or identify individual residents. It was a planning exercise, not evidence of clinical outcomes. Accessibility, maintenance and water availability still needed review.\n\n## Next question\n\nWhat observation would separate the proposed explanation from the alternatives? Compare the connected notes, then ask a narrow source-scoped question.\n",
+      "collection": "Cooler streets",
+      "tags": [
+        "climate",
+        "synthetic",
+        "working-note"
+      ]
+    }
+  ]
+}

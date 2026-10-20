@@ -354,8 +354,8 @@
       <div class="aside-divider"></div>
       <span class="eyebrow">A PRIVATE FOUNDATION</span>
       <p class="aside-small">
-        Notes stay in your workspace. External AI is off. Source imports and
-        evidence search are coming in later milestones.
+        Notes stay in your workspace. Follow source evidence as you write.
+        Online AI runs only after your consent; review its data use in Settings.
       </p>
       <a class="quiet-link" href="/settings"
         >About your data <ArrowUpRight aria-hidden="true" size={14} /></a

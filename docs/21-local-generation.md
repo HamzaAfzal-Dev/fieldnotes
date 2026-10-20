@@ -1,5 +1,7 @@
 # Local answer generation
 
+Current machine update: the user requested cloud-only inference. Project Qwen and BGE model files were removed, the project Ollama daemon stopped, and built startup now defaults to Groq with keyword fallback. The local installation descriptions and measurements below are historical; no local model is currently available without explicit reinstallation. See [the current deployment](20-local-deployment.md).
+
 Fieldnotes can select exact evidence quotations with Qwen3.5 4B or generate experimental drafts with Qwen3 8B. No model key or paid service is needed. Keep use within the project's synthetic/licensed-public scope while M4 quality acceptance and private-beta gates remain open.
 
 ## Current machine configuration
