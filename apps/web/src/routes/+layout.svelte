@@ -200,10 +200,9 @@
         onclick={() => setMenu(false)}
         ><X aria-hidden="true" size={20} /></button
       >
-      <a class="wordmark" href="/library" aria-label="Fieldnotes home"
-        ><span class="brand-symbol">f<span>n</span></span>fieldnotes<span
-          class="brand-period">.</span
-        ></a
+      <a class="wordmark" href="/library"
+        ><span class="brand-symbol" aria-hidden="true">f<span>n</span></span
+        >fieldnotes<span class="brand-period" aria-hidden="true">.</span></a
       >
       <div class="workspace-label">
         <span class="workspace-avatar">P</span>
@@ -319,12 +318,17 @@
       <main id="main" tabindex="-1">{@render children()}</main>
     </div>
   </div>
+{:else if authenticated && page.url.pathname === '/settings'}
+  <main id="main" tabindex="-1">
+    {@render children()}<button class="text-button" onclick={logout}
+      >Sign out</button
+    >
+  </main>
 {:else}
   <main id="main" class="welcome" tabindex="-1">
     <a class="wordmark" href="/library"
-      ><span class="brand-symbol">f<span>n</span></span>fieldnotes<span
-        class="brand-period">.</span
-      ></a
+      ><span class="brand-symbol" aria-hidden="true">f<span>n</span></span
+      >fieldnotes<span class="brand-period" aria-hidden="true">.</span></a
     >
     <div class="welcome-content">
       <span class="eyebrow">YOUR PERSONAL READING ROOM</span>
@@ -351,9 +355,11 @@
       {#if authenticated}<div class="notice" role="status">
           <h2>Workspace access unavailable</h2>
           <p>
-            This account has no active workspace. Contact the workspace operator
-            to restore access, or sign out.
+            This account has no active workspace. Open Settings to follow an
+            erasure request, or contact the workspace operator if access was
+            revoked.
           </p>
+          <a class="text-button" href="/settings">Settings & erasure status</a>
           <button class="secondary" onclick={logout}>Sign out</button>
         </div>{:else if loading}<p role="status" class="muted">
           Opening your workspace…
@@ -363,8 +369,8 @@
             size={18}
           /></button
         ><small class="local-disclosure"
-          >Local development · synthetic examples<br />No external AI or paid
-          services.</small
+          >Local development · synthetic sign-in<br />Review provider settings
+          and consent inside.</small
         >{:else if oidc}<form
           onsubmit={(event) => {
             event.preventDefault();

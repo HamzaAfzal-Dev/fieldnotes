@@ -48,6 +48,7 @@ workspaces = Table(
     Column("id", String, primary_key=True),
     Column("owner_user_id", ForeignKey("users.id"), nullable=False),
     Column("name", String, nullable=False),
+    Column("ai_enabled", Boolean, nullable=False, server_default="true"),
 )
 memberships = Table(
     "memberships",
@@ -62,6 +63,7 @@ sessions = Table(
     Column("id", String, primary_key=True),
     Column("user_id", ForeignKey("users.id"), nullable=False),
     Column("expires_at", DateTime(timezone=True), nullable=False),
+    Column("authenticated_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
 )
 notes = Table(
     "notes",
@@ -820,4 +822,37 @@ Index(
     answer_runs.c.workspace_id,
     unique=True,
     postgresql_where=answer_runs.c.status.in_(["queued", "running"]),
+)
+
+# Portable archives and durable, content-free lifecycle requests.
+exports = Table(
+    "exports",
+    metadata,
+    Column("workspace_id", ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True),
+    Column("id", String, primary_key=True),
+    Column("actor_id", ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+    Column("key", String(100), nullable=False),
+    Column("status", String, nullable=False),
+    Column("blob_id", String),
+    Column("sha256", String(64)),
+    Column("byte_count", Integer),
+    Column("error_code", String),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+    UniqueConstraint("workspace_id", "actor_id", "key", name="uq_export_key"),
+)
+workspace_erasures = Table(
+    "workspace_erasures",
+    metadata,
+    Column("workspace_id", ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True),
+    Column("actor_id", ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+    Column("requested_at", DateTime(timezone=True), nullable=False),
+    Column("completed_at", DateTime(timezone=True)),
+)
+account_erasures = Table(
+    "account_erasures",
+    metadata,
+    Column("user_id", ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("requested_at", DateTime(timezone=True), nullable=False),
+    Column("completed_at", DateTime(timezone=True)),
 )

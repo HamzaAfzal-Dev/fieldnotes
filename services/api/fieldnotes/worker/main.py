@@ -9,6 +9,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from fieldnotes.config import Settings
 from fieldnotes.domain.answers import process_one as answer_one
 from fieldnotes.domain.deletions import cleanup_one
+from fieldnotes.domain.lifecycle import erasure_one, export_one
 from fieldnotes.ingestion.jobs import process_one, reap_parsers, sweep_orphans
 from fieldnotes.ingestion.pdf import check_runtime
 from fieldnotes.ingestion.pdf_contract import ParserFailure
@@ -57,6 +58,8 @@ def main() -> None:
                 if time.monotonic() - last_reap >= 10:
                     reap_parsers(engine)
                     last_reap = time.monotonic()
+                export_work = export_one(engine, settings)
+                erasure_work = erasure_one(engine, settings)
                 answer_work = answer_one(engine, settings)
                 note_work = cleanup_one(engine)
                 source_work = process_one(engine, store, settings)
@@ -71,7 +74,9 @@ def main() -> None:
                 except EmbeddingUnavailable:
                     pass  # Missing model assets never block capture, saves or lexical indexing.
                 worked = (
-                    answer_work
+                    export_work
+                    or erasure_work
+                    or answer_work
                     or note_work
                     or source_work
                     or source_index

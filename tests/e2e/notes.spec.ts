@@ -146,7 +146,7 @@ test('empty filter, mobile reflow, keyboard and sign out', async ({ page }) => {
     .click();
   await page.getByRole('link', { name: 'Settings & privacy' }).click();
   await expect(
-    page.getByRole('heading', { name: 'External AI is off' }),
+    page.getByRole('heading', { name: 'Deterministic test mode' }),
   ).toBeVisible();
   await page
     .getByRole('button', { name: 'Open navigation', exact: true })

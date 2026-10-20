@@ -20,7 +20,7 @@ from fieldnotes.domain.search import (
     validate_filters,
 )
 from fieldnotes.persistence.schema import answer_runs as runs
-from fieldnotes.persistence.schema import now, uid
+from fieldnotes.persistence.schema import now, uid, workspaces
 from fieldnotes.providers import answer_models, answer_process, groq_answers, qwen35_answers
 from fieldnotes.providers import ollama_answers as local
 from fieldnotes.providers.answers import (
@@ -381,6 +381,8 @@ def create(
     )
     if old is not None:
         return old
+    if not conn.scalar(select(workspaces.c.ai_enabled).where(workspaces.c.id == workspace)):
+        raise DomainError(409, "workspace_generation_disabled")
     admit_provider(consent, config, expected_provider)
     if config.answer_models:
         config = answer_models.select(config, expected_provider)

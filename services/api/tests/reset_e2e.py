@@ -8,15 +8,18 @@ import hashlib
 import hmac
 from pathlib import Path
 
-from sqlalchemy import create_engine, delete
+from sqlalchemy import create_engine, delete, update
 
 from fieldnotes.persistence.schema import (
+    account_erasures,
     annotation_creates,
     annotations,
     answer_runs,
     auth_throttles,
     collections,
     creates,
+    exports,
+    memberships,
     note_deletions,
     note_links,
     notes,
@@ -34,6 +37,9 @@ from fieldnotes.persistence.schema import (
     source_tags,
     sources,
     tags,
+    users,
+    workspace_erasures,
+    workspaces,
 )
 from fieldnotes.providers.blobs import LocalBlobStore
 
@@ -53,6 +59,35 @@ def main() -> None:
             delete(sessions).where(
                 sessions.c.user_id.in_(["local-researcher", "other-researcher", "oidc-researcher"]),
             )
+        )
+        conn.execute(
+            delete(account_erasures).where(
+                account_erasures.c.user_id.in_(
+                    ["local-researcher", "other-researcher", "oidc-researcher"]
+                )
+            )
+        )
+        for table in (exports, workspace_erasures):
+            conn.execute(delete(table).where(table.c.workspace_id.in_(spaces)))
+        for space, name in [
+            ("local-workspace", "Personal workspace"),
+            ("other-workspace", "Isolation fixture"),
+            ("oidc-workspace", "Synthetic identity workspace"),
+        ]:
+            conn.execute(
+                update(workspaces)
+                .where(workspaces.c.id == space)
+                .values(name=name, ai_enabled=True)
+            )
+        conn.execute(
+            update(users)
+            .where(users.c.id.in_(["local-researcher", "other-researcher"]))
+            .values(display_name="Local researcher")
+        )
+        conn.execute(
+            update(memberships)
+            .where(memberships.c.workspace_id.in_(spaces))
+            .values(status="active")
         )
         for table in (
             answer_runs,
@@ -82,6 +117,10 @@ def main() -> None:
     for space in spaces:
         for blob_id, _ in store.objects(space):
             store.remove(space, blob_id)
+    export_store = LocalBlobStore(store.root / "exports")
+    for space in spaces:
+        for blob_id, _ in export_store.objects(space):
+            export_store.remove(space, blob_id)
     engine.dispose()
     print("Synthetic browser fixture content reset in fieldnotes_test only.")
 

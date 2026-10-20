@@ -122,6 +122,8 @@
           'This run cannot be recovered. Start a new explicit question with evidence.',
         answer_recovery_exists:
           'A recovery run already exists. Refresh recent runs to open it.',
+        workspace_generation_disabled:
+          'Answer generation is paused for this workspace. Enable it in Settings & privacy before starting another run.',
         answer_provider_disabled:
           'Answer processing is disabled. Reading and search remain available.',
         answer_already_active:

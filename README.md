@@ -18,7 +18,9 @@ Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The 
 
 ### Implemented in this slice
 
-- M4 answer workflow at `/answers`: select exact passages or retrieve within selected sources/the workspace, opt into a durable run, inspect pinned evidence, reopen stored drafts and cancel work. Optional pinned local Qwen generation now produces AI-labeled drafts with measured token usage and bounded deadlines; deterministic tests remain available. Optional one-shot repair and explicit recovery keep budgets, deadlines and evidence pins. The completed [claim-support evaluation](evals/answers/README.md) fails the local quality gate; the [v2 prompt tuning](evals/answers/prompt-v2-tuning/README.md) improves abstention but final M4 acceptance still requires quality remediation. A [separate 4B candidate benchmark](evals/answers/candidate-quality.md) is retained without changing the deployed model. See [ADR 0024](decisions/0024-local-qwen-generation.md).
+- Evidence-backed answer workflow at `/answers`: explicit passage/source/workspace scope, opt-in experimental Groq drafts or optional local models, pinned citations, token accounting, saved runs, cancellation, bounded repair/recovery. Current Groq performance is accepted for development; broader AI quality remains unqualified.
+
+- Complete Settings & privacy at `/settings`: actual provider/model and usage/storage limits, generation pause/resume, durable portable workspace exports with revision/provenance manifests, authenticated expiring downloads/revocation, permanent workspace erasure and account closure with reloadable cleanup progress. See [the functional delivery and format guide](docs/23-functional-completion.md).
 
 - UTF-8 `.txt`/`.md` and text-based `.pdf` import at `/sources`, private originals, bounded admission, lost-response idempotency, durable leased processing with cancellation/retry, immutable generation-pinned reader segments, safe original download, immediate deletion visibility removal and durable artifact cleanup. PDF extraction uses a restricted local container with page navigation and actionable encrypted/corrupt/OCR-required states. Background keyword indexing makes readable sources searchable. See [ADR 0009](decisions/0009-text-capture-and-reader.md) and [ADR 0010](decisions/0010-restricted-pdf-reader.md).
 
@@ -153,3 +155,5 @@ The [full Groq tuning benchmark](evals/answers/groq-tuning/README.md) passes fac
 The [comparison prompt follow-up](evals/answers/groq-v4-tuning/README.md) completed three further twenty-case trials. Coverage improved, but none passes all existing quality gates; the active Groq profile remains v1 and M4 stays open.
 
 The [Gemini key evaluation](evals/answers/gemini-tuning/README.md) confirms authentication, but Flash 3.8 was unavailable and the twenty-case Flash-Lite trial fails quality gates. The user confirmed a free-tier account; testing used only synthetic text. Gemini is not an application backend, and the current app/model selections remain unchanged.
+
+The planned local functional workflows are delivered within documented limits. Hosted/private-beta release, verified backup/restore operations and broader AI quality validation remain separate work; no production-readiness claim follows from functional completion.

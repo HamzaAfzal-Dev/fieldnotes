@@ -185,3 +185,8 @@ The user authorized all twenty tuning cases under the unchanged Groq profile to 
 ## Gemini candidate evaluation
 
 [ADR 0037](decisions/0037-gemini-candidate-qualification.md) records the user-authorized Gemini key check. Authentication succeeds; Flash 3.8 returns HTTP 503 without retry. A separate twenty-case Flash-Lite trial has 19/20 valid outputs, 16/18 supported claims, 10/14 complete answers and 1/4 complete comparisons, failing existing quality gates. The user confirmed a free-tier account, so only synthetic evidence was sent. Gemini remains evaluation-only; no private-library transfer, provider switch, fresh acceptance or local-model removal follows. [The report](evals/answers/gemini-tuning/README.md) distinguishes account data-use limits, availability and quality. M4 remains open.
+
+
+## Functional completion with the accepted Groq baseline
+
+The user accepted current deployed Groq performance for experimental development and requested completion of all remaining functional areas instead of further model benchmarking. [The delivered lifecycle slice](docs/23-functional-completion.md) adds owner-authorized durable exports, expiring/revocable downloads, whole workspace/account erasure, accurate settings/usage and a generation pause through the existing worker and stack. No new dependencies, failed-profile promotion, account/billing change or live model evaluation is required. AI quality, hosted operation and backup/restore acceptance remain release gates.

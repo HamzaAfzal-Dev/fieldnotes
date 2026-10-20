@@ -10,6 +10,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from fieldnotes.domain.access import DomainError
 from fieldnotes.persistence.schema import (
+    account_erasures,
     auth_states,
     auth_throttles,
     memberships,
@@ -17,6 +18,7 @@ from fieldnotes.persistence.schema import (
     sessions,
     uid,
     users,
+    workspace_erasures,
     workspaces,
 )
 
@@ -82,6 +84,8 @@ def admit_login(conn: Connection, peer: str, secret: str) -> bool:
 def establish_session(conn: Connection, user_id: str, old_sid: str | None) -> str:
     # Ordering user -> membership makes sign-in and operator revocation atomic.
     conn.execute(select(users.c.id).where(users.c.id == user_id).with_for_update()).one()
+    if conn.scalar(select(account_erasures.c.user_id).where(account_erasures.c.user_id == user_id)):
+        raise DomainError(403, "account_erased")
     member = conn.execute(
         select(memberships.c.workspace_id)
         .where(memberships.c.user_id == user_id, memberships.c.status == "active")
@@ -119,6 +123,10 @@ def provision(
         select(users.c.id).where(users.c.issuer == issuer, users.c.subject == subject)
     ).scalar_one_or_none()
     if existing:
+        if conn.scalar(
+            select(account_erasures.c.user_id).where(account_erasures.c.user_id == existing)
+        ):
+            raise DomainError(409, "account_erased")
         space = conn.execute(
             select(workspaces.c.id).where(workspaces.c.owner_user_id == existing)
         ).scalar_one()
@@ -144,6 +152,15 @@ def set_access(conn: Connection, issuer: str, user_id: str, active: bool) -> Non
     ).first()
     if not found:
         raise DomainError(404, "not_found")
+    if active and (
+        conn.scalar(select(account_erasures.c.user_id).where(account_erasures.c.user_id == user_id))
+        or conn.scalar(
+            select(workspace_erasures.c.workspace_id).where(
+                workspace_erasures.c.actor_id == user_id
+            )
+        )
+    ):
+        raise DomainError(409, "account_erased")
     conn.execute(
         update(memberships)
         .where(memberships.c.user_id == user_id)
