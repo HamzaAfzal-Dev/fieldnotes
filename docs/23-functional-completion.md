@@ -1,5 +1,7 @@
 # Functional application delivery
 
+Current access update: the built deployment requires password sign-in, invitation-based accounts and a personal Groq key in Settings. The original synthetic local-login/shared-key instructions below apply only to historical/development fixtures; see [current setup and isolation](24-password-access.md).
+
 The user accepted the deployed Groq profile as an experimental development baseline and requested completion of the remaining functional requirements without further model benchmarking. Export, workspace/account erasure and accurate settings/usage are now implemented together. This is a working local application, not a private-beta/security/answer-quality acceptance claim.
 
 | Requirement | Functional behavior |

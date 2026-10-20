@@ -89,7 +89,7 @@ def answers_router(engine: Engine, actor: Callable[[Request], str], config: Sett
             )
             return {
                 "items": [dict(row) for row in rows],
-                **answers.usage(conn, workspace_id, config),
+                **answers.usage(conn, workspace_id, config, principal),
             }
 
     @router.post("", status_code=202)

@@ -102,3 +102,8 @@ No raw inference payload is written to application diagnostics, an Ollama chat s
 ## Implemented export and whole-account lifecycle
 
 [Portable lifecycle](23-functional-completion.md) now provides private 24-hour archives, authenticated owner downloads with a 15-minute recent sign-in requirement, immediate content/access revocation and durable file cleanup. Workspace erasure removes access in the same transaction as content tombstones; account closure revokes other sessions, clears the display name and blocks new sign-ins/restoration. The surviving current session permits content-free cleanup receipts until logout/expiry. Minimal issuer/subject/user/resource identifiers and replay/accounting tombstones remain; this is not zero-identifier retention or physical/backup erasure. Provider-held data, external identity accounts, operator credentials and downloaded copies are outside this operation. Real backup-retention/restore policy remains an explicit launch gate.
+
+
+## Password, preview and individual-key boundary
+
+[The implemented password boundary](24-password-access.md) adds salted scrypt passwords, hashed single-use invitations, committed admission limits, dedicated private expiring guest workspaces and actor-bound encrypted Groq keys. Account administrators can manage email/access metadata but cannot traverse another workspace through product APIs. Server/database operators remain technically able to access stored content and decrypt provider credentials; this is not end-to-end encryption. Provider keys and hashes are excluded from portable exports. Password-free built admission and shared-key fallback are disabled. The localhost deployment remains separate from public HTTPS release qualification.

@@ -68,15 +68,18 @@ def identity_router(
         return client
 
     @router.get("/auth/config")
-    def auth_config() -> dict[str, bool]:
+    def auth_config() -> dict[str, Any]:
         return {
-            "local_login": config.environment == "local",
+            "local_login": config.environment == "local" and not config.password_auth_enabled,
+            "password_login": config.password_auth_enabled,
+            "guest_access": config.password_auth_enabled,
+            "contact_email": config.contact_email,
             "oidc": bool(config.oidc_metadata_url),
         }
 
     @router.post("/auth/local")
     def local_login(request: Request) -> dict[str, str]:
-        if config.environment != "local":
+        if config.environment != "local" or config.password_auth_enabled:
             raise DomainError(404, "not_found")
         if request.client is None or request.client.host not in {"127.0.0.1", "::1", "testclient"}:
             raise DomainError(403, "local_only")

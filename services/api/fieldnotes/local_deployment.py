@@ -44,6 +44,8 @@ def settings() -> Settings:
     values = {name: field.default for name, field in Settings.model_fields.items()}
     values.update(
         environment="local",
+        password_auth_enabled=True,
+        contact_email="hamzaafzal.dev@gmail.com",
         database_url=APP_URL,
         origin=ORIGIN,
         session_secret=credentials["session_secret"],
@@ -239,6 +241,12 @@ def run() -> None:
     build = ROOT / "apps/web/build/index.js"
     if not build.is_file():
         raise ValueError("Run make local-deploy-setup to build the frontend")
+    from fieldnotes.account_bootstrap import prepare_owner
+
+    if prepare_owner(config, DIRECTORY):
+        print(
+            "Set your owner password using .data/local-deployment/owner-setup-link.txt", flush=True
+        )
     provider = get_embedder(config)
     for port in [4183, 5183, 8003]:
         with socket.socket() as sock:

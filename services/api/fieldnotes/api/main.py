@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Table, create_engine, select
 from starlette.middleware.sessions import SessionMiddleware
 
+from fieldnotes.api.accounts import accounts_router
 from fieldnotes.api.annotations import annotations_router
 from fieldnotes.api.answers import answers_router
 from fieldnotes.api.body_limit import BodyLimitMiddleware
@@ -93,6 +94,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ).scalar_one_or_none()
         if user_id is None:
             raise DomainError(401, "authentication_required")
+        if config.password_auth_enabled:
+            from fieldnotes.domain.accounts import guest_guard
+            from fieldnotes.persistence import schema as tables
+
+            with engine.begin() as conn:
+                account = conn.execute(
+                    select(tables.password_accounts.c.status).where(
+                        tables.password_accounts.c.user_id == user_id
+                    )
+                ).first()
+                guest = conn.scalar(
+                    select(tables.guest_access.c.user_id).where(
+                        tables.guest_access.c.user_id == user_id
+                    )
+                )
+                if (account is None and not guest) or (
+                    account is not None and account.status == "revoked"
+                ):
+                    raise DomainError(401, "authentication_required")
+                guest_guard(conn, str(user_id), request.method, request.url.path)
         return str(user_id)
 
     @app.get("/api/health")
@@ -211,6 +232,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     identity, oauth = identity_router(engine, config, actor)
     app.state.oauth = oauth
     app.include_router(identity)
+    app.include_router(accounts_router(engine, config, actor))
     app.include_router(lifecycle_router(engine, actor, config))
     app.include_router(source_links_router(engine, actor, config.session_secret))
     app.include_router(sources_router(engine, actor, config, store))

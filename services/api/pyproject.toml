@@ -16,6 +16,7 @@ dependencies = [
     "pypdf>=6,<7",
     "python-multipart>=0.0.22,<1",
     "pgvector>=0.4,<0.5",
+    "cryptography>=50,<51",
 ]
 
 [project.optional-dependencies]

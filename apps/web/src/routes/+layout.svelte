@@ -20,6 +20,7 @@
   import { SEARCH, emptySearch } from '#lib/search-session.ts';
   import { SESSION } from '#lib/session.ts';
   import '../app.css';
+  import PasswordAccess from '#lib/PasswordAccess.svelte';
   let { children } = $props();
   const session = writable<User>({
     id: '',
@@ -35,6 +36,8 @@
   let error = $state('');
   let local = $state(false);
   let oidc = $state(false);
+  let passwordAuth = $state(false);
+  let contactEmail = $state('');
   let signingIn = $state(false);
   let menu = $state(false);
   let mobile = $state(false);
@@ -103,10 +106,17 @@
     try {
       const config = await api(
         '/auth/config',
-        z.object({ local_login: z.boolean(), oidc: z.boolean() }),
+        z.object({
+          local_login: z.boolean(),
+          oidc: z.boolean(),
+          password_login: z.boolean().optional(),
+          contact_email: z.string().optional(),
+        }),
       );
       local = config.local_login;
       oidc = config.oidc;
+      passwordAuth = config.password_login ?? false;
+      contactEmail = config.contact_email ?? '';
     } catch {
       error =
         'Cannot reach the workspace. Check the API and database, then retry.';
@@ -181,7 +191,7 @@
   /></svelte:head
 >
 <a href="#main" class="skip">Skip to content</a>
-{#if authenticated && $session.workspaces.length > 0}
+{#if authenticated && $session.workspaces.length > 0 && page.url.pathname !== '/join'}
   <div class="app-shell">
     <aside
       bind:this={sidebar}
@@ -207,8 +217,12 @@
       <div class="workspace-label">
         <span class="workspace-avatar">P</span>
         <div>
-          Personal workspace<small
-            >{$session.local ? 'Local development' : 'Private workspace'}</small
+          {$session.workspaces[0]?.name ?? 'Private workspace'}<small
+            >{passwordAuth
+              ? 'Private workspace'
+              : $session.local
+                ? 'Local development'
+                : 'Private workspace'}</small
           >
         </div>
       </div>
@@ -325,14 +339,20 @@
     >
   </main>
 {:else}
-  <main id="main" class="welcome" tabindex="-1">
+  <main
+    id="main"
+    class="welcome"
+    class:password-welcome={passwordAuth}
+    tabindex="-1"
+  >
     <a class="wordmark" href="/library"
       ><span class="brand-symbol" aria-hidden="true">f<span>n</span></span
       >fieldnotes<span class="brand-period" aria-hidden="true">.</span></a
     >
     <div class="welcome-content">
-      <span class="eyebrow">YOUR PERSONAL READING ROOM</span>
-      <h1>A little room<br />for <em>thought.</em></h1>
+      {#if passwordAuth}<h1>Your research, kept close.</h1>
+      {:else}<span class="eyebrow">YOUR PERSONAL READING ROOM</span>
+        <h1>A little room<br />for <em>thought.</em></h1>{/if}
       <p>Keep what you’re learning.<br />Make something of your own.</p>
       {#if error}<div
           id="signin-error"
@@ -352,7 +372,15 @@
               : 'Retry connection'}</button
           >
         </div>{/if}
-      {#if authenticated}<div class="notice" role="status">
+      {#if passwordAuth && (!authenticated || page.url.pathname === '/join')}<PasswordAccess
+          join={page.url.pathname === '/join'}
+          contact={contactEmail}
+          onAuthenticated={async () => {
+            await identify();
+            await goto('/library', { replace: true });
+          }}
+        />
+      {:else if authenticated}<div class="notice" role="status">
           <h2>Workspace access unavailable</h2>
           <p>
             This account has no active workspace. Open Settings to follow an

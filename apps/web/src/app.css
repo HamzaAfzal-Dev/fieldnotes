@@ -43,7 +43,7 @@ a {
   text-decoration: none;
 }
 button:disabled {
-  cursor: wait;
+  cursor: not-allowed;
   opacity: 0.55;
 }
 button {
@@ -2380,4 +2380,62 @@ main:focus {
 }
 .source-history a {
   overflow-wrap: anywhere;
+}
+
+/* Keep account controls in view on short screens and at browser zoom. */
+.sidebar {
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sidebar > * {
+  flex-shrink: 0;
+}
+.sidebar-bottom {
+  margin-top: auto;
+}
+@media (max-height: 820px) {
+  .sidebar-note {
+    display: none;
+  }
+}
+@media (max-height: 650px) {
+  .sidebar {
+    padding-top: 18px;
+  }
+  .workspace-label {
+    margin-top: 24px;
+    margin-bottom: 24px;
+  }
+  .sidebar nav a {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .privacy-label,
+  .version {
+    display: none;
+  }
+}
+
+.password-welcome .welcome-content {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 40px 0 48px;
+}
+.password-welcome h1 {
+  font-size: 32px;
+  line-height: 1.2;
+  letter-spacing: -0.6px;
+}
+.password-welcome > .wordmark {
+  flex-shrink: 0;
+}
+@media (max-width: 760px) {
+  .password-welcome {
+    padding: 24px 20px;
+  }
+  .password-welcome h1 {
+    font-size: 28px;
+  }
 }

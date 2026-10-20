@@ -1,5 +1,7 @@
 # Optional Groq draft generation
 
+Current access update: the built deployment requires password sign-in, invitation-based accounts and a personal Groq key in Settings. The original synthetic local-login/shared-key instructions below apply only to historical/development fixtures; see [current setup and isolation](24-password-access.md).
+
 Groq is an experimental external provider option using `openai/gpt-oss-120b`. It reuses Fieldnotes' saved runs, evidence, consent, budgets, cancellation and deletion fences. Local Qwen models remain installed. M4 remains open; no live quality claim follows from installing this adapter. [ADR 0035](../decisions/0035-optional-groq-draft-provider.md) records the decision.
 
 ## Configure a replacement key locally

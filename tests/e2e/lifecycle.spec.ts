@@ -232,6 +232,9 @@ test('workspace and account erasure survive reload and finish through the worker
       (await page.request.post('/api/v1/auth/local', { headers })).status(),
     ).toBe(403);
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await expect(
+      page.getByRole('button', { name: 'Open local workspace' }),
+    ).toBeVisible();
     expect((await page.request.get('/api/v1/account/erasure')).status()).toBe(
       401,
     );

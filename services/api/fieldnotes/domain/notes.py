@@ -100,6 +100,18 @@ def write_note(
             if previous["payload_hash"] != payload_hash:
                 raise DomainError(409, "idempotency_conflict")
             return read_note(conn, workspace, previous["note_id"])
+        from fieldnotes.persistence.schema import guest_access
+
+        if conn.scalar(select(guest_access.c.user_id).where(guest_access.c.user_id == actor)):
+            from sqlalchemy import func
+
+            count = conn.scalar(
+                select(func.count())
+                .select_from(notes)
+                .where(notes.c.workspace_id == workspace, notes.c.deleted_at.is_(None))
+            )
+            if count and count >= 5:
+                raise DomainError(403, "guest_note_limit")
         note_id, number = uid(), 1
         conn.execute(
             insert(notes).values(
@@ -121,6 +133,21 @@ def write_note(
                 note_id=note_id,
             )
         )
+    from fieldnotes.persistence.schema import guest_access
+
+    guest = (
+        conn.execute(select(guest_access).where(guest_access.c.user_id == actor)).mappings().first()
+    )
+    if guest:
+        from sqlalchemy import func
+
+        count = conn.scalar(
+            select(func.count()).select_from(revisions).where(revisions.c.workspace_id == workspace)
+        )
+        if guest["expires_at"] <= timestamp:
+            raise DomainError(401, "guest_expired")
+        if len(body) > 20000 or (count or 0) >= 25:
+            raise DomainError(403, "guest_write_limit")
     conn.execute(
         insert(revisions).values(
             workspace_id=workspace,

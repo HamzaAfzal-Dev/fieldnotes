@@ -53,11 +53,32 @@ export default defineConfig({
       url: 'http://127.0.0.1:5181',
       env: { FIELDNOTES_API_TARGET: 'http://127.0.0.1:8001' },
     },
+    {
+      command:
+        'uv run --project services/api uvicorn fieldnotes.api.main:app --host 127.0.0.1 --port 8004 --no-access-log --no-proxy-headers',
+      url: 'http://127.0.0.1:8004/api/health',
+      env: {
+        FIELDNOTES_DATABASE_URL: database,
+        FIELDNOTES_BLOB_ROOT: process.cwd() + '/.data/e2e-source-blobs',
+        FIELDNOTES_ENVIRONMENT: 'local',
+        FIELDNOTES_ORIGIN: 'http://127.0.0.1:5184',
+        FIELDNOTES_PASSWORD_AUTH_ENABLED: 'true',
+        FIELDNOTES_CONTACT_EMAIL: 'hamzaafzal.dev@gmail.com',
+        FIELDNOTES_CREDENTIAL_ENCRYPTION_KEY_FILE:
+          process.cwd() + '/.data/e2e-credential-key',
+        FIELDNOTES_ANSWER_BACKEND: 'groq',
+      },
+    },
+    {
+      command: 'bun run --cwd apps/web dev --port 5184',
+      url: 'http://127.0.0.1:5184',
+      env: { FIELDNOTES_API_TARGET: 'http://127.0.0.1:8004' },
+    },
   ],
   projects: [
     {
       name: 'chromium',
-      testIgnore: '**/identity.spec.ts',
+      testIgnore: ['**/identity.spec.ts', '**/password.spec.ts'],
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1440, height: 1000 },
@@ -70,6 +91,15 @@ export default defineConfig({
         ...devices['Desktop Chrome'],
         baseURL: 'http://127.0.0.1:5182',
         viewport: { width: 1280, height: 900 },
+      },
+    },
+    {
+      name: 'password-chromium',
+      testMatch: '**/password.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: 'http://127.0.0.1:5184',
+        viewport: { width: 1440, height: 768 },
       },
     },
   ],

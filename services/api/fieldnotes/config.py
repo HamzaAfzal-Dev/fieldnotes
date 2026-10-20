@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     answer_timeout_seconds: int = 60
     answer_daily_requests: int = 20
     answer_daily_units: int = 200_000
+    password_auth_enabled: bool = False
+    contact_email: str = ""
+    credential_encryption_key_file: Path = (
+        Path(__file__).resolve().parents[3] / ".data" / "credential-encryption-key"
+    )
+    groq_credential_revision: str | None = Field(default=None, repr=False, exclude=True)
     oidc_issuer: str | None = None
     oidc_metadata_url: str | None = None
     oidc_client_id: str | None = None

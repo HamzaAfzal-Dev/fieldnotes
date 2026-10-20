@@ -195,3 +195,8 @@ The user accepted current deployed Groq performance for experimental development
 ## Cloud-only local showcase
 
 The user requested a populated demonstration library and removal of installed local AI models. Built startup now defaults to Groq with embeddings off and honest keyword fallback; Qwen/BGE weights and profiles were removed from this machine. Optional local adapters remain available only through explicit setup/selection. The additive [fictional research library](examples/showcase/README.md) uses ordinary authorized APIs and optional actual Groq calls with synthetic evidence, preserving existing material and provenance. No online embedding provider is silently chosen.
+
+
+## Password access and individual provider keys
+
+[ADR 0038](decisions/0038-password-invitations-and-user-keys.md) records the requested password sign-in, owner-managed email invitations, isolated expiring previews and per-account encrypted Groq credentials. The owner email is `hamzaafzal.dev@gmail.com`. The built local deployment disables password-free local admission and shared-key fallback while preserving the owner’s research library. Sidebar controls remain reachable on short screens, and disabled controls no longer advertise a loading cursor.

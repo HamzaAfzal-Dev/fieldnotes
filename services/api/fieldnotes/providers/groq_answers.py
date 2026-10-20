@@ -302,6 +302,8 @@ def identity(config: Settings, *, version: str | None = None) -> str:
         config.answer_timeout_seconds,
         "temperature=0;reasoning=low;include_reasoning=false;no-tools;no-retry",
     ]
+    if config.groq_credential_revision is not None:
+        material.append(config.groq_credential_revision)
     return "groq-" + hashlib.sha256(encoded(material).encode()).hexdigest()[:40]
 
 

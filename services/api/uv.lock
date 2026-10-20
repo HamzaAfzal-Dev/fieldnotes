@@ -253,6 +253,7 @@ source = { editable = "." }
 dependencies = [
     { name = "alembic" },
     { name = "authlib" },
+    { name = "cryptography" },
     { name = "fastapi" },
     { name = "httpx" },
     { name = "itsdangerous" },
@@ -286,6 +287,7 @@ dev = [
 requires-dist = [
     { name = "alembic", specifier = ">=1.18,<2" },
     { name = "authlib", specifier = ">=1.6,<2" },
+    { name = "cryptography", specifier = ">=50,<51" },
     { name = "fastapi", specifier = ">=0.135,<1" },
     { name = "fastembed", marker = "extra == 'semantic'", specifier = ">=0.7,<0.8" },
     { name = "httpx", specifier = ">=0.28,<1" },

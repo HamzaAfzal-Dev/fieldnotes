@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AccountSettings from '#lib/AccountSettings.svelte';
   import { getContext, onMount, onDestroy } from 'svelte';
   import { z } from 'zod';
   import { api, ApiError } from '#lib/api.ts';
@@ -9,6 +10,7 @@
   const settingsSchema = z.object({
     workspace_name: z.string(),
     owner: z.boolean(),
+    guest: z.boolean().default(false),
     ai_enabled: z.boolean(),
     notes: z.number(),
     sources: z.number(),
@@ -292,6 +294,7 @@
       void refresh();
     }}>Refresh settings & status</button
   >
+  <AccountSettings changed={refresh} />
   {#if info}
     <section class="settings-section" aria-labelledby="usage-heading">
       <span class="eyebrow">01 / STORAGE & LIMITS</span>
@@ -392,7 +395,7 @@
           </dd>
         </div>
       </dl>
-      {#if info.owner}<label class="lifecycle-check"
+      {#if info.owner && !info.guest}<label class="lifecycle-check"
           ><input
             type="checkbox"
             checked={info.ai_enabled}
@@ -406,7 +409,7 @@
           search is configured separately by the operator.
         </p>{/if}
     </section>
-    {#if info.owner}
+    {#if info.owner && !info.guest}
       <section class="settings-section" aria-labelledby="export-heading">
         <span class="eyebrow">03 / PORTABILITY</span>
         <h2 id="export-heading">Take your work with you.</h2>
@@ -525,7 +528,7 @@
       </section>
     {/if}
   {/if}
-  {#if !erasures?.account}
+  {#if !loading && !erasures?.account && !info?.guest}
     <section class="settings-section">
       <h2>Close your account</h2>
       <p>

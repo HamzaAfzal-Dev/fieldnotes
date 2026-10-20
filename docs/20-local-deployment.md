@@ -1,10 +1,12 @@
 # Local deployment on this machine
 
+Current access update: the built deployment requires password sign-in, invitation-based accounts and a personal Groq key in Settings. The original synthetic local-login/shared-key instructions below apply only to historical/development fixtures; see [current setup and isolation](24-password-access.md).
+
 This is the selected M3 deployment target: built SvelteKit/Node frontend, Caddy same-origin gateway, FastAPI, a durable Python worker and PostgreSQL/pgvector on the current machine. Use **http://localhost:5183/library**. The development application at `http://127.0.0.1:5180` remains separate.
 
 ## Start and check
 
-Prerequisites are the existing Docker/Bun/uv/Node toolchain, a configured private Groq key and Caddy. Caddy 2.11.7 was installed with Homebrew on this Mac; Linux users can use the [official installation instructions](https://caddyserver.com/docs/install). This repository does not enable a system-wide Caddy service. All listeners bind to loopback.
+Prerequisites are the existing Docker/Bun/uv/Node toolchain and Caddy. A personal Groq key is needed only for generation. Caddy 2.11.7 was installed with Homebrew on this Mac; Linux users can use the [official installation instructions](https://caddyserver.com/docs/install). This repository does not enable a system-wide Caddy service. All listeners bind to loopback.
 
 ```sh
 # If needed: brew install caddy

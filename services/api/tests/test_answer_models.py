@@ -211,6 +211,7 @@ def test_built_catalog_requires_exact_installation_descriptor(
 ) -> None:
     from fieldnotes import local_deployment as deployment
 
+    monkeypatch.setenv("FIELDNOTES_LOCAL_ANSWER_BACKEND", "local")
     monkeypatch.setattr(deployment, "DIRECTORY", tmp_path)
     monkeypatch.setattr(local, "MODEL_ROOT", tmp_path / "models")
     local.MODEL_ROOT.mkdir()

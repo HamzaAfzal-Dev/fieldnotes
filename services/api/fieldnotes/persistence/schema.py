@@ -856,3 +856,44 @@ account_erasures = Table(
     Column("requested_at", DateTime(timezone=True), nullable=False),
     Column("completed_at", DateTime(timezone=True)),
 )
+
+# Password identities and provider secrets are separate from portable workspace content.
+password_accounts = Table(
+    "password_accounts",
+    metadata,
+    Column("user_id", ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("email", String(254), nullable=False, unique=True),
+    Column("password_hash", Text, nullable=False),
+    Column("is_admin", Boolean, nullable=False, server_default="false"),
+    Column("status", String, nullable=False, server_default="active"),
+)
+access_invitations = Table(
+    "access_invitations",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column("email", String(254), nullable=False),
+    Column("token_hash", String(64), nullable=False, unique=True),
+    Column("issued_by", ForeignKey("users.id", ondelete="CASCADE")),
+    Column("target_user_id", ForeignKey("users.id", ondelete="CASCADE")),
+    Column("is_bootstrap", Boolean, nullable=False, server_default="false"),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+    Column("consumed_at", DateTime(timezone=True)),
+    Column("revoked_at", DateTime(timezone=True)),
+)
+user_provider_keys = Table(
+    "user_provider_keys",
+    metadata,
+    Column("user_id", ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("provider", String, primary_key=True),
+    Column("encrypted_key", Text, nullable=False),
+    Column("revision_id", String, nullable=False),
+    Column("updated_at", DateTime(timezone=True), nullable=False),
+)
+guest_access = Table(
+    "guest_access",
+    metadata,
+    Column("user_id", ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+    Column("cleanup_requested_at", DateTime(timezone=True)),
+)

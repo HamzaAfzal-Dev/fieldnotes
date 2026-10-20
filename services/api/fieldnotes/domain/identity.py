@@ -15,6 +15,7 @@ from fieldnotes.persistence.schema import (
     auth_throttles,
     memberships,
     now,
+    password_accounts,
     sessions,
     uid,
     users,
@@ -57,7 +58,7 @@ class LoginStateStore:
             conn.execute(delete(auth_states).where(auth_states.c.key == key))
 
 
-def admit_login(conn: Connection, peer: str, secret: str) -> bool:
+def admit_login(conn: Connection, peer: str, secret: str, limit: int = LOGIN_LIMIT) -> bool:
     timestamp = now()
     key = hmac.new(secret.encode(), peer.encode(), hashlib.sha256).hexdigest()
     conn.execute(delete(auth_throttles).where(auth_throttles.c.expires_at <= timestamp))
@@ -71,7 +72,7 @@ def admit_login(conn: Connection, peer: str, secret: str) -> bool:
         .mappings()
         .one()
     )
-    if row["attempts"] >= LOGIN_LIMIT:
+    if row["attempts"] >= limit:
         return False
     conn.execute(
         update(auth_throttles)
@@ -86,6 +87,11 @@ def establish_session(conn: Connection, user_id: str, old_sid: str | None) -> st
     conn.execute(select(users.c.id).where(users.c.id == user_id).with_for_update()).one()
     if conn.scalar(select(account_erasures.c.user_id).where(account_erasures.c.user_id == user_id)):
         raise DomainError(403, "account_erased")
+    account_status = conn.scalar(
+        select(password_accounts.c.status).where(password_accounts.c.user_id == user_id)
+    )
+    if account_status == "revoked":
+        raise DomainError(403, "account_not_provisioned")
     member = conn.execute(
         select(memberships.c.workspace_id)
         .where(memberships.c.user_id == user_id, memberships.c.status == "active")

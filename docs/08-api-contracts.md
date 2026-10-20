@@ -393,3 +393,8 @@ The [twenty-case extractive tuning trial](../evals/answers/model-qwen35-groundin
 ## Implemented portable lifecycle and workspace settings
 
 [The complete route and archive contract](23-functional-completion.md#api-and-operation) supersedes the earlier unimplemented-export status. Owner-created, actor-private exports use idempotency, a private worker snapshot, manifest hashes, 24-hour expiry, revocation and recent authenticated downloads. `/workspaces/{id}/settings` exposes current provider/storage/usage and a persisted generation pause. Owner-confirmed `/workspaces/{id}/erase` and account-confirmed `/account/erase` remove visibility before durable cleanup; `/account/erasure` exposes only the signed-in actor's content-free receipts. All normal Origin/workspace checks remain in force, and closed accounts cannot be restored through identity provisioning. No archive import, public download link or production backup/restore claim is added.
+
+
+## Password accounts and private provider keys
+
+[Password access](24-password-access.md) adds `POST /auth/password`, `POST /auth/accept-invitation`, `POST /auth/guest`, `GET /account/access`, `PUT /account/password`, `PUT|DELETE /account/groq-key`, `GET /admin/access`, `POST /admin/invitations`, `DELETE /admin/invitations/{id}` and `DELETE /admin/accounts/{user}`, and `POST /admin/accounts/{user}/restore` beneath `/api/v1`. Mutations enforce the same exact-Origin boundary. Invitation/key/admin mutations require recent sign-in. Only the server-side owner role manages access; it grants no reader access to others’ workspaces. Key values/passwords are accepted only and never returned; the single-use invitation link is returned only on creation. Password protection disables `/auth/local` on the built application.

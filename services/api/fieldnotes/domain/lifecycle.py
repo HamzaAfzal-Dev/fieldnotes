@@ -518,6 +518,12 @@ def erase_account(
     )
     conn.execute(delete(s.sessions).where(s.sessions.c.user_id == actor, s.sessions.c.id != sid))
     conn.execute(update(s.users).where(s.users.c.id == actor).values(display_name=""))
+    conn.execute(delete(s.user_provider_keys).where(s.user_provider_keys.c.user_id == actor))
+    conn.execute(
+        update(s.password_accounts)
+        .where(s.password_accounts.c.user_id == actor)
+        .values(password_hash="", status="closed")
+    )
     conn.execute(insert(s.account_erasures).values(user_id=actor, requested_at=s.now()))
     return erasure_status(conn, actor)
 
@@ -629,6 +635,9 @@ def settings_view(conn: Connection, actor: str, workspace: str, config: Settings
         "workspace_id": workspace,
         "workspace_name": space["name"],
         "owner": space["owner_user_id"] == actor,
+        "guest": bool(
+            conn.scalar(select(s.guest_access.c.user_id).where(s.guest_access.c.user_id == actor))
+        ),
         "ai_enabled": space["ai_enabled"],
         "notes": count(s.notes),
         "sources": count(s.sources),
@@ -637,7 +646,7 @@ def settings_view(conn: Connection, actor: str, workspace: str, config: Settings
         "upload_limit": config.upload_max_bytes,
         "pending_import_limit": config.source_pending_limit,
         "embedding_backend": config.embedding_backend,
-        "answers": answers.usage(conn, workspace, config),
+        "answers": answers.usage(conn, workspace, config, actor),
         "export_limit": ARCHIVE_LIMIT,
         "export_retention_hours": 24,
         "external_processing": config.answer_backend == "groq",

@@ -201,7 +201,13 @@ def view(conn: Connection, row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def usage(conn: Connection, workspace: str, config: Settings) -> dict[str, Any]:
+def usage(
+    conn: Connection, workspace: str, config: Settings, actor: str | None = None
+) -> dict[str, Any]:
+    if actor is not None:
+        from fieldnotes.domain.accounts import scoped_config
+
+        config = scoped_config(conn, actor, config)
     today = now().replace(hour=0, minute=0, second=0, microsecond=0)
     count = conn.scalar(
         select(func.count())
@@ -366,6 +372,9 @@ def create(
     allow_repair: bool = False,
     retry_of: str | None = None,
 ) -> dict[str, Any]:
+    from fieldnotes.domain.accounts import scoped_config
+
+    config = scoped_config(conn, actor, config)
     old = replay(
         conn,
         actor,
@@ -589,6 +598,9 @@ def process_one(
         return False
     space, actor, run_id = candidate
     with engine.begin() as conn:
+        from fieldnotes.domain.accounts import scoped_config
+
+        config = scoped_config(conn, actor, config)
         try:
             lock_workspace(conn, actor, space)
         except DomainError:

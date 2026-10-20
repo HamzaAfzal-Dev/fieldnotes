@@ -1,7 +1,9 @@
 """Add a fictional research library through the running loopback app; never reset data."""
 
 import argparse
+import getpass
 import json
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -102,7 +104,27 @@ def main() -> None:
                 "Showcase processing remains pending; rerun safely after the worker recovers"
             )
 
-        call("POST", "/api/v1/auth/local")
+        auth = call("GET", "/api/v1/auth/config")
+        if auth.get("password_login"):
+            if not sys.stdin.isatty():
+                raise SystemExit(
+                    "Password-protected deployment: run this command in a terminal "
+                    "to sign in privately."
+                )
+            email = input(
+                "Owner email (" + auth.get("contact_email", "") + "): "
+            ).strip() or auth.get("contact_email", "")
+            password = getpass.getpass("Owner password (not displayed): ")
+            call("POST", "/api/v1/auth/password", json={"email": email, "password": password})
+            password = ""
+            if "local-workspace" not in {
+                row["id"] for row in call("GET", "/api/v1/me")["workspaces"]
+            }:
+                raise SystemExit(
+                    "This additive showcase targets only the owner's built local workspace."
+                )
+        else:
+            call("POST", "/api/v1/auth/local")
         labels: dict[str, dict[str, str]] = {}
         for kind, field in (("collections", "collection"), ("tags", "tags")):
             labels[kind] = {}

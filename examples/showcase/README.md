@@ -10,7 +10,7 @@ make showcase
 make showcase-answers
 ```
 
-The commands authenticate through the existing loopback-only local login and use ordinary authorized APIs. They preserve existing notes/sources, merge organization assignments, use stable idempotency keys and avoid overwriting note edits. The fixed target is the built local database; no hosted URL or secret is accepted as an argument. Deleted showcase items are not silently restored. If interrupted, rerun after the worker recovers; failures do not reset data or quotas.
+On the password-protected build, run these commands in a terminal: they prompt for the owner email and password without displaying the password. They refuse noninteractive password input and never use the owner setup link as a bypass. Unprotected development fixtures use the old loopback-only local login. All changes use ordinary authorized APIs. They preserve existing notes/sources, merge organization assignments, use stable idempotency keys and avoid overwriting note edits. The fixed target is the built local database; no hosted URL or secret is accepted as an argument. Deleted showcase items are not silently restored. If interrupted, rerun after the worker recovers; failures do not reset data or quotas.
 
 The library includes twelve sources (ten Markdown and two PDF), thirteen authored notes including a tour, three collections, eight tags, twelve source quotations attached to notes, twelve source-to-note connections, six note connections and six source connections. One source publishes a second original after the quotation is attached, so reader history demonstrates immutable provenance. Source text, editable commentary and authored interpretations remain separate.
 

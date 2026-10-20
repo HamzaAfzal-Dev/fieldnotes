@@ -16,6 +16,8 @@ make dev
 
 Open **http://127.0.0.1:5180/library** and select **Open local workspace**. The seed contains three explicitly synthetic authored notes. The API listens on loopback port 8000 and PostgreSQL on loopback port 55432. Port 5180 avoids the portfolio application's usual Vite port. Stop the app with Ctrl+C; database data remains in the Docker volume. `make api`, `make web`, and `make worker` can also run in separate terminals. The worker processes text and PDF sources, cleans deleted note/source content, and reclaims old unattached source originals; it starts automatically with `make dev`.
 
+The built app at **http://localhost:5183/library** now uses password sign-in, selective email invitations, isolated temporary previews and personal Groq keys. The first owner setup link is prepared privately in `.data/local-deployment/owner-setup-link.txt`; set your own password there, then add your own key in Settings. The existing library is preserved. See [password setup and access management](docs/24-password-access.md). This is separate from the synthetic development sign-in above.
+
 ### Implemented in this slice
 
 - Evidence-backed answer workflow at `/answers`: explicit passage/source/workspace scope, opt-in experimental Groq drafts or optional local models, pinned citations, token accounting, saved runs, cancellation, bounded repair/recovery. Current Groq performance is accepted for development; broader AI quality remains unqualified.
@@ -60,7 +62,7 @@ Meaning indexing status is available in Search → Meaning index status, with ma
 
 **M3 implementation and local acceptance are complete for the user-selected scope:** Codex source/context review and deployment on this machine. The fixed public sample meets Recall@10 0.860; all 112 reference vectors match, and real asset-profile switching/rollback/erasure pass. The built Node/Caddy/API/worker deployment retains 30/30 hybrid requests at p95 942 ms through the gateway. Agent review is explicitly not independent human adjudication; broader user/domain, full-scale real-model and hosted/private-beta validation remain M5 gates. See [M3 acceptance](docs/19-m3-acceptance.md) and [the reviewed evidence](evals/public/agent-review.json).
 
-For the built local deployment, open **http://localhost:5183/library**. On an existing checkout with Caddy and the private Groq key configured, use `make local-deploy-setup`, then `make local-deploy`. It has a separate persistent database and private originals; the development app remains at `http://127.0.0.1:5180`. See [local deployment commands and restart behavior](docs/20-local-deployment.md).
+For the built local deployment, open **http://localhost:5183/library**. On an existing checkout with Caddy, use `make local-deploy-setup`, then `make local-deploy`. It has a separate persistent database and private originals; the development app remains at `http://127.0.0.1:5180`. See [local deployment commands and restart behavior](docs/20-local-deployment.md).
 
 ### Optional local answer workflow
 

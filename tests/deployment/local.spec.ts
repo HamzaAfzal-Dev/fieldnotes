@@ -4,6 +4,16 @@ import { writeFile } from 'node:fs/promises';
 const workspace = '/api/v1/workspaces/local-workspace';
 const headers = { Origin: 'http://localhost:5183' };
 
+// Full-library deployment exercises require an explicitly unprotected local fixture.
+// Never bypass the owner's password or consume their provider key during a smoke run.
+test.beforeEach(async ({ page }) => {
+  const config = await (await page.request.get('/api/v1/auth/config')).json();
+  test.skip(
+    config.password_login === true,
+    'Protected deployment: run password-chromium against isolated test accounts; no owner credentials are supplied.',
+  );
+});
+
 // Dynamic quota skips must also revoke the session created by this test.
 test.afterEach(async ({ page }) => {
   await page.request.post('/api/v1/auth/logout', { headers });
