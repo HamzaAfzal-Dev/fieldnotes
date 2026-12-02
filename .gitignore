@@ -16,3 +16,6 @@ playwright-report/
 .DS_Store
 
 .taste-skill/
+
+# Local generated product guide
+/deliverables/Fieldnotes-Product-Guide.docx
